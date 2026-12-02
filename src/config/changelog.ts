@@ -53,12 +53,12 @@ export const CHANGELOG_RECENT: ChangelogEntry[] = [
     version: "v3.22.0",
     kind: "feat",
     title: {
-      en: "Liquid Glass controls and neutral spatial panels",
-      zh: "液态玻璃工具栏与中性空间侧栏",
+      en: "Liquid Glass controls and segmented floating islands",
+      zh: "液态玻璃工具栏与分段轻量悬浮岛",
     },
     summary: {
-      en: "Restores a pure neutral grayscale palette across light and dark modes while reserving chromatic color for live aviation tracking and warnings. Desktop top-right and mobile bottom toolbars, menus, search fields, and map settings controls now use Apple Liquid Glass via Glisse while retaining ADSBao's typography. The sidebar is redesigned as a floating spatial panel over the full-bleed map with a pinned scroll-under header, collapsible state, rounded selection rows, and inset hairline dividers.",
-      zh: "全站恢复纯净中性灰阶配色，适配亮色与暗色模式，仅在实时航空追踪与告警信号保留语义色彩。桌面右上与移动端底部浮动工具栏、菜单、搜索框及地图设置控件全面接入 Glisse 液态玻璃材质，并完整保留原有字体体系。侧栏重构为悬浮于全幅地图之上的空间圆角面板，配备吸顶滚动栏、折叠开关、圆角选中态与内缩细分割线。",
+      en: "Restores a pure neutral grayscale palette across light and dark modes while reserving chromatic color for live aviation tracking and warnings. Desktop top-right and mobile bottom toolbars, menus, search fields, and map settings controls now use Apple Liquid Glass via Glisse while retaining ADSBao's typography. Full-height sidebars are replaced by short, detached translucent floating islands with open map gaps, bare floating search capsules, capped scrollable lists, and a compact top-right map settings popover.",
+      zh: "全站恢复纯净中性灰阶配色，适配亮色与暗色模式，仅在实时航空追踪与告警信号保留语义色彩。桌面右上与移动端底部浮动工具栏、菜单、搜索框及地图设置控件全面接入 Glisse 液态玻璃材质，并完整保留原有字体体系。全高侧栏重构为向下生长的短截透明悬浮岛，配合裸悬浮胶囊搜索框、限高内滚列表与右上紧凑地图设置浮层，大幅降低界面存在感并留出大面积地图视野。",
     },
     highlights: [],
   },

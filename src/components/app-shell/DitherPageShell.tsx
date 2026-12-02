@@ -50,6 +50,7 @@ export default function DitherPageShell({
       ? resolvedDescription.trim().length > 0
       : Boolean(resolvedDescription);
   const isHomeRoute = routeChrome.key === "home" && title === undefined;
+  const isPlaneHunter = resolvedClassName.includes("plane-hunter-shell");
 
   return (
     <div
@@ -67,29 +68,54 @@ export default function DitherPageShell({
 
       <div
         ref={shellRef}
-        className="dither-page-panel relative isolate flex w-[var(--app-sidebar-width)] flex-none flex-col bg-atc-bg transition-[width] duration-300 ease-in-out"
+        className="dither-page-panel relative isolate flex w-[var(--app-sidebar-width)] flex-none flex-col transition-[width] duration-300 ease-in-out"
       >
         {isHomeRoute ? (
-          <h1 className="sr-only">{resolvedTitle}</h1>
+          <>
+            <h1 className="sr-only">{resolvedTitle}</h1>
+            <div className="dither-page-body flex flex-none flex-col">
+              {children}
+            </div>
+          </>
+        ) : isPlaneHunter ? (
+          <>
+            <div className="dither-page-header flex-none px-4 pb-3 pt-4">
+              <h1
+                className="atc-page-title min-w-0 text-[20px] font-semibold leading-tight tracking-[-0.025em] text-atc-text"
+                style={{ fontFamily: "var(--font-display)" }}
+              >
+                {resolvedTitle}
+              </h1>
+              {hasDescription ? (
+                <p className="dither-page-description mt-1 text-[12px] leading-relaxed text-atc-dim">
+                  {resolvedDescription}
+                </p>
+              ) : null}
+            </div>
+            <div className="dither-page-body flex flex-none flex-col">
+              {children}
+            </div>
+          </>
         ) : (
-          <div className="dither-page-header flex-none px-4 pb-3 pt-4">
-            <h1
-              className="atc-page-title min-w-0 text-[20px] font-semibold leading-tight tracking-[-0.025em] text-atc-text"
-              style={{ fontFamily: "var(--font-display)" }}
-            >
-              {resolvedTitle}
-            </h1>
-            {hasDescription ? (
-              <p className="dither-page-description mt-1 text-[12px] leading-relaxed text-atc-dim">
-                {resolvedDescription}
-              </p>
-            ) : null}
-          </div>
+          <>
+            <div className="floating-island floating-island--header pointer-events-auto flex-none px-4 py-3">
+              <h1
+                className="atc-page-title min-w-0 text-[18px] font-semibold leading-tight tracking-[-0.025em] text-atc-text"
+                style={{ fontFamily: "var(--font-display)" }}
+              >
+                {resolvedTitle}
+              </h1>
+              {hasDescription ? (
+                <p className="dither-page-description mt-0.5 text-[11.5px] leading-snug text-atc-dim">
+                  {resolvedDescription}
+                </p>
+              ) : null}
+            </div>
+            <div className="floating-island floating-island--reading dither-page-body pointer-events-auto flex flex-none flex-col">
+              {children}
+            </div>
+          </>
         )}
-
-        <div className="dither-page-body flex flex-none flex-col">
-          {children}
-        </div>
       </div>
 
       <div

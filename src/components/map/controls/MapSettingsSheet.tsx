@@ -415,15 +415,17 @@ export default function MapSettingsSheet({
         left: "env(safe-area-inset-left)",
         right: "env(safe-area-inset-right)",
         bottom: "0px",
-        height: "min(100dvh, 760px)",
+        height: "auto",
+        maxHeight: "min(480px, 58dvh)",
       }
     : {
-        top: "12px",
-        right: "calc(12px + env(safe-area-inset-right))",
-        bottom: "calc(12px + env(safe-area-inset-bottom))",
-        height: "calc(100dvh - 24px - env(safe-area-inset-bottom))",
+        top: "60px",
+        right: "calc(14px + env(safe-area-inset-right))",
+        bottom: "auto",
+        height: "auto",
+        maxHeight: "min(440px, 52dvh)",
         width:
-          "min(348px, calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)))",
+          "min(316px, calc(100vw - 28px - env(safe-area-inset-left) - env(safe-area-inset-right)))",
       };
 
   return (
@@ -449,7 +451,7 @@ export default function MapSettingsSheet({
           "motion-reduce:transition-none motion-reduce:animate-none",
         )}
       >
-        <div className="flex h-full min-h-0 flex-col">
+        <div className="map-settings-inner flex min-h-0 flex-col">
           <SheetHeader className="map-settings-header flex-none text-left">
             <span className="map-settings-header__rail" aria-hidden="true">
               <MapControlIcon iconKey="slidersHorizontal" />

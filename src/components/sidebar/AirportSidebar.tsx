@@ -106,7 +106,7 @@ export default function AirportSidebar({
   const header = loading ? (
     <SidebarLoadingHeader variant="airport" />
   ) : (
-    <>
+    <div className="floating-island sidebar-header-island pointer-events-auto">
       <AirportIdentity
         icao={icao}
         iata={iata}
@@ -120,6 +120,7 @@ export default function AirportSidebar({
         placeLon={placeLon}
         nearMe={nearMe}
         nearMeRefresh={nearMeRefresh}
+        onClose={onClose}
       />
       <SidebarViewSwitch
         activeView={activeView}
@@ -139,32 +140,40 @@ export default function AirportSidebar({
         nearMeSelfHeadingDeg={nearMeSelfHeadingDeg}
         footer={flightRadarFooter}
       />
-    </>
+    </div>
   );
   const activeViewContent =
     activeView === "localTime" ? (
-      <AirportTimePanel
-        airportTimeZone={localWeather?.timezone || ""}
-        loading={localWeatherLoading}
-      />
+      <div className="floating-island floating-island--secondary pointer-events-auto">
+        <AirportTimePanel
+          airportTimeZone={localWeather?.timezone || ""}
+          loading={localWeatherLoading}
+        />
+      </div>
     ) : activeView === "weather" || activeView === "flightRules" ? (
-      <WeatherBriefingStack
-        metar={metar}
-        metarRaw={metarRaw}
-        metarLoading={metarLoading}
-        localWeather={localWeather}
-        localWeatherLoading={localWeatherLoading}
-        view={activeView === "weather" ? "local" : "metar"}
-      />
+      <div className="floating-island floating-island--secondary pointer-events-auto">
+        <WeatherBriefingStack
+          metar={metar}
+          metarRaw={metarRaw}
+          metarLoading={metarLoading}
+          localWeather={localWeather}
+          localWeatherLoading={localWeatherLoading}
+          view={activeView === "weather" ? "local" : "metar"}
+        />
+      </div>
     ) : activeView === "atc" ? (
-      <AtcFrequencyPanel icao={icao} frequencies={atcFrequencies} />
+      <div className="floating-island floating-island--secondary pointer-events-auto">
+        <AtcFrequencyPanel icao={icao} frequencies={atcFrequencies} />
+      </div>
     ) : activeView === "spotting" ? (
-      <SpottingPanel
-        spots={spottingSpots}
-        selectedSpotId={selectedCandidateWatchingSpotId}
-        onSelectSpot={onSelectCandidateWatchingSpot}
-        t={t}
-      />
+      <div className="floating-island floating-island--secondary pointer-events-auto">
+        <SpottingPanel
+          spots={spottingSpots}
+          selectedSpotId={selectedCandidateWatchingSpotId}
+          onSelectSpot={onSelectCandidateWatchingSpot}
+          t={t}
+        />
+      </div>
     ) : (
       <AircraftTable
         aircraft={aircraft}
@@ -196,14 +205,7 @@ export default function AirportSidebar({
     >
       <div
         key={activeView}
-        className={
-          // The whole sidebar is ONE scroll region (owned by the shell panel),
-          // so this content area never owns a nested scroll: it flows at its
-          // natural height and the panel scrolls. The traffic list still
-          // windows — it virtualizes against the shared panel scroll element
-          // (see VirtualNearbyList). Same on desktop and the mobile overlay.
-          "airport-sidebar-content app-panel-transition flex min-h-0 flex-1 flex-col overflow-visible"
-        }
+        className="airport-sidebar-content app-panel-transition floating-islands-stack"
       >
         {loading ? <SidebarLoadingContent /> : activeViewContent}
       </div>

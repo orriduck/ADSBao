@@ -1,4 +1,4 @@
-import { PanelLeftClose } from "lucide-react";
+import { PanelLeftClose, X } from "lucide-react";
 import AircraftTable from "./AircraftTable";
 import FlightRadar24Link from "./FlightRadar24Link";
 import SidebarShell from "./SidebarShell";
@@ -74,48 +74,53 @@ export default function FlightSidebar({
     <SidebarLoadingHeader variant="flight" />
   ) : (
     <>
-      <FlightIdentity
-        callsign={displayCallsign}
-        typeDisplay={typeDisplay}
-        registration={aircraft?.registration}
-        icao24={aircraft?.icao24}
-        route={route}
-        airlineIconUrl={airlineIconUrl}
-        routeAccuracyNotice={routeAccuracyNotice}
-        positionSourceBadge={positionSourceBadge}
-        phase={
-          onGround
-            ? t("aircraft.ground")
-            : altitude != null || trackingActive
-              ? t("aircraft.airborne")
-              : ""
-        }
-      />
-      <FlightTelemetryStrip
-        alternateMetrics={telemetryAlternates}
-        toggleMetric={onToggleTelemetryMetric}
-        speed={speed}
-        altitude={altitude}
-        vs={vs}
-        track={track}
-        onGround={onGround}
-        footer={
-          <FlightRadar24Link
-            identifier={flightRadarCallsign}
-            subject="aircraft"
-            flightAwareHref={
-              flightRadarCallsign
-                ? `https://www.flightaware.com/live/flight/${encodeURIComponent(flightRadarCallsign)}`
+      <div className="floating-island sidebar-header-island pointer-events-auto">
+        <FlightIdentity
+          callsign={displayCallsign}
+          typeDisplay={typeDisplay}
+          registration={aircraft?.registration}
+          icao24={aircraft?.icao24}
+          route={route}
+          airlineIconUrl={airlineIconUrl}
+          routeAccuracyNotice={routeAccuracyNotice}
+          positionSourceBadge={positionSourceBadge}
+          onClose={onClose}
+          phase={
+            onGround
+              ? t("aircraft.ground")
+              : altitude != null || trackingActive
+                ? t("aircraft.airborne")
                 : ""
-            }
-            flightRadarHref={
-              flightRadarCallsign
-                ? `https://www.flightradar24.com/${encodeURIComponent(flightRadarCallsign)}`
-                : ""
-            }
-          />
-        }
-      />
+          }
+        />
+      </div>
+      <div className="floating-island floating-island--telemetry pointer-events-auto">
+        <FlightTelemetryStrip
+          alternateMetrics={telemetryAlternates}
+          toggleMetric={onToggleTelemetryMetric}
+          speed={speed}
+          altitude={altitude}
+          vs={vs}
+          track={track}
+          onGround={onGround}
+          footer={
+            <FlightRadar24Link
+              identifier={flightRadarCallsign}
+              subject="aircraft"
+              flightAwareHref={
+                flightRadarCallsign
+                  ? `https://www.flightaware.com/live/flight/${encodeURIComponent(flightRadarCallsign)}`
+                  : ""
+              }
+              flightRadarHref={
+                flightRadarCallsign
+                  ? `https://www.flightradar24.com/${encodeURIComponent(flightRadarCallsign)}`
+                  : ""
+              }
+            />
+          }
+        />
+      </div>
     </>
   );
 
@@ -162,12 +167,13 @@ function FlightIdentity({
   routeAccuracyNotice,
   positionSourceBadge,
   phase,
-}) {
+  onClose = null,
+}: Record<string, any>) {
   const { t } = useI18n();
   const explorerUi = useOptionalExplorerUi();
-  const showDesktopCollapse = Boolean(
-    explorerUi && !explorerUi.isMobile && explorerUi.toggleSidebar,
-  );
+  const closeAction =
+    onClose ||
+    (explorerUi && !explorerUi.isMobile ? explorerUi.toggleSidebar : null);
   const hasTypeDisplay =
     typeDisplay?.displayName && typeDisplay.displayName !== "N/A";
   const normalizedCallsign = String(callsign || "").trim().toUpperCase();
@@ -187,44 +193,57 @@ function FlightIdentity({
   const routeLine = [route, phase, positionSourceBadge].filter(Boolean).join(" · ");
 
   return (
-    <div className="sidebar-compact-header">
+    <div className="sidebar-compact-header sidebar-compact-header--solo">
       <div className="sidebar-compact-header__top">
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-baseline gap-2">
           {airlineIconUrl ? (
             <img
               src={airlineIconUrl}
               alt=""
-              className="aircraft-table-airline-logo shrink-0"
+              className="aircraft-table-airline-logo shrink-0 self-center"
               loading="lazy"
               decoding="async"
             />
           ) : null}
           <h1
-            className="sidebar-compact-header__title notranslate truncate"
+            className="sidebar-compact-header__title notranslate shrink-0"
             translate="no"
             title={callsign}
           >
             {callsign}
           </h1>
+          {route ? (
+            <span
+              className="sidebar-compact-header__inline-name notranslate min-w-0 flex-1 truncate"
+              translate="no"
+              title={routeAccuracyNotice || route}
+            >
+              {route}
+            </span>
+          ) : null}
         </div>
-        {showDesktopCollapse ? (
+        {closeAction ? (
           <button
             type="button"
             className="sidebar-compact-header__collapse"
-            onClick={explorerUi.toggleSidebar}
-            aria-label={t("map.openDetails")}
-            title={t("map.openDetails")}
+            onClick={closeAction}
+            aria-label={onClose ? t("ui.close") : t("map.openDetails")}
+            title={onClose ? t("ui.close") : t("map.openDetails")}
           >
-            <PanelLeftClose size={15} strokeWidth={1.8} aria-hidden="true" />
+            {onClose ? (
+              <X size={14} strokeWidth={2} aria-hidden="true" />
+            ) : (
+              <PanelLeftClose size={14} strokeWidth={1.9} aria-hidden="true" />
+            )}
           </button>
         ) : null}
       </div>
-      {routeLine || secondary ? (
+      {secondary || (!route && routeLine) ? (
         <div
           className="sidebar-compact-header__subtitle truncate"
-          title={routeAccuracyNotice || routeLine || secondary || undefined}
+          title={secondary || routeLine || undefined}
         >
-          {[routeLine, secondary].filter(Boolean).join(" · ")}
+          {[secondary, !route ? routeLine : phase].filter(Boolean).join(" · ")}
         </div>
       ) : null}
     </div>
@@ -268,7 +287,7 @@ function FlightTelemetryStrip({
         : "";
 
   return (
-    <div className="sidebar-telemetry-strip">
+    <div className="sidebar-telemetry-strip sidebar-telemetry-strip--solo">
       <button
         type="button"
         data-active={alternateMetrics.speed === true ? "true" : undefined}
@@ -331,7 +350,7 @@ function FlightTelemetryStrip({
         </span>
       </button>
 
-      {footer ? <div className="ml-auto flex items-center">{footer}</div> : null}
+      {footer ? <div className="ml-auto flex shrink-0 items-center">{footer}</div> : null}
     </div>
   );
 }

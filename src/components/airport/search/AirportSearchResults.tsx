@@ -42,11 +42,12 @@ export function AirportSearchResults({
   const hasResults = Boolean(trackingCallsign || rows.length);
 
   return (
-    <div className="dither-content-stack flex flex-col">
-      <section
-        className="airport-search-results dither-section-flow min-w-0"
-        aria-labelledby="airport-search-results-heading"
-      >
+    <div className="floating-island floating-island--directory-list pointer-events-auto">
+      <div className="dither-content-stack flex flex-col">
+        <section
+          className="airport-search-results dither-section-flow min-w-0"
+          aria-labelledby="airport-search-results-heading"
+        >
         <div className="flex items-center justify-between px-2.5 pb-1.5 pt-1 text-[11px] text-atc-dim">
           <span id="airport-search-results-heading" className="font-medium">
             {t("search.searchResults")}
@@ -107,7 +108,8 @@ export function AirportSearchResults({
             <button type="button" className="soft-button" onClick={onClear}>{t("search.browse")}</button>
           </div>
         ) : null}
-      </section>
+        </section>
+      </div>
     </div>
   );
 }

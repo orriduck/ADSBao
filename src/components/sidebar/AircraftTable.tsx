@@ -45,6 +45,7 @@ import { useFilterPopover } from "./useFilterPopover";
 import AirportSlot from "./AirportSlot";
 import VirtualNearbyList from "./VirtualNearbyList";
 import { SidebarLoadingRows } from "./SidebarLoadingSkeleton";
+import { SidebarScrollContext } from "./SidebarScrollContext";
 import { shouldShowAircraftListLoading } from "@/features/aircraft/positions/aircraftLoadingOverlayModel";
 
 type AircraftLike = Record<string, any>;
@@ -80,6 +81,8 @@ function AircraftTable({
   } = useExplorerFilters();
   const [query, setQuery] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [listScrollElement, setListScrollElement] =
+    useState<HTMLDivElement | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
   const selectedTypes = useMemo(
@@ -245,183 +248,188 @@ function AircraftTable({
 
   return (
     <div
-      className="aircraft-table-shell flex flex-col"
+      className="aircraft-table-shell floating-islands-stack"
       data-empty-results={hasEmptyResults ? "true" : undefined}
       data-aircraft-loading={showAircraftListLoading ? "true" : undefined}
     >
-      <div className="aircraft-table-controls flex-none">
-        <div className="aircraft-table-search-row">
-          <SearchField
-            ref={searchRef}
-            size="md"
-            autoComplete="off"
-            spellCheck={false}
-            value={query}
-            onValueChange={setQuery}
-            onKeyDown={(event) => {
-              if (event.key === "Escape" && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                setQuery("");
-              }
-            }}
-            placeholder={t("sidebar.searchPlaceholder")}
-            aria-label={t("sidebar.searchAria")}
-            style={{ flex: 1, maxWidth: "none" }}
-          />
-          <button
-            type="button"
-            className="sidebar-filter-toggle"
-            data-open={filtersOpen ? "true" : undefined}
-            data-filtered={hasCustomFilters ? "true" : undefined}
-            aria-expanded={filtersOpen}
-            aria-label={t("sidebar.filtersAria")}
-            title={t("sidebar.filtersAria")}
-            onClick={() => setFiltersOpen((open) => !open)}
-          >
-            <SlidersHorizontal size={14} strokeWidth={1.9} aria-hidden="true" />
-            {hasCustomFilters ? (
-              <span className="sidebar-filter-toggle__dot" aria-hidden="true" />
-            ) : null}
-          </button>
-        </div>
-
-        {filtersOpen ? (
-          <div
-            className="sidebar-filter-pills"
-            role="group"
-            aria-label={t("sidebar.filtersAria")}
-          >
-            <EntityFilterChip
-              value={entityFilter}
-              onValueChange={setEntityFilter}
-              options={ENTITY_FILTER_OPTIONS}
-              ariaLabel={t("filters.showAria")}
-              active={entityFilter !== "aircraft"}
-            />
-            <EntityFilterChip
-              prefix={t("sidebar.status")}
-              value={airborneFilter}
-              onValueChange={setAirborneFilter}
-              options={AIRBORNE_FILTER_OPTIONS}
-              ariaLabel={t("filters.airborneFilterAria")}
-              active={airborneFilter !== "all"}
-            />
-            <AircraftTypeFilterChip
-              groups={typeGroups}
-              selectedTypes={selectedTypes}
-              onChange={setTypeFilter}
-            />
-            <AircraftAltitudeFilterChip
-              label={t("sidebar.altitudeFilter")}
-              selectedLevels={selectedAltitudeLevels}
-              onChange={setAltitudeLevel}
-              ariaLabel={t("filters.altitudeFilterAria")}
-            />
-            {hasCustomFilters || query.trim() ? (
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="sidebar-filter-reset"
-              >
-                {t("filters.clearAll")}
-              </button>
-            ) : null}
-          </div>
-        ) : null}
+      <div className="aircraft-table-search-row pointer-events-auto">
+        <SearchField
+          ref={searchRef}
+          size="md"
+          autoComplete="off"
+          spellCheck={false}
+          value={query}
+          onValueChange={setQuery}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              setQuery("");
+            }
+          }}
+          placeholder={t("sidebar.searchPlaceholder")}
+          aria-label={t("sidebar.searchAria")}
+          style={{ flex: 1, maxWidth: "none" }}
+        />
+        <button
+          type="button"
+          className="sidebar-filter-toggle"
+          data-open={filtersOpen ? "true" : undefined}
+          data-filtered={hasCustomFilters ? "true" : undefined}
+          aria-expanded={filtersOpen}
+          aria-label={t("sidebar.filtersAria")}
+          title={t("sidebar.filtersAria")}
+          onClick={() => setFiltersOpen((open) => !open)}
+        >
+          <SlidersHorizontal size={14} strokeWidth={1.9} aria-hidden="true" />
+          {hasCustomFilters ? (
+            <span className="sidebar-filter-toggle__dot" aria-hidden="true" />
+          ) : null}
+        </button>
       </div>
 
-      <div className="aircraft-table-list-card flex flex-col">
-        {endpointAirportRows.length > 0 ? (
-          <ul>
-            {endpointAirportRows.map((airport, index) => (
-              <li
-                key={`endpoint-airport:${airport.icao || index}`}
-                className="relative list-none [perspective:800px]"
-              >
-                <AirportSlot
-                  airport={airport}
-                  cascadeOrder={index}
-                  airportId={airport.icao}
-                  selected={airport.icao === selectedAirportIcao}
-                  onSelectAirport={onSelectAirport}
-                />
-              </li>
-            ))}
-          </ul>
-        ) : null}
-
-        <div className="aircraft-table-scroll-shell overflow-visible">
-          {showAircraftListLoading ? (
-            <div role="status" aria-label={t("map.loadingAircraftAria")}>
-              <SidebarLoadingRows />
-            </div>
-          ) : hasEmptyResults ? (
-            <div className="aircraft-table-empty-state px-4 py-6 text-center text-[11px] text-atc-dim">
-              {aircraft.length + airports.length
-                ? t("sidebar.noMatches")
-                : t("sidebar.nothingInRange")}
-              {hasCustomFilters || query.trim() ? (
-                <div className="mt-2">
-                  <button
-                    type="button"
-                    onClick={resetFilters}
-                    className="sidebar-filter-reset"
-                  >
-                    {t("filters.clearAll")}
-                  </button>
-                </div>
-              ) : null}
-            </div>
-          ) : fill ? (
-            <VirtualNearbyList
-              items={combinedRows}
-              selectedAircraftId={selectedAircraftId}
-              selectedAirportIcao={selectedAirportIcao}
-              onSelectAircraft={onSelectAircraft}
-              onSelectAirport={onSelectAirport}
-              resetSignal={aircraftListResetKey}
-            />
-          ) : (
-            <>
-              {listRows.length > 0 && (
-                <AircraftList
-                  aircraft={listRows}
-                  resetKey={aircraftListResetKey}
-                  selectedAircraftId={selectedAircraftId}
-                  onSelectAircraft={onSelectAircraft}
-                />
-              )}
-              {filteredAirports.length > 0 && (
-                <ul
-                  ref={airportListMotionRef}
-                  className="app-list-motion"
-                >
-                  {filteredAirports.map((airport, index) => {
-                    const motionStyle = {
-                      "--motion-order": Math.min(index, 5),
-                    } as CSSProperties;
-                    return (
-                      <li
-                        key={`airport:${airport.icao}`}
-                        data-gsap-reorder-key={`airport:${airport.icao || index}`}
-                        className="relative list-none [perspective:800px]"
-                        style={motionStyle}
-                      >
-                        <AirportSlot
-                          airport={airport}
-                          cascadeOrder={-1}
-                          airportId={airport.icao}
-                          selected={airport.icao === selectedAirportIcao}
-                          onSelectAirport={onSelectAirport}
-                        />
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </>
-          )}
+      {filtersOpen ? (
+        <div
+          className="floating-island floating-island--filters sidebar-filter-pills pointer-events-auto"
+          role="group"
+          aria-label={t("sidebar.filtersAria")}
+        >
+          <EntityFilterChip
+            value={entityFilter}
+            onValueChange={setEntityFilter}
+            options={ENTITY_FILTER_OPTIONS}
+            ariaLabel={t("filters.showAria")}
+            active={entityFilter !== "aircraft"}
+          />
+          <EntityFilterChip
+            prefix={t("sidebar.status")}
+            value={airborneFilter}
+            onValueChange={setAirborneFilter}
+            options={AIRBORNE_FILTER_OPTIONS}
+            ariaLabel={t("filters.airborneFilterAria")}
+            active={airborneFilter !== "all"}
+          />
+          <AircraftTypeFilterChip
+            groups={typeGroups}
+            selectedTypes={selectedTypes}
+            onChange={setTypeFilter}
+          />
+          <AircraftAltitudeFilterChip
+            label={t("sidebar.altitudeFilter")}
+            selectedLevels={selectedAltitudeLevels}
+            onChange={setAltitudeLevel}
+            ariaLabel={t("filters.altitudeFilterAria")}
+          />
+          {hasCustomFilters || query.trim() ? (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="sidebar-filter-reset"
+            >
+              {t("filters.clearAll")}
+            </button>
+          ) : null}
         </div>
+      ) : null}
+
+      <div
+        ref={setListScrollElement}
+        className="floating-island floating-island--flight-list aircraft-table-list-card pointer-events-auto flex flex-col"
+      >
+        <SidebarScrollContext.Provider value={listScrollElement}>
+          <div className="sidebar-shell-body flex flex-col">
+            {endpointAirportRows.length > 0 ? (
+              <ul>
+                {endpointAirportRows.map((airport, index) => (
+                  <li
+                    key={`endpoint-airport:${airport.icao || index}`}
+                    className="relative list-none [perspective:800px]"
+                  >
+                    <AirportSlot
+                      airport={airport}
+                      cascadeOrder={index}
+                      airportId={airport.icao}
+                      selected={airport.icao === selectedAirportIcao}
+                      onSelectAirport={onSelectAirport}
+                    />
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+
+            <div className="aircraft-table-scroll-shell overflow-visible">
+              {showAircraftListLoading ? (
+                <div role="status" aria-label={t("map.loadingAircraftAria")}>
+                  <SidebarLoadingRows />
+                </div>
+              ) : hasEmptyResults ? (
+                <div className="aircraft-table-empty-state px-4 py-4 text-center text-[11px] text-atc-dim">
+                  {aircraft.length + airports.length
+                    ? t("sidebar.noMatches")
+                    : t("sidebar.nothingInRange")}
+                  {hasCustomFilters || query.trim() ? (
+                    <div className="mt-1.5">
+                      <button
+                        type="button"
+                        onClick={resetFilters}
+                        className="sidebar-filter-reset"
+                      >
+                        {t("filters.clearAll")}
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+              ) : fill ? (
+                <VirtualNearbyList
+                  items={combinedRows}
+                  selectedAircraftId={selectedAircraftId}
+                  selectedAirportIcao={selectedAirportIcao}
+                  onSelectAircraft={onSelectAircraft}
+                  onSelectAirport={onSelectAirport}
+                  resetSignal={aircraftListResetKey}
+                />
+              ) : (
+                <>
+                  {listRows.length > 0 && (
+                    <AircraftList
+                      aircraft={listRows}
+                      resetKey={aircraftListResetKey}
+                      selectedAircraftId={selectedAircraftId}
+                      onSelectAircraft={onSelectAircraft}
+                    />
+                  )}
+                  {filteredAirports.length > 0 && (
+                    <ul
+                      ref={airportListMotionRef}
+                      className="app-list-motion"
+                    >
+                      {filteredAirports.map((airport, index) => {
+                        const motionStyle = {
+                          "--motion-order": Math.min(index, 5),
+                        } as CSSProperties;
+                        return (
+                          <li
+                            key={`airport:${airport.icao}`}
+                            data-gsap-reorder-key={`airport:${airport.icao || index}`}
+                            className="relative list-none [perspective:800px]"
+                            style={motionStyle}
+                          >
+                            <AirportSlot
+                              airport={airport}
+                              cascadeOrder={-1}
+                              airportId={airport.icao}
+                              selected={airport.icao === selectedAirportIcao}
+                              onSelectAirport={onSelectAirport}
+                            />
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        </SidebarScrollContext.Provider>
       </div>
     </div>
   );

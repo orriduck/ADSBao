@@ -1,4 +1,4 @@
-import { PanelLeftClose } from "lucide-react";
+import { PanelLeftClose, X } from "lucide-react";
 import { countryName, flagEmoji } from "../../utils/flag";
 import {
   airportCityName,
@@ -24,12 +24,13 @@ export default function AirportIdentity({
   placeLon = null,
   nearMe = false,
   nearMeRefresh,
-}) {
+  onClose = null,
+}: Record<string, any>) {
   const { locale, t } = useI18n();
   const explorerUi = useOptionalExplorerUi();
-  const showDesktopCollapse = Boolean(
-    explorerUi && !explorerUi.isMobile && explorerUi.toggleSidebar,
-  );
+  const closeAction =
+    onClose ||
+    (explorerUi && !explorerUi.isMobile ? explorerUi.toggleSidebar : null);
 
   const { data: place } = useReverseGeocode(
     nearMe ? (placeLat ?? lat) : null,
@@ -73,8 +74,7 @@ export default function AirportIdentity({
   const nameLine =
     displayName && displayName !== codeLine && displayName !== displayIcao
       ? displayName
-      : "";
-  const subtitleLine = [nameLine, placeText].filter(Boolean).join(" · ");
+      : placeText;
 
   return (
     <div
@@ -82,34 +82,43 @@ export default function AirportIdentity({
       className="sidebar-compact-header"
     >
       <div className="sidebar-compact-header__top">
-        <h1 className="sidebar-compact-header__title">
-          <span className="notranslate" translate="no">
-            {nearMe ? (
-              <DecodeText text={codeLine || t("sidebar.unknownAirport")} />
-            ) : (
-              codeLine || t("sidebar.unknownAirport")
-            )}
-          </span>
-        </h1>
-        {showDesktopCollapse ? (
+        <div className="flex min-w-0 flex-1 items-baseline gap-2">
+          <h1 className="sidebar-compact-header__title shrink-0">
+            <span className="notranslate" translate="no">
+              {nearMe ? (
+                <DecodeText text={codeLine || t("sidebar.unknownAirport")} />
+              ) : (
+                codeLine || t("sidebar.unknownAirport")
+              )}
+            </span>
+          </h1>
+          {nameLine ? (
+            <span
+              className="sidebar-compact-header__inline-name min-w-0 flex-1 truncate"
+              title={[nameLine, placeText].filter(Boolean).join(" · ")}
+            >
+              {nearMe ? <DecodeText text={nameLine} /> : nameLine}
+            </span>
+          ) : null}
+        </div>
+        {closeAction ? (
           <button
             type="button"
             className="sidebar-compact-header__collapse"
-            onClick={explorerUi.toggleSidebar}
-            aria-label={t("map.openDetails")}
-            title={t("map.openDetails")}
+            onClick={closeAction}
+            aria-label={onClose ? t("ui.close") : t("map.openDetails")}
+            title={onClose ? t("ui.close") : t("map.openDetails")}
           >
-            <PanelLeftClose size={15} strokeWidth={1.8} aria-hidden="true" />
+            {onClose ? (
+              <X size={14} strokeWidth={2} aria-hidden="true" />
+            ) : (
+              <PanelLeftClose size={14} strokeWidth={1.9} aria-hidden="true" />
+            )}
           </button>
         ) : null}
       </div>
-      {subtitleLine ? (
-        <div className="sidebar-compact-header__subtitle">
-          {nearMe ? <DecodeText text={subtitleLine} /> : subtitleLine}
-        </div>
-      ) : null}
       {nearMeRefresh ? (
-        <div className="mt-1 text-[11px] text-atc-dim">
+        <div className="mt-0.5 text-[10.5px] text-atc-dim">
           {nearMeRefresh.lastTime
             ? `${t("nearMe.lastUpdated", { time: nearMeRefresh.lastTime })} `
             : ""}

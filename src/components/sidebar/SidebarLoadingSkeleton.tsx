@@ -18,23 +18,21 @@ export function SidebarLoadingHeader({
   return (
     <div
       aria-hidden="true"
-      className="sidebar-loading-skeleton sidebar-loading-skeleton--header"
+      className="floating-island sidebar-header-island sidebar-loading-skeleton sidebar-loading-skeleton--header pointer-events-auto"
       data-variant={variant}
     >
       <div className="sidebar-compact-header">
         <div className="sidebar-compact-header__top">
-          <Placeholder className="h-6 w-20" />
-        </div>
-        <div className="mt-2">
-          <Placeholder className="h-3.5 w-44" />
+          <Placeholder className="h-5 w-20" />
+          <Placeholder className="h-3.5 w-32" />
         </div>
       </div>
 
       <div className="sidebar-telemetry-strip">
-        <Placeholder className="h-6 w-16 rounded-full" />
-        <Placeholder className="h-6 w-12 rounded-full" />
-        <Placeholder className="h-6 w-11 rounded-full" />
-        <Placeholder className="h-6 w-12 rounded-full" />
+        <Placeholder className="h-5 w-16 rounded-full" />
+        <Placeholder className="h-5 w-10 rounded-full" />
+        <Placeholder className="h-5 w-10 rounded-full" />
+        <Placeholder className="h-5 w-11 rounded-full" />
       </div>
     </div>
   );
@@ -44,13 +42,15 @@ export function SidebarLoadingContent() {
   return (
     <div
       aria-hidden="true"
-      className="sidebar-loading-skeleton sidebar-loading-skeleton--content"
+      className="sidebar-loading-skeleton sidebar-loading-skeleton--content floating-islands-stack"
     >
-      <div className="aircraft-table-search-row">
-        <Placeholder className="h-8 flex-1 rounded-full" />
-        <Placeholder className="size-8 rounded-full" />
+      <div className="aircraft-table-search-row pointer-events-auto">
+        <Placeholder className="h-9 flex-1 rounded-full" />
+        <Placeholder className="size-9 rounded-full" />
       </div>
-      <LoadingRows />
+      <div className="floating-island floating-island--flight-list pointer-events-auto">
+        <LoadingRows />
+      </div>
     </div>
   );
 }
@@ -58,7 +58,7 @@ export function SidebarLoadingContent() {
 function LoadingRows() {
   return (
     <div className="sidebar-loading-skeleton__rows">
-      {Array.from({ length: 7 }, (_, index) => (
+      {Array.from({ length: 5 }, (_, index) => (
         <div className="sidebar-loading-skeleton__row" key={index}>
           <Placeholder className="size-3.5 rounded" />
           <span className="sidebar-loading-skeleton__row-copy">

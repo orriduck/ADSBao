@@ -39,7 +39,6 @@ export default function AirportSearchPanel({
     staticAirports: staticDiscoveryAirports,
   });
 
-  // Wait for the directory before interpreting an alphabetic city/registration.
   const trackingCallsign = loading && /^[A-Z]+$/.test(resolvedTrackingCallsign)
     ? "" : resolvedTrackingCallsign;
   const resultCount = rows.length + (trackingCallsign ? 1 : 0);
@@ -80,12 +79,12 @@ export default function AirportSearchPanel({
   };
 
   return (
-    <>
+    <div className="floating-islands-stack">
       <form
         role="search"
         aria-label={t("search.placeholder")}
         onSubmit={doSearch}
-        className="home-search-bar flex-none"
+        className="home-search-bar pointer-events-auto flex-none"
       >
         <SearchField
           ref={inputRef}
@@ -113,7 +112,12 @@ export default function AirportSearchPanel({
         />
       </form>
 
-      <div id="home-search-results" ref={resultsRef} onKeyDown={navigateResults} className="flex flex-none flex-col">
+      <div
+        id="home-search-results"
+        ref={resultsRef}
+        onKeyDown={navigateResults}
+        className="floating-islands-stack"
+      >
         {query.trim() ? (
           <AirportSearchResults
             query={query}
@@ -136,6 +140,6 @@ export default function AirportSearchPanel({
           />
         )}
       </div>
-    </>
+    </div>
   );
 }

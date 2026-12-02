@@ -63,14 +63,13 @@ export default function SidebarShell({
   ];
 
   const panelClasses = [
-    "sidebar-shell flex flex-col bg-transparent",
+    "sidebar-shell floating-islands-stack",
     variant === "airport" ? "airport-sidebar-panel" : "flight-sidebar-panel",
     isMobileOverlay
       ? variant === "airport"
-        ? "airport-sidebar-panel--mobile h-full"
-        : "flight-sidebar-panel--mobile h-full"
+        ? "airport-sidebar-panel--mobile"
+        : "flight-sidebar-panel--mobile"
       : "",
-    "min-h-0 overflow-y-auto",
   ]
     .filter(Boolean)
     .join(" ");
@@ -105,9 +104,9 @@ export default function SidebarShell({
       ) : null}
 
       <SidebarScrollContext.Provider value={scrollElement}>
-        <div className="sidebar-shell-body flex min-h-0 flex-1 flex-col overflow-visible">
-          {header ? <div className="sidebar-shell-header flex-none">{header}</div> : null}
-          <div className="sidebar-shell-main flex min-h-0 flex-1 flex-col overflow-visible">
+        <div className="sidebar-shell-body floating-islands-stack">
+          {header ? <div className="sidebar-shell-header floating-islands-stack">{header}</div> : null}
+          <div className="sidebar-shell-main floating-islands-stack">
             {children}
           </div>
         </div>
