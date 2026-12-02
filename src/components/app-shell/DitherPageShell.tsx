@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { CSSProperties } from "react";
 import { useLocation } from "react-router-dom";
-import { GitBranch, History, Info, Plane } from "lucide-react";
 import PageNavigationDock from "@/components/navigation/PageNavigationDock";
 import { ADSBAO_LATEST_CHANGELOG_VERSION } from "@/config/changelog";
 import { SITE_DESCRIPTION } from "@/config/site";
@@ -50,7 +49,7 @@ export default function DitherPageShell({
     typeof resolvedDescription === "string"
       ? resolvedDescription.trim().length > 0
       : Boolean(resolvedDescription);
-  const RouteIcon = routeChrome.Icon;
+  const isHomeRoute = routeChrome.key === "home" && title === undefined;
 
   return (
     <div
@@ -68,42 +67,25 @@ export default function DitherPageShell({
 
       <div
         ref={shellRef}
-        className="dither-page-panel relative isolate flex w-[var(--app-sidebar-width)] flex-none flex-col border-r border-[var(--atc-line-strong)] bg-atc-bg transition-[width] duration-300 ease-in-out"
+        className="dither-page-panel relative isolate flex w-[var(--app-sidebar-width)] flex-none flex-col bg-atc-bg transition-[width] duration-300 ease-in-out"
       >
-        <div className="dither-page-header dither-page-header--copy-only flex-none">
-          <div className="dither-page-copy dither-wayfinding-identity relative grid min-h-[136px] grid-cols-[36px_minmax(0,1fr)] content-start gap-y-2 overflow-hidden py-[34px]">
-            <span
-              aria-hidden="true"
-              className="dither-wayfinding-identity__content absolute inset-y-0 left-9 right-0"
-            />
-            <span
-              aria-hidden="true"
-              className="dither-wayfinding-identity__rail absolute inset-y-0 left-0 w-9"
-            />
-            <span
-              aria-hidden="true"
-              data-motion-kind="identity"
-              data-motion-rail="true"
-              className="dither-wayfinding-identity__icon col-start-1 row-start-1 z-[1] flex w-9 items-start justify-center self-start pt-[2px] [&>svg]:size-[16px] [&>svg]:stroke-[1.8]"
-            >
-              <RouteIcon className="wayfinding-rail-glyph" />
-            </span>
+        {isHomeRoute ? (
+          <h1 className="sr-only">{resolvedTitle}</h1>
+        ) : (
+          <div className="dither-page-header flex-none px-4 pb-3 pt-4">
             <h1
-              className="atc-page-title z-[1] col-start-2 row-start-1 min-w-0 px-3 text-[calc(26px*var(--sb-title-scale))] font-extrabold leading-[1.12] text-atc-text"
-              style={{
-                fontFamily: "var(--font-display)",
-                letterSpacing: "normal",
-              }}
+              className="atc-page-title min-w-0 text-[20px] font-semibold leading-tight tracking-[-0.025em] text-atc-text"
+              style={{ fontFamily: "var(--font-display)" }}
             >
-              <span className="block break-words">{resolvedTitle}</span>
+              {resolvedTitle}
             </h1>
             {hasDescription ? (
-              <p className="dither-page-description fs-desc z-[1] col-start-2 row-start-2 min-w-0 px-3">
+              <p className="dither-page-description mt-1 text-[12px] leading-relaxed text-atc-dim">
                 {resolvedDescription}
               </p>
             ) : null}
           </div>
-        </div>
+        )}
 
         <div className="dither-page-body flex flex-none flex-col">
           {children}
@@ -127,7 +109,6 @@ function resolveRouteChrome(pathname, t) {
     return {
       key: "about",
       className: "about-screen",
-      Icon: Info,
       title: t("app.aboutTitle"),
       description: t("app.aboutSubtitle"),
     };
@@ -137,7 +118,6 @@ function resolveRouteChrome(pathname, t) {
     return {
       key: "mechanism",
       className: "mechanism-screen",
-      Icon: GitBranch,
       title: t("app.mechanismTitle"),
       description: t("app.mechanismSubtitle"),
     };
@@ -148,7 +128,6 @@ function resolveRouteChrome(pathname, t) {
     return {
       key: "changelog",
       className: "changelog-screen",
-      Icon: History,
       title: t("changelog.title"),
       description: current
         ? t("changelog.description", { version: current })
@@ -159,7 +138,6 @@ function resolveRouteChrome(pathname, t) {
   return {
     key: "home",
     className: "search-screen",
-    Icon: Plane,
     title: t("search.discovery.pageTitle"),
     description: t("search.discovery.pageDescription"),
   };

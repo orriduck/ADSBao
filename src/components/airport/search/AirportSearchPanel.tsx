@@ -89,7 +89,7 @@ export default function AirportSearchPanel({
       >
         <SearchField
           ref={inputRef}
-          size="lg"
+          size="md"
           aria-label={t("search.placeholder")}
           aria-controls="home-search-results"
           aria-describedby={query.trim() ? "home-search-status" : undefined}

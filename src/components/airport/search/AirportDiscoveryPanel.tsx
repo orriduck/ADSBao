@@ -58,10 +58,7 @@ function NearMeDiscoverySection() {
         {t("search.discovery.nearby.title")}
       </h2>
       <ul className="dither-list mt-2 flex flex-col gap-1">
-        <NearbyPromptRow
-          label={t("search.discovery.nearby.title")}
-          onRequest={handleOpenNearMe}
-        />
+        <NearbyPromptRow onRequest={handleOpenNearMe} />
       </ul>
     </section>
   );
@@ -95,10 +92,8 @@ function AirportDiscoveryTopicSection({ topic, motionBase, onOpen, onPrefetch })
 }
 
 function NearbyPromptRow({
-  label,
   onRequest,
 }: {
-  label: string;
   onRequest: () => void;
 }) {
   const { t } = useI18n();
@@ -111,12 +106,11 @@ function NearbyPromptRow({
         as="button"
         onClick={onRequest}
         className="airport-list-row--nearby"
-        pill={<Navigation className="airport-list-row__rail-icon" aria-hidden="true" />}
+        pill={<Navigation className="size-[14px] stroke-[1.9]" aria-hidden="true" />}
         railMotionKind="navigation"
-        label={label}
         title={title}
         subtitle={hint}
-        trailing={<ChevronRight className="h-4 w-4" aria-hidden="true" />}
+        trailing={<ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />}
       />
     </li>
   );

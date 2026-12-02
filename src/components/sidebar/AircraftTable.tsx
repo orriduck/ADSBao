@@ -1,22 +1,13 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import { memo, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  ArrowUpDown,
   Check,
   ChevronDown,
-  CircleDot,
-  ListFilter,
   Minus,
-  Plane,
+  SlidersHorizontal,
 } from "lucide-react";
 import { SearchField } from "glisse";
-import {
-  FilterCard,
-  FilterCardGrid,
-  FilterCardLabel,
-  FilterCardValue,
-} from "@/components/ui/FilterCard";
 import {
   MenuSurface,
   MenuItem,
@@ -35,6 +26,7 @@ import {
   AIRBORNE_FILTER_OPTIONS,
   ALTITUDE_LEVEL_OPTIONS,
   ALTITUDE_LEVEL_VALUES,
+  DEFAULT_ALTITUDE_LEVELS,
   ENTITY_FILTER_OPTIONS,
   aircraftMatchesFilters,
   getAircraftTypeGroups,
@@ -57,6 +49,8 @@ import { shouldShowAircraftListLoading } from "@/features/aircraft/positions/air
 
 type AircraftLike = Record<string, any>;
 type AirportLike = Record<string, any>;
+
+const DEFAULT_ALTITUDE_KEY = DEFAULT_ALTITUDE_LEVELS.join("|");
 
 function AircraftTable({
   aircraft = [],
@@ -85,7 +79,9 @@ function AircraftTable({
     setEntityFilter,
   } = useExplorerFilters();
   const [query, setQuery] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+
   const selectedTypes = useMemo(
     () => (Array.isArray(typeFilter) ? typeFilter : []),
     [typeFilter],
@@ -94,24 +90,26 @@ function AircraftTable({
     () => normalizeAltitudeLevelSelection(altitudeLevel),
     [altitudeLevel],
   );
-  const filterCount = Number(entityFilter !== "all") + Number(airborneFilter !== "all")
-    + Number(selectedTypes.length > 0) + Number(!isAltitudeSelectionAll(selectedAltitudeLevels));
-  const clearFilters = () => {
-    setEntityFilter("all");
+
+  const hasCustomFilters =
+    entityFilter !== "aircraft" ||
+    airborneFilter !== "all" ||
+    selectedTypes.length > 0 ||
+    selectedAltitudeLevels.join("|") !== DEFAULT_ALTITUDE_KEY;
+
+  const resetFilters = () => {
+    setEntityFilter("aircraft");
     setAirborneFilter("all");
     setTypeFilter("all");
-    setAltitudeLevel([...ALTITUDE_LEVEL_VALUES]);
+    setAltitudeLevel([...DEFAULT_ALTITUDE_LEVELS]);
     setQuery("");
-    searchRef.current?.focus();
   };
+
   const typeGroups = useMemo(
     () => getAircraftTypeGroups(aircraft, selectedTypes),
     [aircraft, selectedTypes],
   );
-  // Aircraft entries enriched with a distanceNm relative to the focus
-  // point (focal aircraft or airport). Recompute from the current focus
-  // because an existing distance may have been produced for a different
-  // sidebar context.
+
   const aircraftWithDist = useMemo(() => {
     const shouldSuppressSelectedDistance = (item) =>
       suppressSelectedAircraftDistance &&
@@ -177,15 +175,14 @@ function AircraftTable({
     if (entityFilter === "airports") return [];
     return rows;
   }, [rows, entityFilter]);
+
   const hasRouteEndpointAirports = useMemo(
     () => filteredAirports.some((airport) => airport?.routeEndpointRole),
     [filteredAirports],
   );
   const endpointAirportRows = hasRouteEndpointAirports ? filteredAirports : [];
-  // Selecting an aircraft highlights its row in place (data-selected styling).
-  // It is no longer hoisted into a pinned header slot — that reorder cost a
-  // list reflow on every selection, and the in-place focus reads clearly enough.
   const listRows = filteredAircraft;
+
   const combinedRows = useMemo(() => {
     const out = [];
     for (const aircraftItem of listRows) {
@@ -206,6 +203,7 @@ function AircraftTable({
     }
     return out;
   }, [filteredAirports, hasRouteEndpointAirports, listRows]);
+
   const hasEmptyResults =
     listRows.length === 0 && filteredAirports.length === 0;
   const showAircraftListLoading = shouldShowAircraftListLoading({
@@ -252,10 +250,10 @@ function AircraftTable({
       data-aircraft-loading={showAircraftListLoading ? "true" : undefined}
     >
       <div className="aircraft-table-controls flex-none">
-        <div className="aircraft-table-search-bar">
+        <div className="aircraft-table-search-row">
           <SearchField
             ref={searchRef}
-            size="lg"
+            size="md"
             autoComplete="off"
             spellCheck={false}
             value={query}
@@ -268,65 +266,68 @@ function AircraftTable({
             }}
             placeholder={t("sidebar.searchPlaceholder")}
             aria-label={t("sidebar.searchAria")}
-            style={{ maxWidth: "none" }}
+            style={{ flex: 1, maxWidth: "none" }}
           />
+          <button
+            type="button"
+            className="sidebar-filter-toggle"
+            data-open={filtersOpen ? "true" : undefined}
+            data-filtered={hasCustomFilters ? "true" : undefined}
+            aria-expanded={filtersOpen}
+            aria-label={t("sidebar.filtersAria")}
+            title={t("sidebar.filtersAria")}
+            onClick={() => setFiltersOpen((open) => !open)}
+          >
+            <SlidersHorizontal size={14} strokeWidth={1.9} aria-hidden="true" />
+            {hasCustomFilters ? (
+              <span className="sidebar-filter-toggle__dot" aria-hidden="true" />
+            ) : null}
+          </button>
         </div>
 
-        <div className="aircraft-table-filter-shell">
-          <FilterCardGrid columns={2} aria-label={t("sidebar.filtersAria")}>
-            <EntityFilterSelectCard
-              icon={<ListFilter />}
-              label={t("sidebar.targets")}
+        {filtersOpen ? (
+          <div
+            className="sidebar-filter-pills"
+            role="group"
+            aria-label={t("sidebar.filtersAria")}
+          >
+            <EntityFilterChip
               value={entityFilter}
               onValueChange={setEntityFilter}
               options={ENTITY_FILTER_OPTIONS}
               ariaLabel={t("filters.showAria")}
+              active={entityFilter !== "aircraft"}
             />
-
-            <EntityFilterSelectCard
-              icon={<CircleDot />}
-              label={t("sidebar.status")}
+            <EntityFilterChip
+              prefix={t("sidebar.status")}
               value={airborneFilter}
               onValueChange={setAirborneFilter}
               options={AIRBORNE_FILTER_OPTIONS}
               ariaLabel={t("filters.airborneFilterAria")}
+              active={airborneFilter !== "all"}
             />
-
-            <AircraftTypeFilterCard
+            <AircraftTypeFilterChip
               groups={typeGroups}
               selectedTypes={selectedTypes}
               onChange={setTypeFilter}
             />
-            <AircraftAltitudeFilterCard
+            <AircraftAltitudeFilterChip
               label={t("sidebar.altitudeFilter")}
               selectedLevels={selectedAltitudeLevels}
               onChange={setAltitudeLevel}
               ariaLabel={t("filters.altitudeFilterAria")}
             />
-          </FilterCardGrid>
-        </div>
-
-        {filterCount > 0 || query.trim() ? (
-          <div className="soft-filter-summary">
-            <span>{t("filters.activeCount", { count: filterCount })}</span>
-            <button type="button" onClick={clearFilters}>{t("filters.clearAll")}</button>
+            {hasCustomFilters || query.trim() ? (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="sidebar-filter-reset"
+              >
+                {t("filters.clearAll")}
+              </button>
+            ) : null}
           </div>
         ) : null}
-        <div className="aircraft-table-controls-header">
-          <span aria-hidden="true" className="aircraft-table-controls-header__rail" />
-          <div className="aircraft-table-controls-header__content">
-            <span className="atc-kicker atc-kicker--lead">
-              {t("sidebar.targets")}
-            </span>
-            <div className="whitespace-nowrap font-mono text-[calc(8px*var(--sb-body-scale))] tracking-normal text-atc-dim tabular-nums">
-              <span>{filteredAircraft.length + filteredAirports.length}</span>
-              <span> / </span>
-              <span>
-                {aircraft.length + airports.length} {t("sidebar.nearby")}
-              </span>
-            </div>
-          </div>
-        </div>
       </div>
 
       <div className="aircraft-table-list-card flex flex-col">
@@ -355,12 +356,20 @@ function AircraftTable({
               <SidebarLoadingRows />
             </div>
           ) : hasEmptyResults ? (
-            <div className="aircraft-table-empty-state app-panel-transition px-[var(--airport-sidebar-inset)] py-6 text-center text-[calc(10px*var(--sb-body-scale))] uppercase tracking-normal text-atc-faint">
+            <div className="aircraft-table-empty-state px-4 py-6 text-center text-[11px] text-atc-dim">
               {aircraft.length + airports.length
                 ? t("sidebar.noMatches")
                 : t("sidebar.nothingInRange")}
-              {filterCount > 0 || query.trim() ? (
-                <p className="soft-empty-hint">{t("filters.emptyHint")}</p>
+              {hasCustomFilters || query.trim() ? (
+                <div className="mt-2">
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="sidebar-filter-reset"
+                  >
+                    {t("filters.clearAll")}
+                  </button>
+                </div>
               ) : null}
             </div>
           ) : fill ? (
@@ -418,39 +427,57 @@ function AircraftTable({
   );
 }
 
-// The four filter cells share one label-over-value structure. Dropdown cells
-// end in a small chevron. The value row stretches
-// across the card so all labels and values keep one clean left axis while the
-// chevrons land on one right axis.
-function FilterPillValue({
-  children,
-  dropdown = true,
+function EntityFilterChip({
+  prefix = "",
+  value,
+  onValueChange,
+  options,
+  ariaLabel,
+  active = false,
 }: {
-  children: ReactNode;
-  dropdown?: boolean;
+  prefix?: string;
+  value: string;
+  onValueChange: (value: string) => void;
+  options: readonly any[];
+  ariaLabel: string;
+  active?: boolean;
 }) {
+  const { t } = useI18n();
+  const option = options.find((item) => item.value === value) || options[0];
+  const displayValue = option?.labelKey ? t(option.labelKey) : option?.label;
+
   return (
-    <span className="flex w-full items-center justify-between gap-1 justify-self-stretch">
-      <FilterCardValue>{children}</FilterCardValue>
-      {dropdown ? (
-        <ChevronDown
-          aria-hidden="true"
-          strokeWidth={2.5}
-          className="size-2.5 shrink-0 text-atc-faint [[data-active=true]_&]:text-atc-dim [[data-state=open]_&]:text-atc-dim"
-        />
-      ) : null}
-    </span>
+    <div
+      className="sidebar-filter-chip soft-filter-select"
+      data-active={active ? "true" : undefined}
+    >
+      <span className="truncate">
+        {prefix ? `${prefix}: ${displayValue}` : displayValue}
+      </span>
+      <ChevronDown size={11} strokeWidth={2.2} aria-hidden="true" className="shrink-0 opacity-60" />
+      <select
+        aria-label={ariaLabel}
+        value={value}
+        onChange={(event) => onValueChange(event.target.value)}
+      >
+        {options.map((item) => (
+          <option key={item.value} value={item.value}>
+            {t(item.labelKey)}
+          </option>
+        ))}
+      </select>
+    </div>
   );
 }
 
-function AircraftTypeFilterCard({ groups, selectedTypes, onChange }) {
+function AircraftTypeFilterChip({ groups, selectedTypes, onChange }) {
   const { t } = useI18n();
   const { open, setOpen, panelStyle, wrapperRef, panelRef, menuId, onPanelKeyDown } = useFilterPopover();
   const isMultiSelect = selectedTypes.length > 0;
 
   const selectedSet = useMemo(() => new Set(selectedTypes), [selectedTypes]);
   const displayValue = useMemo(() => {
-    if (!isMultiSelect) return t("sidebar.all");
+    if (!isMultiSelect) return t("sidebar.aircraftType");
     if (selectedTypes.length === 1) {
       return resolveAircraftDisplayModel({ type: selectedTypes[0] }).displayName;
     }
@@ -467,7 +494,7 @@ function AircraftTypeFilterCard({ groups, selectedTypes, onChange }) {
 
   const toggleType = (type) => {
     const next = selectedSet.has(type)
-      ? selectedTypes.filter((t) => t !== type)
+      ? selectedTypes.filter((item) => item !== type)
       : [...selectedTypes, type];
     commit(next);
   };
@@ -485,21 +512,20 @@ function AircraftTypeFilterCard({ groups, selectedTypes, onChange }) {
 
   return (
     <div ref={wrapperRef} className="relative">
-      <FilterCard
-        icon={<Plane />}
-        shape="select"
-        contentLayout="split"
+      <button
+        type="button"
+        className="sidebar-filter-chip"
         data-state={open ? "open" : "closed"}
-        active={isMultiSelect}
+        data-active={isMultiSelect ? "true" : undefined}
         aria-haspopup="menu"
         aria-controls={open ? menuId : undefined}
         aria-expanded={open}
         aria-label={t("filters.aircraftFilterAria")}
         onClick={() => setOpen((value) => !value)}
       >
-        <FilterCardLabel>{t("sidebar.aircraftType")}</FilterCardLabel>
-        <FilterPillValue>{displayValue}</FilterPillValue>
-      </FilterCard>
+        <span className="truncate">{displayValue}</span>
+        <ChevronDown size={11} strokeWidth={2.2} aria-hidden="true" className="shrink-0 opacity-60" />
+      </button>
       {open && panelStyle && typeof document !== "undefined" && createPortal(
         <MenuSurface
           ref={panelRef}
@@ -529,9 +555,6 @@ function AircraftTypeFilterCard({ groups, selectedTypes, onChange }) {
             const partialSelected =
               groupSelectedCount > 0 && !allSelected;
             return (
-              // Spacing gap between groups — 4px top margin on every
-              // group after the first. Lives inline so adjusting
-              // dropdown rhythm only touches this one className.
               <div key={group.category} className="[&:not(:first-of-type)]:mt-1">
                 <MenuItem
                   variant="header"
@@ -560,7 +583,6 @@ function AircraftTypeFilterCard({ groups, selectedTypes, onChange }) {
                     aria-checked={selectedSet.has(type.value)}
                     selected={selectedSet.has(type.value)}
                     onClick={() => toggleType(type.value)}
-                    // Indent type rows under their group header.
                     className="[&_[data-ui=menu-label]]:pl-2"
                   >
                     <MenuItemCheck>
@@ -594,34 +616,7 @@ function AircraftTypeFilterCard({ groups, selectedTypes, onChange }) {
   );
 }
 
-function EntityFilterSelectCard({
-  icon,
-  label,
-  value,
-  onValueChange,
-  options,
-  ariaLabel,
-}) {
-  const { t } = useI18n();
-  const option = options.find((item) => item.value === value) || options[0];
-  const displayValue = option?.labelKey ? t(option.labelKey) : option?.label;
-  return (
-    <FilterCard asChild data-wayfinding="true" active={value !== "all"} contentLayout="split">
-      <div className="soft-filter-select">
-        <span className="filter-card__rail" aria-hidden="true">{icon}</span>
-        <span className="filter-card__content grid min-w-0 flex-1 content-center justify-items-start gap-1 px-3 py-2 text-left">
-          <FilterCardLabel>{label}</FilterCardLabel>
-          <FilterPillValue>{displayValue}</FilterPillValue>
-        </span>
-        <select aria-label={ariaLabel} value={value} onChange={(event) => onValueChange(event.target.value)}>
-          {options.map((item) => <option key={item.value} value={item.value}>{t(item.labelKey)}</option>)}
-        </select>
-      </div>
-    </FilterCard>
-  );
-}
-
-function AircraftAltitudeFilterCard({
+function AircraftAltitudeFilterChip({
   label,
   selectedLevels,
   onChange,
@@ -631,6 +626,7 @@ function AircraftAltitudeFilterCard({
   const { open, setOpen, panelStyle, wrapperRef, panelRef, menuId, onPanelKeyDown } = useFilterPopover();
   const selectedSet = useMemo(() => new Set(selectedLevels), [selectedLevels]);
   const allSelected = isAltitudeSelectionAll(selectedLevels);
+  const isCustom = selectedLevels.join("|") !== DEFAULT_ALTITUDE_KEY;
   const resolveLabel = (option) =>
     option.labelKey ? t(option.labelKey) : option.label;
   const selectedOption =
@@ -638,10 +634,10 @@ function AircraftAltitudeFilterCard({
       ? ALTITUDE_LEVEL_OPTIONS.find((item) => item.value === selectedLevels[0])
       : null;
   const displayValue = allSelected
-    ? t("sidebar.all")
+    ? `${label}: ${t("sidebar.all")}`
     : selectedOption
       ? resolveLabel(selectedOption)
-      : t("sidebar.altitudeLayersMultiple");
+      : label;
 
   const commit = (next) => {
     onChange(next.length > 0 ? next : [...ALTITUDE_LEVEL_VALUES]);
@@ -658,21 +654,20 @@ function AircraftAltitudeFilterCard({
 
   return (
     <div ref={wrapperRef} className="relative">
-      <FilterCard
-        icon={<ArrowUpDown />}
-        shape="select"
-        contentLayout="split"
+      <button
+        type="button"
+        className="sidebar-filter-chip"
         data-state={open ? "open" : "closed"}
-        active={!allSelected}
+        data-active={isCustom ? "true" : undefined}
         aria-haspopup="menu"
         aria-controls={open ? menuId : undefined}
         aria-expanded={open}
         aria-label={ariaLabel}
         onClick={() => setOpen((value) => !value)}
       >
-        <FilterCardLabel>{label}</FilterCardLabel>
-        <FilterPillValue>{displayValue}</FilterPillValue>
-      </FilterCard>
+        <span className="truncate">{displayValue}</span>
+        <ChevronDown size={11} strokeWidth={2.2} aria-hidden="true" className="shrink-0 opacity-60" />
+      </button>
       {open && panelStyle && typeof document !== "undefined" && createPortal(
         <MenuSurface
           ref={panelRef}
@@ -798,7 +793,4 @@ function altitudeSortValue(aircraft: AircraftLike = {}) {
   return toNumber(aircraft.altitude) ?? -2;
 }
 
-// memo 化容器:配合 useExplorerFilters() 切片订阅,使无关的高频更新(mapZoom、图层
-// 开关、sidebar、mapSettings)在父组件级联重渲染时被浅比较拦下——AircraftTable 只在
-// 自身 props(aircraft / 选中 / focus)或筛选状态变化时才重新渲染这条最热的列表。
 export default memo(AircraftTable);
