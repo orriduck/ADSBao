@@ -391,7 +391,7 @@ assert.equal(
   );
 
   assert.equal(layerById.place_city.layout["text-transform"], "none");
-  assert.equal(layerById.place_city.paint["text-color"], "#e3e7e5");
+  assert.equal(layerById.place_city.paint["text-color"], "#e4e4e7");
   assert.equal(layerById.place_city.paint["text-opacity"], 0.96);
   assert.deepEqual(
     layerById["highway-shield-us-interstate"].layout["icon-image"],
@@ -415,7 +415,7 @@ assert.equal(
   );
   assert.equal(
     layerById["highway-shield-us-interstate"].paint["text-halo-color"],
-    "#111412",
+    "#161618",
   );
   assert.equal(layerById["road_shield_us"].layout.visibility, "none");
   assert.ok(
@@ -449,22 +449,23 @@ assert.equal(
     lightStandard.layers.map((layer) => [layer.id, layer]),
   );
 
-  // Google-style light treatment: pale-yellow motorways, cream
-  // arterials, white minor streets, blue-gray water shared with terrain.
-  assert.equal(lightById.background.paint["background-color"], "#f2f2f2");
-  assert.equal(lightById.water.paint["fill-color"], "#a7bfc9");
-  assert.equal(lightById.road_motorway.paint["line-color"], "#ffcf4d");
+  // Apple Maps neutral monochrome light treatment: alabaster land, cool-neutral
+  // silver-gray water, crisp white highways/arterials/streets with neutral casings.
+  assert.equal(lightById.background.paint["background-color"], "#f5f5f7");
+  assert.equal(lightById.water.paint["fill-color"], "#dfe2e7");
+  assert.equal(lightById.landuse_park.paint["fill-color"], "#ececef");
+  assert.equal(lightById.road_motorway.paint["line-color"], "#ffffff");
   assert.equal(lightById.road_motorway.paint["line-opacity"], 1);
   assert.equal(
     lightById["highway-secondary-tertiary"].paint["line-color"],
-    "#fdf2c4",
+    "#ffffff",
   );
   assert.equal(lightById.road_residential.paint["line-color"], "#ffffff");
   // Tunnel/bridge decks share the tier treatment; railway decks are untouched.
-  assert.equal(lightById["tunnel-motorway"].paint["line-color"], "#ffcf4d");
+  assert.equal(lightById["tunnel-motorway"].paint["line-color"], "#ffffff");
   assert.equal(
     lightById["bridge-motorway-casing"].paint["line-color"],
-    "#ffffff",
+    "#c7c7cc",
   );
   assert.equal(lightById["bridge-railway"].paint, undefined);
 
@@ -474,10 +475,10 @@ assert.equal(
   const lightTerrainById = Object.fromEntries(
     lightTerrain.layers.map((layer) => [layer.id, layer]),
   );
-  assert.equal(lightTerrainById.water.paint["fill-color"], "#a7bfc9");
+  assert.equal(lightTerrainById.water.paint["fill-color"], "#dfe2e7");
   assert.equal(
     lightTerrainById.road_motorway.paint["line-color"],
-    "#ffcf4d",
+    "#ffffff",
   );
 
   const darkStandard = buildStandardDetailMapLibreStyle(style, {
@@ -487,23 +488,24 @@ assert.equal(
     darkStandard.layers.map((layer) => [layer.id, layer]),
   );
 
-  assert.equal(layerById.background.paint["background-color"], "#191d17");
-  assert.equal(layerById.landuse_park.paint["fill-color"], "#293125");
-  assert.equal(layerById.landuse_park.paint["fill-opacity"], 0.1);
-  // Dark Google-style tiers: amber motorways, mid-gray arterials,
-  // deep-gray minors.
-  assert.equal(layerById.road_motorway.paint["line-color"], "#7a5f1e");
+  assert.equal(layerById.background.paint["background-color"], "#161618");
+  assert.equal(layerById.landuse_park.paint["fill-color"], "#1c1c20");
+  assert.equal(layerById.landuse_park.paint["fill-opacity"], 0.55);
+  // Dark neutral monochrome tiers: graphite motorways, charcoal arterials,
+  // deep-carbon minors, obsidian water.
+  assert.equal(layerById.water.paint["fill-color"], "#0c0c0e");
+  assert.equal(layerById.road_motorway.paint["line-color"], "#34343b");
   assert.equal(layerById.road_motorway.paint["line-opacity"], 1);
   assert.equal(
     layerById["highway-secondary-tertiary"].paint["line-color"],
-    "#414545",
+    "#28282e",
   );
-  assert.equal(layerById.road_residential.paint["line-color"], "#343838");
+  assert.equal(layerById.road_residential.paint["line-color"], "#202025");
   assert.equal(layerById.road_residential.paint["line-opacity"], 0.9);
-  assert.equal(layerById["tunnel-motorway"].paint["line-color"], "#7a5f1e");
+  assert.equal(layerById["tunnel-motorway"].paint["line-color"], "#34343b");
   assert.equal(
     layerById["bridge-motorway-casing"].paint["line-color"],
-    "#4a3a10",
+    "#1f1f24",
   );
 }
 
@@ -526,12 +528,12 @@ assert.equal(
     darkTerrain.layers.map((layer) => [layer.id, layer]),
   );
 
-  assert.equal(layerById.background.paint["background-color"], "#191d17");
-  assert.equal(layerById.landcover_forest.paint["fill-color"], "#293125");
-  assert.equal(layerById.landcover_forest.paint["fill-opacity"], 0.12);
-  assert.equal(layerById.highway_primary.paint["line-color"], "#414545");
+  assert.equal(layerById.background.paint["background-color"], "#161618");
+  assert.equal(layerById.landcover_forest.paint["fill-color"], "#1c1c20");
+  assert.equal(layerById.landcover_forest.paint["fill-opacity"], 0.5);
+  assert.equal(layerById.highway_primary.paint["line-color"], "#28282e");
   assert.equal(layerById.highway_primary.paint["line-opacity"], 1);
-  assert.equal(layerById.road_service.paint["line-color"], "#343838");
+  assert.equal(layerById.road_service.paint["line-color"], "#202025");
   assert.equal(layerById.road_service.paint["line-opacity"], 0.9);
 }
 

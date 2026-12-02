@@ -63,9 +63,11 @@ export default function AirportSidebar({
   mobileToolbar = null,
   fillAircraftList = true,
   loading = false,
-}) {
+  surface = "islands",
+}: Record<string, any>) {
   const { t, locale } = useI18n();
   const [activeView, setActiveView] = useState("traffic");
+  const isSheetSurface = surface === "sheet";
   const atcFrequencies = Array.isArray(frequencies) ? frequencies : [];
   const spottingSpots = Array.isArray(candidateWatchingSpots)
     ? candidateWatchingSpots
@@ -104,13 +106,8 @@ export default function AirportSidebar({
     onOpenSpotting?.(previousView);
   };
 
-  const header = loading ? (
-    <SidebarLoadingHeader variant="airport" />
-  ) : (
-    <Glass
-      variant="regular"
-      className="floating-island sidebar-header-island pointer-events-auto"
-    >
+  const headerBody = (
+    <>
       <AirportIdentity
         icao={icao}
         iata={iata}
@@ -144,60 +141,68 @@ export default function AirportSidebar({
         nearMeSelfHeadingDeg={nearMeSelfHeadingDeg}
         footer={flightRadarFooter}
       />
+    </>
+  );
+
+  const header = loading ? (
+    <SidebarLoadingHeader variant="airport" surface={surface} />
+  ) : isSheetSurface ? (
+    <div className="mobile-sheet-overview pointer-events-auto">{headerBody}</div>
+  ) : (
+    <Glass
+      variant="regular"
+      className="floating-island sidebar-header-island pointer-events-auto"
+    >
+      {headerBody}
     </Glass>
   );
+
+  const renderSecondaryContainer = (node: React.ReactNode) =>
+    isSheetSurface ? (
+      <div className="mobile-sheet-secondary-scroll pointer-events-auto">
+        {node}
+      </div>
+    ) : (
+      <Glass
+        variant="regular"
+        className="floating-island floating-island--secondary pointer-events-auto"
+      >
+        <div className="floating-island__scroll">{node}</div>
+      </Glass>
+    );
+
   const activeViewContent =
     activeView === "localTime" ? (
-      <Glass
-        variant="regular"
-        className="floating-island floating-island--secondary pointer-events-auto"
-      >
-        <div className="floating-island__scroll">
-          <AirportTimePanel
-            airportTimeZone={localWeather?.timezone || ""}
-            loading={localWeatherLoading}
-          />
-        </div>
-      </Glass>
+      renderSecondaryContainer(
+        <AirportTimePanel
+          airportTimeZone={localWeather?.timezone || ""}
+          loading={localWeatherLoading}
+        />,
+      )
     ) : activeView === "weather" || activeView === "flightRules" ? (
-      <Glass
-        variant="regular"
-        className="floating-island floating-island--secondary pointer-events-auto"
-      >
-        <div className="floating-island__scroll">
-          <WeatherBriefingStack
-            metar={metar}
-            metarRaw={metarRaw}
-            metarLoading={metarLoading}
-            localWeather={localWeather}
-            localWeatherLoading={localWeatherLoading}
-            view={activeView === "weather" ? "local" : "metar"}
-          />
-        </div>
-      </Glass>
+      renderSecondaryContainer(
+        <WeatherBriefingStack
+          metar={metar}
+          metarRaw={metarRaw}
+          metarLoading={metarLoading}
+          localWeather={localWeather}
+          localWeatherLoading={localWeatherLoading}
+          view={activeView === "weather" ? "local" : "metar"}
+        />,
+      )
     ) : activeView === "atc" ? (
-      <Glass
-        variant="regular"
-        className="floating-island floating-island--secondary pointer-events-auto"
-      >
-        <div className="floating-island__scroll">
-          <AtcFrequencyPanel icao={icao} frequencies={atcFrequencies} />
-        </div>
-      </Glass>
+      renderSecondaryContainer(
+        <AtcFrequencyPanel icao={icao} frequencies={atcFrequencies} />,
+      )
     ) : activeView === "spotting" ? (
-      <Glass
-        variant="regular"
-        className="floating-island floating-island--secondary pointer-events-auto"
-      >
-        <div className="floating-island__scroll">
-          <SpottingPanel
-            spots={spottingSpots}
-            selectedSpotId={selectedCandidateWatchingSpotId}
-            onSelectSpot={onSelectCandidateWatchingSpot}
-            t={t}
-          />
-        </div>
-      </Glass>
+      renderSecondaryContainer(
+        <SpottingPanel
+          spots={spottingSpots}
+          selectedSpotId={selectedCandidateWatchingSpotId}
+          onSelectSpot={onSelectCandidateWatchingSpot}
+          t={t}
+        />,
+      )
     ) : (
       <AircraftTable
         aircraft={aircraft}
@@ -211,12 +216,14 @@ export default function AirportSidebar({
         onSelectAirport={onSelectAirport}
         fill={fillAircraftList}
         aircraftLoading={aircraftLoading}
+        surface={surface}
       />
     );
 
   return (
     <SidebarShell
       variant="airport"
+      surface={surface}
       feedStatus={feedStatus}
       feedSource={feedSource}
       lastUpdated={lastUpdated}
@@ -229,9 +236,13 @@ export default function AirportSidebar({
     >
       <div
         key={activeView}
-        className="airport-sidebar-content app-panel-transition floating-islands-stack"
+        className={
+          isSheetSurface
+            ? "airport-sidebar-content app-panel-transition flex min-h-0 flex-1 flex-col"
+            : "airport-sidebar-content app-panel-transition floating-islands-stack"
+        }
       >
-        {loading ? <SidebarLoadingContent /> : activeViewContent}
+        {loading ? <SidebarLoadingContent surface={surface} /> : activeViewContent}
       </div>
     </SidebarShell>
   );

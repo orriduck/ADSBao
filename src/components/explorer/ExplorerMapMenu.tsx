@@ -26,6 +26,7 @@ export default function ExplorerMapMenu({
   onMap = null,
   onRecenter = null,
   zoomDisabled = false,
+  hideMobileStatus = false,
 }: Record<string, any> = {}) {
   const { t } = useI18n();
   const {
@@ -50,6 +51,7 @@ export default function ExplorerMapMenu({
       traceViewItems={traceViewItems}
       mapSettings={mapSettings}
       mapSettingsDevice={mapSettingsDevice}
+      mobileLayout={isMobile}
       onSaveMapSettings={saveMapSettings}
       userLocationActive={userLocationActive}
       userLocationPending={userLocationPending}
@@ -59,7 +61,7 @@ export default function ExplorerMapMenu({
       userLocationPositionReady={userLocationPositionReady}
       userLocationCompassHeadingDeg={userLocationCompassHeadingDeg}
       showSidebarToggle={surface === "map"}
-      sidebarOpen={!isMobile && sidebarOpen}
+      sidebarOpen={sidebarOpen}
       showMapButton={surface === "sidebar"}
       wakeLockActive={wakeLockState.active}
       wakeLockSupported={wakeLockState.supported}
@@ -93,15 +95,17 @@ export default function ExplorerMapMenu({
       >
         {toolbar}
 
-        <MobileMapSourceStatus
-          feedSource={feedSource}
-          feedStatus={feedStatus}
-          lastUpdated={lastUpdated}
-          loadingStatus={loadingStatus}
-          realtimeStatus={realtimeStatus}
-          statusLines={userLocationStatusLines}
-          wakeLockActive={wakeLockState.active}
-        />
+        {!(isMobile && hideMobileStatus) ? (
+          <MobileMapSourceStatus
+            feedSource={feedSource}
+            feedStatus={feedStatus}
+            lastUpdated={lastUpdated}
+            loadingStatus={loadingStatus}
+            realtimeStatus={realtimeStatus}
+            statusLines={userLocationStatusLines}
+            wakeLockActive={wakeLockState.active}
+          />
+        ) : null}
       </div>
     </>
   );

@@ -331,6 +331,10 @@ const en = {
       frequency: "freq",
       spots: "spots",
     },
+    mobilePillOpenAria: "Open {name} flights and airport data",
+    mobileNearMePillOpenAria: "Open nearby flights and location data",
+    mobileFlightPillOpenAria: "Open {callsign} flight data and nearby traffic",
+    mobileSheetAria: "{name} data and flight search",
   },
   metrics: {
     speed: "Speed",

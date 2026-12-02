@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { useUnitPreferences } from "@/features/app-shell/unitPreferences/UnitPreferencesProvider";
@@ -136,58 +136,86 @@ export default function SidebarViewSwitch({
     (stat) => stat.id === "selfAltitude",
   );
 
+  const items: Array<{ key: string; node: ReactNode }> = [
+    {
+      key: "traffic",
+      node: (
+        <button
+          type="button"
+          data-primary="true"
+          data-active={isTraffic ? "true" : undefined}
+          aria-pressed={isTraffic}
+          onClick={() => onViewChange?.("traffic")}
+          className="sidebar-telemetry-pill sidebar-telemetry-pill--primary"
+        >
+          <span className="tabular-nums">
+            <AnimatedNumber value={aircraft.length} />
+          </span>
+          <span className="sidebar-telemetry-pill__label">
+            {nearMe ? t("sidebar.nearby") : t("sidebar.flights")}
+          </span>
+        </button>
+      ),
+    },
+  ];
+
+  const pushStat = (stat: SidebarStat | undefined, showShortLabel = false) => {
+    if (!stat) return;
+    const node = renderPill(stat, showShortLabel);
+    if (node) items.push({ key: stat.id, node });
+  };
+
+  if (nearMe) {
+    pushStat(briefingStat);
+    pushStat(speedStat);
+    pushStat(altitudeStat);
+    pushStat(headingStat);
+    if (nearbyAirportCount > 0) {
+      items.push({
+        key: "nearbyAirports",
+        node: (
+          <span className="sidebar-telemetry-pill sidebar-telemetry-pill--static">
+            <span className="tabular-nums">{nearbyAirportCount}</span>
+            <span className="sidebar-telemetry-pill__label">{t("sidebar.nearby")}</span>
+          </span>
+        ),
+      });
+    }
+  } else {
+    pushStat(weatherStat);
+    if (flightRulesStat && flightRulesStat.value) {
+      pushStat(flightRulesStat);
+    }
+    if (airportLocalTime.value) {
+      items.push({
+        key: "localTime",
+        node: (
+          <button
+            type="button"
+            data-active={activeView === "localTime" ? "true" : undefined}
+            aria-pressed={activeView === "localTime"}
+            aria-label={`${t("sidebar.localTime")}: ${airportLocalTime.value}`}
+            onClick={() => onViewChange?.("localTime")}
+            className="sidebar-telemetry-pill"
+          >
+            <span className="tabular-nums">{airportLocalTime.value}</span>
+          </button>
+        ),
+      });
+    }
+    if (atcStat && atcCount > 0) pushStat(atcStat, true);
+    if (spottingStat && spottingCount > 0) pushStat(spottingStat, true);
+  }
+
+  if (footer) {
+    items.push({ key: "externalLinks", node: footer });
+  }
+
   return (
     <div className="sidebar-telemetry-strip">
-      <button
-        type="button"
-        data-active={isTraffic ? "true" : undefined}
-        aria-pressed={isTraffic}
-        onClick={() => onViewChange?.("traffic")}
-        className="sidebar-telemetry-pill"
-      >
-        <span className="tabular-nums">
-          <AnimatedNumber value={aircraft.length} />
-        </span>
-        <span className="sidebar-telemetry-pill__label">
-          {nearMe ? t("sidebar.nearby") : t("sidebar.flights")}
-        </span>
-      </button>
-
-      {nearMe ? (
-        <>
-          {briefingStat ? renderPill(briefingStat) : null}
-          {speedStat ? renderPill(speedStat) : null}
-          {altitudeStat ? renderPill(altitudeStat) : null}
-          {headingStat ? renderPill(headingStat) : null}
-          {nearbyAirportCount > 0 ? (
-            <span className="sidebar-telemetry-pill sidebar-telemetry-pill--static">
-              <span className="tabular-nums">{nearbyAirportCount}</span>
-              <span className="sidebar-telemetry-pill__label">{t("sidebar.nearby")}</span>
-            </span>
-          ) : null}
-        </>
-      ) : (
-        <>
-          {weatherStat ? renderPill(weatherStat) : null}
-          {flightRulesStat && flightRulesStat.value ? renderPill(flightRulesStat) : null}
-          {airportLocalTime.value ? (
-            <button
-              type="button"
-              data-active={activeView === "localTime" ? "true" : undefined}
-              aria-pressed={activeView === "localTime"}
-              aria-label={`${t("sidebar.localTime")}: ${airportLocalTime.value}`}
-              onClick={() => onViewChange?.("localTime")}
-              className="sidebar-telemetry-pill"
-            >
-              <span className="tabular-nums">{airportLocalTime.value}</span>
-            </button>
-          ) : null}
-          {atcStat && atcCount > 0 ? renderPill(atcStat, true) : null}
-          {spottingStat && spottingCount > 0 ? renderPill(spottingStat, true) : null}
-        </>
-      )}
-
-      {footer ? <div className="ml-auto flex items-center">{footer}</div> : null}
+      {items.map((item) => (
+        <Fragment key={item.key}>{item.node}</Fragment>
+      ))}
     </div>
   );
 }

@@ -32,9 +32,9 @@ export default function MobilePreviewCard({
   // on this root <aside> would be a no-op (React reads key at the call site).
   const [expanded, setExpanded] = React.useState(false);
   const dragRef = React.useRef<{ y: number } | null>(null);
-  // Portrait = top sheet, drags DOWN to expand. Landscape = bottom sheet,
+  // Portrait top-sheet drags DOWN to expand; bottom / landscape bottom-sheet
   // drags UP to expand. expandDir is the sign of "open".
-  const isTop = placement !== "bottomRight";
+  const isTop = placement === "top";
   const expandDir = isTop ? 1 : -1;
 
   const onGrabberPointerDown = (event: React.PointerEvent) => {
@@ -83,13 +83,20 @@ export default function MobilePreviewCard({
     ) : null;
   const dismissible = typeof onDismiss === "function";
 
+  const resolvedPlacement =
+    placement === "bottomRight"
+      ? "bottom-right"
+      : placement === "bottom"
+        ? "bottom"
+        : "top";
+
   return (
     <Glass
       variant="regular"
       role="complementary"
       aria-label={ariaLabel}
       data-density={compact ? "compact" : undefined}
-      data-placement={placement === "bottomRight" ? "bottom-right" : "top"}
+      data-placement={resolvedPlacement}
       data-expanded={expanded ? "true" : undefined}
       data-dismissible={dismissible ? "true" : undefined}
       data-has-top-media={topMedia ? "true" : undefined}
@@ -104,16 +111,23 @@ export default function MobilePreviewCard({
               "w-[min(318px,calc(100vw-20px-var(--mobile-preview-safe-left,0px)-var(--mobile-preview-safe-right,0px)))]",
               "max-w-[calc(100vw-20px-var(--mobile-preview-safe-left,0px)-var(--mobile-preview-safe-right,0px))]",
             ]
-          : [
-              "left-1/2",
-              "top-[calc(10px+env(safe-area-inset-top))]",
-              "w-[min(326px,calc(100vw-20px))] max-w-[calc(100vw-20px)]",
-            ],
+          : placement === "bottom"
+            ? [
+                "left-1/2",
+                "bottom-[calc(var(--app-bottom-dock-offset,max(14px,env(safe-area-inset-bottom)))+66px)]",
+                "w-[min(358px,calc(100vw-24px))] max-w-[calc(100vw-24px)]",
+              ]
+            : [
+                "left-1/2",
+                "top-[calc(10px+env(safe-area-inset-top))]",
+                "w-[min(326px,calc(100vw-20px))] max-w-[calc(100vw-20px)]",
+              ],
         "select-none pointer-events-none",
         "app-preview-transition mobile-preview-card-enter",
         "rounded-[28px] text-atc-text",
         "flex flex-col gap-0",
-        compact && placement !== "bottomRight" &&
+        compact &&
+          placement === "top" &&
           "top-[calc(9px+env(safe-area-inset-top))] w-[min(316px,calc(100vw-18px))] max-w-[calc(100vw-18px)]",
       )}
     >
@@ -126,13 +140,13 @@ export default function MobilePreviewCard({
       {dismissible ? (
         <button
           type="button"
-          className="pointer-events-auto absolute right-3 top-3 z-10 grid size-6 cursor-pointer place-items-center rounded-full text-atc-dim transition-[background-color,color,transform] duration-[var(--motion-ui-fast)] ease-[var(--motion-ease-out)] hover:bg-[var(--atc-control-surface-muted)] hover:text-atc-text active:scale-[0.92] focus-visible:bg-[var(--atc-control-surface-muted)] focus-visible:text-atc-text focus-visible:outline-2 focus-visible:outline-[var(--atc-action-focus-ring)] focus-visible:outline-offset-2"
+          className="pointer-events-auto absolute right-[14px] top-[14px] z-10 grid size-8 cursor-pointer place-items-center rounded-full p-0 leading-none text-atc-dim transition-[background-color,color,transform] duration-[var(--motion-ui-fast)] ease-[var(--motion-ease-out)] hover:bg-[var(--atc-control-surface-muted)] hover:text-atc-text active:scale-[0.92] focus-visible:bg-[var(--atc-control-surface-muted)] focus-visible:text-atc-text focus-visible:outline-2 focus-visible:outline-[var(--atc-action-focus-ring)] focus-visible:outline-offset-2"
           aria-label={dismissLabel}
           title={dismissLabel}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={onDismiss}
         >
-          <X aria-hidden="true" className="size-[14px]" strokeWidth={1.8} />
+          <X aria-hidden="true" className="block size-4" strokeWidth={2} />
         </button>
       ) : null}
       {/* Expanded detail reveals between the collapsed content and the

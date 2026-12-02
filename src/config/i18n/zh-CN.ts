@@ -326,6 +326,10 @@ const zhCN = {
       frequency: "频率",
       spots: "位置",
     },
+    mobilePillOpenAria: "打开 {name} 航班与机场数据",
+    mobileNearMePillOpenAria: "打开附近航班与位置数据",
+    mobileFlightPillOpenAria: "打开 {callsign} 航班数据与附近交通",
+    mobileSheetAria: "{name} 数据与航班搜索",
   },
   metrics: {
     speed: "速度",

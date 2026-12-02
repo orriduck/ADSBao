@@ -19,6 +19,10 @@ import {
   useExplorerUi,
 } from "@/components/explorer/ExplorerUiContext";
 import ExplorerMapMenu from "@/components/explorer/ExplorerMapMenu";
+import MobilePrimaryContextPill from "@/components/explorer/MobilePrimaryContextPill";
+import MobileSecondarySheet from "@/components/explorer/MobileSecondarySheet";
+import { getAircraftIdentity } from "@/features/airport/context/airportContextUiModel";
+import { resolveMobileSheetSelectionTransition } from "@/features/airport/explorer/mobileSecondaryViewModel";
 import {
   resolveAirportExplorerSelection,
   resolveAirportProfile,
@@ -172,6 +176,7 @@ function AirportExplorerContent({
     selectedAirspaceId,
     selectedAirspaceIds,
     selectedCandidateWatchingSpotId,
+    openSidebar,
     closeSidebar,
     selectAircraft,
     setSelectedAircraftId,
@@ -438,6 +443,94 @@ function AirportExplorerContent({
     // No-op: preset modes have been removed; layers are toggled independently
   }, []);
 
+  const panMapToMobileEntity = useCallback(
+    (latValue: unknown, lonValue: unknown) => {
+      if (!airportMapInstance) return;
+      const lat = Number(latValue);
+      const lon = Number(lonValue);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+      try {
+        const size = airportMapInstance.getSize?.();
+        const point = airportMapInstance.latLngToContainerPoint?.([lat, lon]);
+        if (
+          size &&
+          point &&
+          point.x >= 32 &&
+          point.x <= size.x - 32 &&
+          point.y >= 68 &&
+          point.y <= Math.max(120, size.y - 240)
+        ) {
+          return;
+        }
+        airportMapInstance.panTo([lat, lon], { animate: true });
+      } catch {
+        // Ignore transient map projection state during rapid route changes
+      }
+    },
+    [airportMapInstance],
+  );
+
+  const handleMobileSheetSelectAircraft = useCallback(
+    (aircraftId: string) => {
+      const transition = resolveMobileSheetSelectionTransition(
+        "aircraft",
+        aircraftId,
+      );
+      if (!transition.closeSheet) return;
+      setSelectedAircraftId(transition.id);
+      closeSidebar();
+      const matched = traffic.aircraft.find(
+        (item) => getAircraftIdentity(item) === transition.id,
+      ) as Record<string, any> | undefined;
+      if (matched) panMapToMobileEntity(matched.lat, matched.lon);
+    },
+    [closeSidebar, panMapToMobileEntity, setSelectedAircraftId, traffic.aircraft],
+  );
+
+  const handleMobileSheetSelectAirport = useCallback(
+    (nextIcao: string) => {
+      const transition = resolveMobileSheetSelectionTransition(
+        "airport",
+        nextIcao,
+      );
+      if (!transition.closeSheet) return;
+      if (selectedAirportIcao !== transition.id) {
+        selectAirport(transition.id);
+      }
+      closeSidebar();
+      const matched = nearbyAirports.airports.find(
+        (item) => String(item?.icao || "").toUpperCase() === transition.id,
+      );
+      if (matched) panMapToMobileEntity(matched.lat, matched.lon);
+    },
+    [
+      closeSidebar,
+      nearbyAirports.airports,
+      panMapToMobileEntity,
+      selectAirport,
+      selectedAirportIcao,
+    ],
+  );
+
+  const handleMobileSheetSelectSpot = useCallback(
+    (spotId: string) => {
+      const transition = resolveMobileSheetSelectionTransition("spot", spotId);
+      if (!transition.closeSheet) return;
+      setSelectedCandidateWatchingSpotId(transition.id);
+      closeSidebar();
+      const matched = candidateWatchingSpots.spots.find(
+        (spot) => String(spot?.id || "") === transition.id,
+      );
+      if (matched) panMapToMobileEntity(matched.lat, matched.lon);
+    },
+    [
+      candidateWatchingSpots.spots,
+      closeSidebar,
+      panMapToMobileEntity,
+      setSelectedCandidateWatchingSpotId,
+    ],
+  );
+
   const handleSelectCandidateWatchingSpot = useCallback((spotId) => {
     const nextSpotId = String(spotId || "").trim();
     if (!nextSpotId) return;
@@ -457,9 +550,12 @@ function AirportExplorerContent({
     clearAllPreviewSelections();
   }, [clearAllPreviewSelections]);
 
+  const metarLookupExpected = !nearMe || Boolean(metarIcao);
   const criticalLoadingSettled = areCriticalLoadingRequestsSettled({
     aircraftPositionsSettled: traffic.aircraftPositionsSettled,
-    metarSettled: weather.metarSettled,
+    metarSettled: metarLookupExpected
+      ? weather.metarSettled
+      : nearbyAirports.settled,
     nearbyAirportsSettled: nearbyAirports.settled,
   });
   const loadingOverlayActive =
@@ -525,13 +621,6 @@ function AirportExplorerContent({
   const sidebarFocusLon = nearMe
     ? nearMeSidebarUserLocation?.lon ?? airportProfile.lon
     : airportProfile.lon;
-  const mobileSidebarToolbar = (
-    <ExplorerMapMenu
-      surface="sidebar"
-      onMap={closeSidebar}
-      {...toolbarContextProps}
-    />
-  );
   const mapShellStyle = {
     ...(clientDeviceLayout.safeAreaCssVariables as CSSProperties | undefined),
   } as CSSProperties;
@@ -579,7 +668,6 @@ function AirportExplorerContent({
     onOpenSpotting: openSpottingDetail,
     onBack,
     onMap: closeSidebar,
-    mobileToolbar: mobileSidebarToolbar,
     fillAircraftList: true,
     loading: shouldShowNearMeSidebarLoading({
       nearMe,
@@ -587,6 +675,17 @@ function AirportExplorerContent({
       shellLoading: loadingOverlayActive || mapMainContentLoading,
     }),
   };
+  const mobileSheetSidebarProps = {
+    ...sidebarProps,
+    onSelectAircraft: handleMobileSheetSelectAircraft,
+    onSelectAirport: handleMobileSheetSelectAirport,
+    onSelectCandidateWatchingSpot: handleMobileSheetSelectSpot,
+  };
+  const mobileSheetLabel = t("sidebar.mobileSheetAria", {
+    name: nearMe
+      ? t("sidebar.nearMeTitle")
+      : airportProfile.iata || airportProfile.icao || airportProfile.name || t("sidebar.airport"),
+  });
 
   return (
     <SelectedAircraftTraceProvider
@@ -651,18 +750,35 @@ function AirportExplorerContent({
         <div
           className="airport-map-stage relative min-w-0 flex-1 overflow-hidden bg-atc-bg"
         >
-          {!(isMobile && sidebarOpen) && (
-            <ExplorerMapMenu
-              feedSource={traffic.feedSource}
-              feedStatus={traffic.feedStatus}
-              lastUpdated={traffic.lastUpdated}
-              loadingStatus={sourceLoadingStatus}
-              realtimeStatus={traffic.realtimeStatus}
-              userLocationStatusLines={userLocationStatusLines}
-              onRecenter={recenterAirportMap}
-              {...toolbarContextProps}
+          <ExplorerMapMenu
+            feedSource={traffic.feedSource}
+            feedStatus={traffic.feedStatus}
+            lastUpdated={traffic.lastUpdated}
+            loadingStatus={sourceLoadingStatus}
+            realtimeStatus={traffic.realtimeStatus}
+            userLocationStatusLines={userLocationStatusLines}
+            onRecenter={recenterAirportMap}
+            hideMobileStatus={previewSelectionActive}
+            {...toolbarContextProps}
+          />
+
+          {isMobile && !sidebarOpen && !mapMainContentLoading ? (
+            <MobilePrimaryContextPill
+              mode={nearMe ? "nearMe" : "airport"}
+              open={sidebarOpen}
+              onOpen={openSidebar}
+              icao={airportProfile.icao}
+              iata={airportProfile.iata}
+              name={airportProfile.name}
+              localizedName={airportProfile.localizedName}
+              city={airportProfile.city}
+              lat={airportProfile.lat}
+              lon={airportProfile.lon}
+              placeLat={nearMe ? sidebarFocusLat : undefined}
+              placeLon={nearMe ? sidebarFocusLon : undefined}
+              aircraftCount={traffic.aircraft.length}
             />
-          )}
+          ) : null}
 
           {mapSettingsReadyForUserLocation && airportCoordinatesReady ? (
             <Suspense fallback={<MapLoadingFallback />}>
@@ -725,11 +841,22 @@ function AirportExplorerContent({
             <MapLoadingFallback />
           )}
 
-          {isMobile && sidebarOpen && (
-            <div className="sidebar-layout-overlay absolute inset-0 z-map-panel overscroll-none overflow-y-auto">
-              <AirportSidebar {...sidebarProps} onClose={closeSidebar} />
-            </div>
-          )}
+          {isMobile ? (
+            <MobileSecondarySheet
+              open={sidebarOpen}
+              onOpenChange={(nextOpen) => {
+                if (nextOpen) openSidebar();
+                else closeSidebar();
+              }}
+              ariaLabel={mobileSheetLabel}
+            >
+              <AirportSidebar
+                {...mobileSheetSidebarProps}
+                surface="sheet"
+                onClose={closeSidebar}
+              />
+            </MobileSecondarySheet>
+          ) : null}
           <CandidateWatchingSpotNavigationModal
             spot={navigationSpot}
             open={Boolean(navigationSpot)}

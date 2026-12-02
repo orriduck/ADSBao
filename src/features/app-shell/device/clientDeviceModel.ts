@@ -314,7 +314,7 @@ function resolveClientLayoutMode({
 
   if (isPhone && orientation === "portrait") return "mobile";
   if (isMobileDevice && orientation === "landscape") return "desktop";
-  if (width > 0 && width < breakpoint) return "mobile";
+  if (width > 0 && width <= breakpoint) return "mobile";
   return "desktop";
 }
 

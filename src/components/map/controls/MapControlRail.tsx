@@ -14,6 +14,7 @@ const SETTINGS_ICON_KEY = "slidersHorizontal";
 
 function MapControlRail({
   menuPlacement = "bottom",
+  mobileLayout = false,
   activeZoom = 10,
   zoomMin = 10,
   zoomMax = 15,
@@ -124,11 +125,14 @@ function MapControlRail({
         onSelect: handleOpenSettings,
       });
     }
-    group.push(refreshItem);
+    if (!mobileLayout || refreshItem.hasUpdate) {
+      group.push(refreshItem);
+    }
     return group;
   }, [
     handleOpenSettings,
     handleToggleZoom,
+    mobileLayout,
     refreshItem,
     settingsOpen,
     showSettings,
@@ -169,6 +173,7 @@ function MapControlRail({
           variant="regular"
           role="group"
           aria-label={t("map.viewMenu")}
+          data-placement={menuPlacement}
           className={`adsbao-zoom-popover absolute z-dropdown min-w-[216px] ${popoverPlacementClass}`}
           style={{ borderRadius: 20, padding: "12px 14px" }}
         >
@@ -199,21 +204,38 @@ function MapControlRail({
             {currentZoom}x
           </div>
 
-          {onRecenter ? (
+          {(onRecenter || (mobileLayout && !refreshItem.hasUpdate)) ? (
             <div className="adsbao-zoom-popover__section">
-              <button
-                type="button"
-                className="adsbao-zoom-popover__item"
-                onClick={() => {
-                  onRecenter();
-                  setZoomOpen(false);
-                }}
-              >
-                <span className="adsbao-zoom-popover__item-icon">
-                  <MapControlIcon iconKey="locateFixed" />
-                </span>
-                <span>{t("map.recenter")}</span>
-              </button>
+              {onRecenter ? (
+                <button
+                  type="button"
+                  className="adsbao-zoom-popover__item"
+                  onClick={() => {
+                    onRecenter();
+                    setZoomOpen(false);
+                  }}
+                >
+                  <span className="adsbao-zoom-popover__item-icon">
+                    <MapControlIcon iconKey="locateFixed" />
+                  </span>
+                  <span>{t("map.recenter")}</span>
+                </button>
+              ) : null}
+              {mobileLayout && !refreshItem.hasUpdate ? (
+                <button
+                  type="button"
+                  className="adsbao-zoom-popover__item"
+                  onClick={() => {
+                    setZoomOpen(false);
+                    refreshItem.onSelect();
+                  }}
+                >
+                  <span className="adsbao-zoom-popover__item-icon">
+                    {refreshItem.icon}
+                  </span>
+                  <span>{refreshItem.label}</span>
+                </button>
+              ) : null}
             </div>
           ) : null}
 

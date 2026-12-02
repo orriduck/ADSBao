@@ -15,6 +15,7 @@ type SidebarShellProps = {
   header?: React.ReactNode;
   children?: React.ReactNode;
   variant?: "airport" | "flight" | string;
+  surface?: "islands" | "sheet";
   feedSource?: string;
   feedStatus?: string;
   lastUpdated?: unknown;
@@ -29,6 +30,7 @@ export default function SidebarShell({
   header,
   children,
   variant = "airport",
+  surface = "islands",
   mobileToolbar = null,
 }: SidebarShellProps) {
   const { t } = useI18n();
@@ -39,7 +41,8 @@ export default function SidebarShell({
     cycleTheme,
     selectTheme,
   } = useThemePreference();
-  const isMobileOverlay = Boolean(onClose);
+  const isSheetSurface = surface === "sheet";
+  const isMobileOverlay = !isSheetSurface && Boolean(onClose);
   const mapAction = onMap || onClose;
   const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(
     null,
@@ -63,7 +66,9 @@ export default function SidebarShell({
   ];
 
   const panelClasses = [
-    "sidebar-shell floating-islands-stack",
+    isSheetSurface
+      ? "sidebar-shell sidebar-shell--sheet flex h-full min-h-0 flex-col"
+      : "sidebar-shell floating-islands-stack",
     variant === "airport" ? "airport-sidebar-panel" : "flight-sidebar-panel",
     isMobileOverlay
       ? variant === "airport"
@@ -78,6 +83,7 @@ export default function SidebarShell({
     <div
       ref={setScrollElement}
       className={panelClasses}
+      data-surface={isSheetSurface ? "sheet" : undefined}
       data-mobile-overlay={isMobileOverlay ? "true" : undefined}
     >
       {isMobileOverlay ? (
@@ -104,9 +110,31 @@ export default function SidebarShell({
       ) : null}
 
       <SidebarScrollContext.Provider value={scrollElement}>
-        <div className="sidebar-shell-body floating-islands-stack">
-          {header ? <div className="sidebar-shell-header floating-islands-stack">{header}</div> : null}
-          <div className="sidebar-shell-main floating-islands-stack">
+        <div
+          className={
+            isSheetSurface
+              ? "sidebar-shell-body flex min-h-0 flex-1 flex-col gap-2.5"
+              : "sidebar-shell-body floating-islands-stack"
+          }
+        >
+          {header ? (
+            <div
+              className={
+                isSheetSurface
+                  ? "sidebar-shell-header flex-none"
+                  : "sidebar-shell-header floating-islands-stack"
+              }
+            >
+              {header}
+            </div>
+          ) : null}
+          <div
+            className={
+              isSheetSurface
+                ? "sidebar-shell-main flex min-h-0 flex-1 flex-col"
+                : "sidebar-shell-main floating-islands-stack"
+            }
+          >
             {children}
           </div>
         </div>
