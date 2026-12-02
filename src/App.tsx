@@ -70,6 +70,11 @@ function DitherRoute({ children }: { children: ReactNode }) {
   return <DitherPageShell>{children}</DitherPageShell>;
 }
 
+function NearMeRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={`/here${search}`} replace />;
+}
+
 export default function App() {
   return (
     <Routes>
@@ -107,6 +112,7 @@ export default function App() {
           </RouteBoundary>
         }
       />
+      <Route path="/near-me" element={<NearMeRedirect />} />
       <Route
         path="/about"
         element={

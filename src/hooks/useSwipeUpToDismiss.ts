@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 type SwipeOptions = {
-  // Minimum vertical distance (in px) the finger has to cover upward
+  // Minimum vertical distance (in px) the finger has to cover
   // before the gesture counts as a dismiss. Defaulted high enough that
   // a casual map pan / pinch won't accidentally trigger.
   thresholdPx?: number;
@@ -10,6 +10,8 @@ type SwipeOptions = {
   maxDurationMs?: number;
   // Allowed |Δx| / |Δy| ratio. Lower = more strictly vertical.
   maxHorizontalRatio?: number;
+  // Accepted vertical swipe direction ("up" default, or "vertical" for either).
+  direction?: "up" | "down" | "vertical";
 };
 
 // Listens on the whole document (passive) for a single-finger upward
@@ -33,6 +35,7 @@ export function useSwipeUpToDismiss(
   const thresholdPx = options.thresholdPx ?? 100;
   const maxDurationMs = options.maxDurationMs ?? 600;
   const maxHorizontalRatio = options.maxHorizontalRatio ?? 0.6;
+  const direction = options.direction ?? "up";
 
   useEffect(() => {
     if (!active) return undefined;
@@ -66,7 +69,13 @@ export function useSwipeUpToDismiss(
       const dt = event.timeStamp - startTime;
 
       if (dt > maxDurationMs) return;
-      if (-dy < thresholdPx) return;
+      const verticalMatches =
+        direction === "vertical"
+          ? Math.abs(dy) >= thresholdPx
+          : direction === "down"
+            ? dy >= thresholdPx
+            : -dy >= thresholdPx;
+      if (!verticalMatches) return;
       if (Math.abs(dx) > Math.abs(dy) * maxHorizontalRatio) return;
 
       onDismissRef.current();
@@ -85,5 +94,5 @@ export function useSwipeUpToDismiss(
       document.removeEventListener("touchend", handleEnd);
       document.removeEventListener("touchcancel", handleCancel);
     };
-  }, [active, thresholdPx, maxDurationMs, maxHorizontalRatio]);
+  }, [active, direction, thresholdPx, maxDurationMs, maxHorizontalRatio]);
 }

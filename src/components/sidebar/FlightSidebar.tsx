@@ -49,8 +49,10 @@ export default function FlightSidebar({
   loading = false,
   telemetryAlternates = {},
   onToggleTelemetryMetric,
-}) {
+  surface = "islands",
+}: Record<string, any>) {
   const { t } = useI18n();
+  const isSheetSurface = surface === "sheet";
   const displayCallsign =
     (aircraft?.callsign || callsign || "").trim() || "—";
   const flightRadarCallsign = String(aircraft?.callsign || callsign || "")
@@ -71,62 +73,75 @@ export default function FlightSidebar({
     aircraft?.positionQuality,
   );
 
+  const flightIdentityNode = (
+    <FlightIdentity
+      callsign={displayCallsign}
+      typeDisplay={typeDisplay}
+      registration={aircraft?.registration}
+      icao24={aircraft?.icao24}
+      route={route}
+      airlineIconUrl={airlineIconUrl}
+      routeAccuracyNotice={routeAccuracyNotice}
+      positionSourceBadge={positionSourceBadge}
+      onClose={onClose}
+      phase={
+        onGround
+          ? t("aircraft.ground")
+          : altitude != null || trackingActive
+            ? t("aircraft.airborne")
+            : ""
+      }
+    />
+  );
+
+  const flightTelemetryNode = (
+    <FlightTelemetryStrip
+      alternateMetrics={telemetryAlternates}
+      toggleMetric={onToggleTelemetryMetric}
+      speed={speed}
+      altitude={altitude}
+      vs={vs}
+      track={track}
+      onGround={onGround}
+      footer={
+        <FlightRadar24Link
+          identifier={flightRadarCallsign}
+          subject="aircraft"
+          flightAwareHref={
+            flightRadarCallsign
+              ? `https://www.flightaware.com/live/flight/${encodeURIComponent(flightRadarCallsign)}`
+              : ""
+          }
+          flightRadarHref={
+            flightRadarCallsign
+              ? `https://www.flightradar24.com/${encodeURIComponent(flightRadarCallsign)}`
+              : ""
+          }
+        />
+      }
+    />
+  );
+
   const header = loading ? (
-    <SidebarLoadingHeader variant="flight" />
+    <SidebarLoadingHeader variant="flight" surface={surface} />
+  ) : isSheetSurface ? (
+    <div className="mobile-sheet-overview pointer-events-auto">
+      {flightIdentityNode}
+      {flightTelemetryNode}
+    </div>
   ) : (
     <>
       <Glass
         variant="regular"
         className="floating-island sidebar-header-island pointer-events-auto"
       >
-        <FlightIdentity
-          callsign={displayCallsign}
-          typeDisplay={typeDisplay}
-          registration={aircraft?.registration}
-          icao24={aircraft?.icao24}
-          route={route}
-          airlineIconUrl={airlineIconUrl}
-          routeAccuracyNotice={routeAccuracyNotice}
-          positionSourceBadge={positionSourceBadge}
-          onClose={onClose}
-          phase={
-            onGround
-              ? t("aircraft.ground")
-              : altitude != null || trackingActive
-                ? t("aircraft.airborne")
-                : ""
-          }
-        />
+        {flightIdentityNode}
       </Glass>
       <Glass
         variant="regular"
         className="floating-island floating-island--telemetry pointer-events-auto"
       >
-        <FlightTelemetryStrip
-          alternateMetrics={telemetryAlternates}
-          toggleMetric={onToggleTelemetryMetric}
-          speed={speed}
-          altitude={altitude}
-          vs={vs}
-          track={track}
-          onGround={onGround}
-          footer={
-            <FlightRadar24Link
-              identifier={flightRadarCallsign}
-              subject="aircraft"
-              flightAwareHref={
-                flightRadarCallsign
-                  ? `https://www.flightaware.com/live/flight/${encodeURIComponent(flightRadarCallsign)}`
-                  : ""
-              }
-              flightRadarHref={
-                flightRadarCallsign
-                  ? `https://www.flightradar24.com/${encodeURIComponent(flightRadarCallsign)}`
-                  : ""
-              }
-            />
-          }
-        />
+        {flightTelemetryNode}
       </Glass>
     </>
   );
@@ -134,6 +149,7 @@ export default function FlightSidebar({
   return (
     <SidebarShell
       variant="flight"
+      surface={surface}
       feedSource={feedSource}
       lastUpdated={lastUpdated}
       loadingStatus={loadingStatus}
@@ -144,7 +160,7 @@ export default function FlightSidebar({
       mobileToolbar={mobileToolbar}
     >
       {loading ? (
-        <SidebarLoadingContent />
+        <SidebarLoadingContent surface={surface} />
       ) : showNearbyList ? (
         <AircraftTable
           aircraft={nearbyAircraft}
@@ -158,6 +174,7 @@ export default function FlightSidebar({
           onSelectAircraft={onSelectAircraft}
           onSelectAirport={onSelectAirport}
           fill={fillAircraftList}
+          surface={surface}
         />
       ) : null}
     </SidebarShell>

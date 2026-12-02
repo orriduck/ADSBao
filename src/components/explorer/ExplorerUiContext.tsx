@@ -151,8 +151,10 @@ function airportExplorerUiReducer(state, action) {
         ...state,
         sidebarOpen: toggleValue(state.sidebarOpen),
       };
+    case "openSidebar":
+      return state.sidebarOpen ? state : { ...state, sidebarOpen: true };
     case "closeSidebar":
-      return { ...state, sidebarOpen: false };
+      return state.sidebarOpen ? { ...state, sidebarOpen: false } : state;
     case "setMapZoom":
       // Any user-initiated zoom cycle re-engages auto-follow — the user
       // is asking for one of the named perspectives again, so the map
@@ -553,6 +555,10 @@ export function ExplorerUiProvider({ children }) {
     dispatch({ type: "toggleSidebar" });
   }, []);
 
+  const openSidebar = useCallback(() => {
+    dispatch({ type: "openSidebar" });
+  }, []);
+
   const closeSidebar = useCallback(() => {
     dispatch({ type: "closeSidebar" });
   }, []);
@@ -739,6 +745,7 @@ export function ExplorerUiProvider({ children }) {
       setAltitudeLevel,
       setEntityFilter,
       toggleSidebar,
+      openSidebar,
       closeSidebar,
       toggleRunwayBeams,
       toggleNavaidMarkers,
@@ -805,6 +812,7 @@ export function ExplorerUiProvider({ children }) {
       setAltitudeLevel,
       setEntityFilter,
       toggleSidebar,
+      openSidebar,
       closeSidebar,
       toggleRunwayBeams,
       toggleNavaidMarkers,

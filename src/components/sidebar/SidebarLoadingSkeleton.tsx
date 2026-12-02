@@ -3,6 +3,7 @@ import { Glass } from "glisse";
 type SidebarLoadingSkeletonProps = {
   variant?: "airport" | "flight";
   section?: "header" | "content";
+  surface?: "islands" | "sheet";
 };
 
 function Placeholder({ className = "" }: { className?: string }) {
@@ -16,14 +17,10 @@ function Placeholder({ className = "" }: { className?: string }) {
 
 export function SidebarLoadingHeader({
   variant = "airport",
+  surface = "islands",
 }: Omit<SidebarLoadingSkeletonProps, "section">) {
-  return (
-    <Glass
-      variant="regular"
-      aria-hidden="true"
-      className="floating-island sidebar-header-island sidebar-loading-skeleton sidebar-loading-skeleton--header pointer-events-auto"
-      data-skeleton-variant={variant}
-    >
+  const inner = (
+    <>
       <div className="sidebar-compact-header">
         <div className="sidebar-compact-header__top">
           <Placeholder className="h-5 w-20" />
@@ -37,11 +34,53 @@ export function SidebarLoadingHeader({
         <Placeholder className="h-5 w-10 rounded-full" />
         <Placeholder className="h-5 w-11 rounded-full" />
       </div>
+    </>
+  );
+
+  if (surface === "sheet") {
+    return (
+      <div
+        aria-hidden="true"
+        className="mobile-sheet-overview sidebar-loading-skeleton sidebar-loading-skeleton--header pointer-events-auto"
+        data-skeleton-variant={variant}
+      >
+        {inner}
+      </div>
+    );
+  }
+
+  return (
+    <Glass
+      variant="regular"
+      aria-hidden="true"
+      className="floating-island sidebar-header-island sidebar-loading-skeleton sidebar-loading-skeleton--header pointer-events-auto"
+      data-skeleton-variant={variant}
+    >
+      {inner}
     </Glass>
   );
 }
 
-export function SidebarLoadingContent() {
+export function SidebarLoadingContent({
+  surface = "islands",
+}: Pick<SidebarLoadingSkeletonProps, "surface">) {
+  if (surface === "sheet") {
+    return (
+      <div
+        aria-hidden="true"
+        className="sidebar-loading-skeleton sidebar-loading-skeleton--content flex min-h-0 flex-1 flex-col gap-2.5"
+      >
+        <div className="aircraft-table-search-row pointer-events-auto flex-none">
+          <Placeholder className="h-9 flex-1 rounded-full" />
+          <Placeholder className="size-9 rounded-full" />
+        </div>
+        <div className="mobile-sheet-flight-list pointer-events-auto">
+          <LoadingRows />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       aria-hidden="true"

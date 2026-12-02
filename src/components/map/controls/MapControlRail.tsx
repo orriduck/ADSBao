@@ -169,6 +169,7 @@ function MapControlRail({
           variant="regular"
           role="group"
           aria-label={t("map.viewMenu")}
+          data-placement={menuPlacement}
           className={`adsbao-zoom-popover absolute z-dropdown min-w-[216px] ${popoverPlacementClass}`}
           style={{ borderRadius: 20, padding: "12px 14px" }}
         >

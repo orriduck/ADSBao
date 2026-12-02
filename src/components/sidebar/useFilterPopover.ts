@@ -14,23 +14,30 @@ export function useFilterPopover() {
     const update = () => {
       const rect = wrapperRef.current?.getBoundingClientRect();
       if (!rect) return;
-      const width = Math.min(Math.max(rect.width, 220), window.innerWidth - 16);
-      const below = window.innerHeight - rect.bottom - 14;
+      const viewportWidth = window.visualViewport?.width || window.innerWidth;
+      const viewportHeight =
+        (window.visualViewport?.offsetTop || 0) +
+        (window.visualViewport?.height || window.innerHeight);
+      const width = Math.min(Math.max(rect.width, 220), viewportWidth - 16);
+      const below = viewportHeight - rect.bottom - 14;
       const above = rect.top - 14;
       const aboveTrigger = below < 240 && above > below;
       setPanelStyle({
         position: "fixed", width,
-        left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
+        left: Math.max(8, Math.min(rect.left, viewportWidth - width - 8)),
         ...(aboveTrigger ? { bottom: window.innerHeight - rect.top + 6 } : { top: rect.bottom + 6 }),
         maxHeight: Math.max(44, Math.min(320, aboveTrigger ? above : below)),
       });
     };
     update();
+    const visualViewport = window.visualViewport;
     window.addEventListener("resize", update, { passive: true });
     window.addEventListener("scroll", update, { capture: true, passive: true });
+    visualViewport?.addEventListener("resize", update, { passive: true });
     return () => {
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", update, true);
+      visualViewport?.removeEventListener("resize", update);
     };
   }, [open]);
 
@@ -70,5 +77,19 @@ export function useFilterPopover() {
     buttons[next]?.focus();
   };
 
-  return { open, setOpen, panelStyle, wrapperRef, panelRef, menuId, onPanelKeyDown };
+  const portalTarget =
+    typeof document !== "undefined"
+      ? wrapperRef.current?.closest("dialog") || document.body
+      : null;
+
+  return {
+    open,
+    setOpen,
+    panelStyle,
+    wrapperRef,
+    panelRef,
+    menuId,
+    onPanelKeyDown,
+    portalTarget,
+  };
 }

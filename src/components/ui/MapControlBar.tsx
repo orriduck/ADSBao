@@ -21,6 +21,7 @@ function MapControlBar({
   traceViewItems = [],
   mapSettings,
   mapSettingsDevice = "desktop",
+  mobileLayout = false,
   onSaveMapSettings = null,
   userLocationActive = false,
   userLocationPending = false,
@@ -93,6 +94,7 @@ function MapControlBar({
           onSaveMapSettings={onSaveMapSettings}
           mapSettings={mapSettings}
           mapSettingsDevice={mapSettingsDevice}
+          mobileLayout={mobileLayout}
           userLocationActive={userLocationActive}
           userLocationPending={userLocationPending}
           userLocationNotice={userLocationNotice}

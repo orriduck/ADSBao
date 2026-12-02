@@ -182,3 +182,31 @@ import {
   assert.equal(layout.isMobileLayout, false);
   assert.equal(layout.useDesktopMobileLandscapeLayout, false);
 }
+
+{
+  const narrowDesktopAtBreakpoint = resolveClientDeviceProfile({
+    userAgent:
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+    platform: "MacIntel",
+    maxTouchPoints: 0,
+    viewport: { width: 768, height: 900 },
+  });
+  assert.equal(
+    resolveClientDeviceLayoutProfile({ profile: narrowDesktopAtBreakpoint })
+      .layoutMode,
+    "mobile",
+  );
+
+  const wideDesktopAboveBreakpoint = resolveClientDeviceProfile({
+    userAgent:
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+    platform: "MacIntel",
+    maxTouchPoints: 0,
+    viewport: { width: 769, height: 900 },
+  });
+  assert.equal(
+    resolveClientDeviceLayoutProfile({ profile: wideDesktopAboveBreakpoint })
+      .layoutMode,
+    "desktop",
+  );
+}

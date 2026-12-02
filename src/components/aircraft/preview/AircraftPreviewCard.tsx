@@ -193,9 +193,13 @@ export default function AircraftPreviewCard({
   // enough that a normal Leaflet pan doesn't trigger; the user has to
   // flick up >100px in <600ms. Only registered when `onDismiss` is
   // wired AND the mobile card is currently visible.
-  useSwipeUpToDismiss(showMobilePreview && typeof onDismiss === "function", () => {
-    onDismiss?.();
-  });
+  useSwipeUpToDismiss(
+    showMobilePreview && typeof onDismiss === "function",
+    () => {
+      onDismiss?.();
+    },
+    { direction: showMobile ? "vertical" : "up" },
+  );
 
   const planeHunterDeviceAllowed =
     shouldEnablePlaneHunterForClientDeviceProfile(clientDeviceProfile);
@@ -325,7 +329,7 @@ export default function AircraftPreviewCard({
             ) : null
           }
           placement={
-            showPreferredMobilePreview ? "bottomRight" : "top"
+            showPreferredMobilePreview ? "bottomRight" : "bottom"
           }
           style={mobilePreviewSafeAreaStyle}
           onDismiss={onDismiss}

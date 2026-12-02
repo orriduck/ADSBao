@@ -11,6 +11,11 @@ import type { CSSProperties } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import FlightSidebar from "@/components/sidebar/FlightSidebar";
 import ExplorerMapMenu from "@/components/explorer/ExplorerMapMenu";
+import MobilePrimaryContextPill from "@/components/explorer/MobilePrimaryContextPill";
+import MobileSecondarySheet from "@/components/explorer/MobileSecondarySheet";
+import { resolveMobileSheetSelectionTransition } from "@/features/airport/explorer/mobileSecondaryViewModel";
+import { resolveAircraftDisplayModel } from "@/features/aircraft/aircraftTypeDisplayModel";
+import { formatFlightTelemetryMetric } from "@/features/aircraft/tracking/flightTelemetryDisplayModel";
 import {
   MapLoadingFallback,
   useMapLoadingOverlayText,
@@ -54,7 +59,10 @@ import { useTrackedFlightTraceRefreshKey } from "@/hooks/useTrackedFlightTraceRe
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { getAircraftIdentity } from "@/features/airport/context/airportContextUiModel";
 import { normalizeCallsign } from "@/utils/callsign";
-import { formatFlightRouteLabel } from "@/utils/flightRouteDisplay";
+import {
+  formatFlightRouteLabel,
+  getFlightRouteAirlineIconUrl,
+} from "@/utils/flightRouteDisplay";
 import { getDistanceNm } from "@/utils/aircraftTrafficIntent";
 import {
   beginAircraftMotionState,
@@ -125,6 +133,7 @@ function FlightExplorerContent({ callsign }) {
     selectedNavaidKey,
     selectedAirspaceId,
     selectedAirspaceIds,
+    openSidebar,
     closeSidebar,
     selectAircraft,
     setSelectedAircraftId,
@@ -915,15 +924,68 @@ function FlightExplorerContent({ callsign }) {
     onRequestUserLocationPermission: () => userLocationLayer.requestUserLocation({ requestCompassPermission: true }),
     onToggleUserLocation: userLocationLayer.toggleUserLocation,
   };
-  const mobileSidebarToolbar = (
-    <ExplorerMapMenu
-      surface="sidebar"
-      onMap={closeSidebar}
-      {...toolbarContextProps}
-    />
+  const handleMobileSheetSelectAircraft = useCallback(
+    (aircraftId: string) => {
+      const transition = resolveMobileSheetSelectionTransition(
+        "aircraft",
+        aircraftId,
+      );
+      if (!transition.closeSheet) return;
+      setSelectedAircraftId(transition.id);
+      closeSidebar();
+    },
+    [closeSidebar, setSelectedAircraftId],
   );
+
+  const handleMobileSheetSelectAirport = useCallback(
+    (nextIcao: string) => {
+      const transition = resolveMobileSheetSelectionTransition(
+        "airport",
+        nextIcao,
+      );
+      if (!transition.closeSheet) return;
+      if (selectedAirportIcao !== transition.id) {
+        selectAirport(transition.id);
+      }
+      closeSidebar();
+    },
+    [closeSidebar, selectAirport, selectedAirportIcao],
+  );
+
   const mapShellStyle =
     clientDeviceLayout.safeAreaCssVariables as CSSProperties | undefined;
+
+  const previewSelectionActive = Boolean(
+    selectedAircraft ||
+      selectedAirport ||
+      selectedNavaid ||
+      selectedAirspace ||
+      selectedAirspaces?.length,
+  );
+
+  const focalAltitudeMetric = formatFlightTelemetryMetric({
+    metric: "altitude",
+    value: toFiniteCoordinate(enrichedTrackedAircraft?.altitude),
+    alternate: telemetryAlternates.altitude === true,
+  });
+  const focalAltitudeLabel = enrichedTrackedAircraft?.onGround
+    ? t("aircraft.gnd")
+    : focalAltitudeMetric
+      ? `${focalAltitudeMetric.value}${focalAltitudeMetric.suffix || ""}`
+      : "";
+  const focalTypeDisplay = resolveAircraftDisplayModel(
+    enrichedTrackedAircraft || {},
+  );
+  const focalTypeLabel =
+    focalTypeDisplay?.displayName && focalTypeDisplay.displayName !== "N/A"
+      ? focalTypeDisplay.displayName
+      : focalTypeDisplay?.icaoType || "";
+  const focalAirlineIconUrl = getFlightRouteAirlineIconUrl(
+    enrichedTrackedAircraft?.flightRoute,
+  );
+  const mobileSheetLabel = t("sidebar.mobileSheetAria", {
+    name: focalCallsignKey || callsign,
+  });
 
   const sidebarProps = {
     callsign,
@@ -946,9 +1008,13 @@ function FlightExplorerContent({ callsign }) {
     trackingRunStatus: trackingRun?.status || "",
     onBack: handleBack,
     onMap: closeSidebar,
-    mobileToolbar: mobileSidebarToolbar,
     fillAircraftList: true,
     loading: flightTrackingLoadingActive || mapMainContentLoading,
+  };
+  const mobileSheetSidebarProps = {
+    ...sidebarProps,
+    onSelectAircraft: handleMobileSheetSelectAircraft,
+    onSelectAirport: handleMobileSheetSelectAirport,
   };
 
   return (
@@ -1014,16 +1080,30 @@ function FlightExplorerContent({ callsign }) {
         )}
 
         <div className="airport-map-stage relative min-w-0 flex-1 overflow-hidden bg-atc-bg">
-          {!(isMobile && sidebarOpen) && (
-            <ExplorerMapMenu
-              feedSource={feedSource}
-              feedStatus="live"
-              lastUpdated={lastUpdated}
-              loadingStatus={sourceLoadingStatus}
-              realtimeStatus={realtimeStatus}
-              {...toolbarContextProps}
+          <ExplorerMapMenu
+            feedSource={feedSource}
+            feedStatus="live"
+            lastUpdated={lastUpdated}
+            loadingStatus={sourceLoadingStatus}
+            realtimeStatus={realtimeStatus}
+            hideMobileStatus={previewSelectionActive}
+            {...toolbarContextProps}
+          />
+          {isMobile &&
+          !sidebarOpen &&
+          !flightTrackingLoadingActive &&
+          !flightTerminalReason ? (
+            <MobilePrimaryContextPill
+              mode="flight"
+              open={sidebarOpen}
+              onOpen={openSidebar}
+              callsign={focalCallsignKey || callsign}
+              routeLabel={enrichedTrackedAircraft?.flightRouteLabel || ""}
+              typeLabel={focalTypeLabel}
+              altitudeLabel={focalAltitudeLabel}
+              airlineIconUrl={focalAirlineIconUrl}
             />
-          )}
+          ) : null}
           {mapSettingsReadyForUserLocation ? (
             <Suspense fallback={<MapLoadingFallback variant="flight" />}>
               <AirportMap
@@ -1100,11 +1180,22 @@ function FlightExplorerContent({ callsign }) {
             <MapLoadingFallback variant="flight" />
           )}
 
-          {isMobile && sidebarOpen && (
-            <div className="sidebar-layout-overlay absolute inset-0 z-map-panel overscroll-none overflow-y-auto">
-              <FlightSidebar {...sidebarProps} onClose={closeSidebar} />
-            </div>
-          )}
+          {isMobile ? (
+            <MobileSecondarySheet
+              open={sidebarOpen}
+              onOpenChange={(nextOpen) => {
+                if (nextOpen) openSidebar();
+                else closeSidebar();
+              }}
+              ariaLabel={mobileSheetLabel}
+            >
+              <FlightSidebar
+                {...mobileSheetSidebarProps}
+                surface="sheet"
+                onClose={closeSidebar}
+              />
+            </MobileSecondarySheet>
+          ) : null}
 
           <LostSignalToast
             active={lostSignal && !lostSignalDismissed && !realtimeStatus}

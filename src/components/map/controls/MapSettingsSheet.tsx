@@ -261,6 +261,7 @@ export default function MapSettingsSheet({
   onSaveMapSettings = null,
   mapSettings,
   mapSettingsDevice = "desktop",
+  mobileLayout = false,
   userLocationActive = false,
   userLocationPending = false,
   userLocationNotice = "",
@@ -390,7 +391,7 @@ export default function MapSettingsSheet({
     : settings.layerOverrides?.[MAP_LAYER_KEYS.USER_LOCATION] === true
       ? t("mapLayers.showUserLocation")
       : t("mapLayers.hideUserLocation");
-  const mobileSheet = mapSettingsDevice === "mobile";
+  const mobileSheet = Boolean(mobileLayout) || mapSettingsDevice === "mobile";
   const sheetPositionStyle = mobileSheet
     ? {
         left: "env(safe-area-inset-left)",
