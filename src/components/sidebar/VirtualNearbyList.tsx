@@ -17,7 +17,7 @@ import { useSidebarScrollElement } from "./SidebarScrollContext";
 // estimate matches the measured height and the list never jitters before
 // measurement settles.
 const ROW_HEIGHT_ESTIMATE_PX = 38;
-const OVERSCAN_ROWS = 6;
+const OVERSCAN_ROWS = 4;
 const ENTER_ANIMATION_MS = 300;
 
 type NearbyItem = {

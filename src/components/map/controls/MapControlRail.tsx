@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, Home } from "lucide-react";
 import { Glass, Slider, Toolbar, type ToolbarItem } from "glisse";
@@ -12,7 +12,7 @@ import { MapControlIcon } from "./mapControlIcons";
 
 const SETTINGS_ICON_KEY = "slidersHorizontal";
 
-export default function MapControlRail({
+function MapControlRail({
   menuPlacement = "bottom",
   activeZoom = 10,
   zoomMin = 10,
@@ -66,56 +66,96 @@ export default function MapControlRail({
     };
   }, [zoomOpen]);
 
-  const navigationGroup: ToolbarItem[] = [
-    {
-      label: t("nav.homePage"),
-      icon: <Home strokeWidth={1.8} aria-hidden />,
-      onSelect: () => navigate(buildPageNavigationHref("/", locale)),
-    },
-  ];
+  const handleGoHome = useCallback(() => {
+    navigate(buildPageNavigationHref("/", locale));
+  }, [locale, navigate]);
 
-  if (showSidebarToggle) {
-    navigationGroup.push({
-      label: t("map.openDetails"),
-      icon: <MapControlIcon iconKey="panelsTopLeft" />,
-      pressed: Boolean(sidebarOpen),
-      onSelect: () => onToggleSidebar?.(),
-    });
-  }
+  const handleToggleZoom = useCallback(() => {
+    setZoomOpen((value) => !value);
+  }, []);
 
-  if (showMapButton && onMap) {
-    navigationGroup.push({
-      label: t("nav.map"),
-      icon: <MapControlIcon iconKey="map" />,
-      onSelect: () => onMap(),
-    });
-  }
+  const handleOpenSettings = useCallback(() => {
+    setZoomOpen(false);
+    onToggleSettings?.();
+  }, [onToggleSettings]);
 
-  const toolsGroup: ToolbarItem[] = [];
-
-  if (showZoom) {
-    toolsGroup.push({
-      label: zoomTitle,
-      icon: <MapControlIcon iconKey="map" />,
-      disabled: Boolean(zoomDisabled),
-      pressed: zoomOpen,
-      onSelect: () => setZoomOpen((value) => !value),
-    });
-  }
-
-  if (showSettings) {
-    toolsGroup.push({
-      label: t("map.settings"),
-      icon: <MapControlIcon iconKey={SETTINGS_ICON_KEY} />,
-      pressed: Boolean(settingsOpen),
-      onSelect: () => {
-        setZoomOpen(false);
-        onToggleSettings?.();
+  const navigationGroup = useMemo<ToolbarItem[]>(() => {
+    const group: ToolbarItem[] = [
+      {
+        label: t("nav.homePage"),
+        icon: <Home strokeWidth={1.8} aria-hidden />,
+        onSelect: handleGoHome,
       },
-    });
-  }
+    ];
+    if (showSidebarToggle) {
+      group.push({
+        label: t("map.openDetails"),
+        icon: <MapControlIcon iconKey="panelsTopLeft" />,
+        pressed: Boolean(sidebarOpen),
+        onSelect: () => onToggleSidebar?.(),
+      });
+    }
+    if (showMapButton && onMap) {
+      group.push({
+        label: t("nav.map"),
+        icon: <MapControlIcon iconKey="map" />,
+        onSelect: () => onMap(),
+      });
+    }
+    return group;
+  }, [handleGoHome, onMap, onToggleSidebar, showMapButton, showSidebarToggle, sidebarOpen, t]);
 
-  toolsGroup.push(refreshItem);
+  const toolsGroup = useMemo<ToolbarItem[]>(() => {
+    const group: ToolbarItem[] = [];
+    if (showZoom) {
+      group.push({
+        label: zoomTitle,
+        icon: <MapControlIcon iconKey="map" />,
+        disabled: Boolean(zoomDisabled),
+        pressed: zoomOpen,
+        onSelect: handleToggleZoom,
+      });
+    }
+    if (showSettings) {
+      group.push({
+        label: t("map.settings"),
+        icon: <MapControlIcon iconKey={SETTINGS_ICON_KEY} />,
+        pressed: Boolean(settingsOpen),
+        onSelect: handleOpenSettings,
+      });
+    }
+    group.push(refreshItem);
+    return group;
+  }, [
+    handleOpenSettings,
+    handleToggleZoom,
+    refreshItem,
+    settingsOpen,
+    showSettings,
+    showZoom,
+    t,
+    zoomDisabled,
+    zoomOpen,
+    zoomTitle,
+  ]);
+
+  const toolbarItems = useMemo(
+    () => [
+      navigationGroup,
+      toolsGroup,
+      <LanguageSwitch key="language" menuAlign="right" />,
+      <ThemeToggle
+        key="theme"
+        iconKey={getThemeIconKey(currentTheme)}
+        preference={currentTheme}
+        title={themeTitle}
+        onClick={onCycleTheme}
+        onSelectTheme={onSelectTheme}
+        menuAlign="right"
+      />,
+    ],
+    [currentTheme, navigationGroup, onCycleTheme, onSelectTheme, themeTitle, toolsGroup],
+  );
 
   const popoverPlacementClass =
     menuPlacement === "bottom"
@@ -212,21 +252,10 @@ export default function MapControlRail({
       <Toolbar
         aria-label={t("nav.homePage")}
         className="adsbao-glisse-toolbar map-control-toolbar"
-        items={[
-          navigationGroup,
-          toolsGroup,
-          <LanguageSwitch key="language" menuAlign="right" />,
-          <ThemeToggle
-            key="theme"
-            iconKey={getThemeIconKey(currentTheme)}
-            preference={currentTheme}
-            title={themeTitle}
-            onClick={onCycleTheme}
-            onSelectTheme={onSelectTheme}
-            menuAlign="right"
-          />,
-        ]}
+        items={toolbarItems}
       />
     </div>
   );
 }
+
+export default memo(MapControlRail);

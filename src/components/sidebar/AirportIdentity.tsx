@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { PanelLeftClose, X } from "lucide-react";
 import { countryName, flagEmoji } from "../../utils/flag";
 import {
@@ -11,7 +12,7 @@ import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { useReverseGeocode } from "@/hooks/useReverseGeocode";
 import DecodeText from "@/components/ui/DecodeText";
 
-export default function AirportIdentity({
+function AirportIdentity({
   icao = "",
   iata = "",
   name = "",
@@ -135,3 +136,5 @@ export default function AirportIdentity({
     </div>
   );
 }
+
+export default memo(AirportIdentity);

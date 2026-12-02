@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Plane, PlaneLanding, RadioTower } from "lucide-react";
+import { Glass } from "glisse";
 import { AIRPORT_EXPLORER_UI_CONFIG } from "@/config/aviation";
 import { usePrefersReducedMotion } from "@/components/effects/usePrefersReducedMotion";
 import { AviationLoadingIndicator } from "@/components/loading/AviationLoadingState";
@@ -208,13 +209,13 @@ export default function MapLoadingOverlay({
       style={{ display: visible ? undefined : "none" }}
     >
       {mode === "terminal" ? (
-        <div className="app-status-card app-status-card--terminal">
+        <Glass variant="regular" className="app-status-card app-status-card--terminal">
           <TerminalIcon reason={terminalReason} />
           <div className="text-[15px] leading-snug text-atc-text">{title}</div>
           {subtext ? (
             <div className="text-[12px] leading-snug text-atc-dim">{subtext}</div>
           ) : null}
-        </div>
+        </Glass>
       ) : (
         <>
           <AviationLoadingIndicator

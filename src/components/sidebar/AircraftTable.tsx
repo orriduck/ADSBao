@@ -7,7 +7,7 @@ import {
   Minus,
   SlidersHorizontal,
 } from "lucide-react";
-import { SearchField } from "glisse";
+import { Button, Glass, SearchField } from "glisse";
 import {
   MenuSurface,
   MenuItem,
@@ -270,8 +270,7 @@ function AircraftTable({
           aria-label={t("sidebar.searchAria")}
           style={{ flex: 1, maxWidth: "none" }}
         />
-        <button
-          type="button"
+        <Button
           className="sidebar-filter-toggle"
           data-open={filtersOpen ? "true" : undefined}
           data-filtered={hasCustomFilters ? "true" : undefined}
@@ -279,16 +278,20 @@ function AircraftTable({
           aria-label={t("sidebar.filtersAria")}
           title={t("sidebar.filtersAria")}
           onClick={() => setFiltersOpen((open) => !open)}
-        >
-          <SlidersHorizontal size={14} strokeWidth={1.9} aria-hidden="true" />
-          {hasCustomFilters ? (
-            <span className="sidebar-filter-toggle__dot" aria-hidden="true" />
-          ) : null}
-        </button>
+          icon={
+            <span className="adsbao-toolbar-icon-wrap">
+              <SlidersHorizontal size={15} strokeWidth={1.9} aria-hidden="true" />
+              {hasCustomFilters ? (
+                <span className="sidebar-filter-toggle__dot" aria-hidden="true" />
+              ) : null}
+            </span>
+          }
+        />
       </div>
 
       {filtersOpen ? (
-        <div
+        <Glass
+          variant="regular"
           className="floating-island floating-island--filters sidebar-filter-pills pointer-events-auto"
           role="group"
           aria-label={t("sidebar.filtersAria")}
@@ -328,14 +331,18 @@ function AircraftTable({
               {t("filters.clearAll")}
             </button>
           ) : null}
-        </div>
+        </Glass>
       ) : null}
 
-      <div
-        ref={setListScrollElement}
-        className="floating-island floating-island--flight-list aircraft-table-list-card pointer-events-auto flex flex-col"
+      <Glass
+        variant="regular"
+        className="floating-island floating-island--flight-list pointer-events-auto flex flex-col"
       >
-        <SidebarScrollContext.Provider value={listScrollElement}>
+        <div
+          ref={setListScrollElement}
+          className="floating-island__scroll aircraft-table-list-card flex flex-col"
+        >
+          <SidebarScrollContext.Provider value={listScrollElement}>
           <div className="sidebar-shell-body flex flex-col">
             {endpointAirportRows.length > 0 ? (
               <ul>
@@ -429,8 +436,9 @@ function AircraftTable({
               )}
             </div>
           </div>
-        </SidebarScrollContext.Provider>
-      </div>
+          </SidebarScrollContext.Provider>
+        </div>
+      </Glass>
     </div>
   );
 }

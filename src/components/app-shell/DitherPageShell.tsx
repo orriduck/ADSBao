@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { CSSProperties } from "react";
 import { useLocation } from "react-router-dom";
+import { Glass } from "glisse";
 import PageNavigationDock from "@/components/navigation/PageNavigationDock";
 import { ADSBAO_LATEST_CHANGELOG_VERSION } from "@/config/changelog";
 import { SITE_DESCRIPTION } from "@/config/site";
@@ -98,7 +99,10 @@ export default function DitherPageShell({
           </>
         ) : (
           <>
-            <div className="floating-island floating-island--header pointer-events-auto flex-none px-4 py-3">
+            <Glass
+              variant="regular"
+              className="floating-island floating-island--header pointer-events-auto flex-none px-4 py-3"
+            >
               <h1
                 className="atc-page-title min-w-0 text-[18px] font-semibold leading-tight tracking-[-0.025em] text-atc-text"
                 style={{ fontFamily: "var(--font-display)" }}
@@ -110,10 +114,15 @@ export default function DitherPageShell({
                   {resolvedDescription}
                 </p>
               ) : null}
-            </div>
-            <div className="floating-island floating-island--reading dither-page-body pointer-events-auto flex flex-none flex-col">
-              {children}
-            </div>
+            </Glass>
+            <Glass
+              variant="regular"
+              className="floating-island floating-island--reading pointer-events-auto flex flex-none flex-col"
+            >
+              <div className="floating-island__scroll dither-page-body flex flex-col">
+                {children}
+              </div>
+            </Glass>
           </>
         )}
       </div>

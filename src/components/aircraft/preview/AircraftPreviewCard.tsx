@@ -1,6 +1,7 @@
-import { lazy, useEffect, useState } from "react";
+import { lazy, useState } from "react";
 import type { CSSProperties } from "react";
 import { Camera, X } from "lucide-react";
+import { Glass } from "glisse";
 import { useLocation, useNavigate } from "react-router-dom";
 import AircraftPreviewMediaCard from "./AircraftPreviewMediaCard";
 import AircraftPreviewMobileCard from "./AircraftPreviewMobileCard";
@@ -31,7 +32,6 @@ import { buildAircraftDetailHref } from "@/features/aircraft/tracking/aircraftDe
 import { useSwipeUpToDismiss } from "@/hooks/useSwipeUpToDismiss";
 
 const PHOTO_TONE_DARK = "dark";
-const PHOTO_TONE_LIGHT = "light";
 const PlaneHunterStudio = lazy(() => import("./PlaneHunterStudioModern"));
 
 export default function AircraftPreviewCard({
@@ -62,7 +62,7 @@ export default function AircraftPreviewCard({
   const photoSrc = photo?.src || "";
   const [failedPhotoSrc, setFailedPhotoSrc] = useState("");
   const hasPhoto = Boolean(photoSrc) && photoSrc !== failedPhotoSrc;
-  const photoTone = usePhotoTone(photo?.src);
+  const photoTone = PHOTO_TONE_DARK;
   const airspaceOptions = Array.isArray(airspaces)
     ? airspaces.filter(Boolean)
     : airspace
@@ -249,7 +249,9 @@ export default function AircraftPreviewCard({
   return (
     <>
       {entity && !isMobile && !preferMobilePreview && !isAircraftPreview && (
-        <aside
+        <Glass
+          variant="regular"
+          role="complementary"
           key={identityKey}
           className={`aircraft-preview-card app-preview-transition aircraft-preview-card--desktop-reveal ${
             !isAirport && !isNavaid && !isReportingPoint && hasPhoto
@@ -307,7 +309,7 @@ export default function AircraftPreviewCard({
               onOpenNavigation={onOpenCandidateWatchingSpotNavigation}
             />
           ) : null}
-        </aside>
+        </Glass>
       )}
       {showMobilePreview && (
         <MobilePreviewCard
@@ -406,53 +408,4 @@ export default function AircraftPreviewCard({
       )}
     </>
   );
-}
-
-function usePhotoTone(src) {
-  const [tone, setTone] = useState(PHOTO_TONE_DARK);
-
-  useEffect(() => {
-    if (!src) {
-      setTone(PHOTO_TONE_DARK);
-      return undefined;
-    }
-
-    let cancelled = false;
-    const image = new Image();
-    image.decoding = "async";
-    image.onload = () => {
-      if (cancelled) return;
-      const canvas = document.createElement("canvas");
-      const width = 24;
-      const height = 16;
-      canvas.width = width;
-      canvas.height = height;
-      const context = canvas.getContext("2d", { willReadFrequently: true });
-      if (!context) return;
-      context.drawImage(image, 0, 0, width, height);
-      const { data } = context.getImageData(0, 0, width, height);
-      let luma = 0;
-      for (let index = 0; index < data.length; index += 4) {
-        luma +=
-          data[index] * 0.2126 +
-          data[index + 1] * 0.7152 +
-          data[index + 2] * 0.0722;
-      }
-      setTone(
-        luma / (data.length / 4) > 150
-          ? PHOTO_TONE_LIGHT
-          : PHOTO_TONE_DARK,
-      );
-    };
-    image.onerror = () => {
-      if (!cancelled) setTone(PHOTO_TONE_DARK);
-    };
-    image.src = src;
-
-    return () => {
-      cancelled = true;
-    };
-  }, [src]);
-
-  return tone;
 }

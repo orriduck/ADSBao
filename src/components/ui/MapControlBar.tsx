@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { memo, useCallback, useMemo, useRef, useState } from "react";
 import {
   AIRPORT_MAP_ZOOM_MAX,
   AIRPORT_MAP_ZOOM_MIN,
@@ -12,7 +12,7 @@ import { useI18n } from "@/features/app-shell/i18n/useI18n";
 
 const MAP_SETTINGS_SHEET_ID = "map-settings-sheet";
 
-export default function MapControlBar({
+function MapControlBar({
   surface = "map",
   menuPlacement = "bottom",
   activeZoom = ZOOM_AIRPORT,
@@ -60,12 +60,19 @@ export default function MapControlBar({
     [t, traceViewItems],
   );
 
-  const toggleSettings = (event?: any) => {
+  const toggleSettings = useCallback((event?: any) => {
     if (event?.currentTarget) {
       settingsTrigger.current = event.currentTarget;
     }
     setSettingsOpen((value) => !value);
-  };
+  }, []);
+
+  const handleCloseAutoFocus = useCallback((event: Event) => {
+    if (settingsTrigger.current) {
+      event.preventDefault();
+      settingsTrigger.current.focus();
+    }
+  }, []);
 
   const showMapViewControls = surface !== "sidebar";
 
@@ -82,12 +89,7 @@ export default function MapControlBar({
           id={MAP_SETTINGS_SHEET_ID}
           open={settingsOpen}
           onOpenChange={setSettingsOpen}
-          onCloseAutoFocus={(event: Event) => {
-            if (settingsTrigger.current) {
-              event.preventDefault();
-              settingsTrigger.current.focus();
-            }
-          }}
+          onCloseAutoFocus={handleCloseAutoFocus}
           onSaveMapSettings={onSaveMapSettings}
           mapSettings={mapSettings}
           mapSettingsDevice={mapSettingsDevice}
@@ -134,3 +136,5 @@ export default function MapControlBar({
     </div>
   );
 }
+
+export default memo(MapControlBar);

@@ -1,5 +1,6 @@
 import MatrixLoader from "@/components/loading/MatrixLoader";
 import { ChevronRight, Radar, SearchX } from "lucide-react";
+import { Glass } from "glisse";
 import AirportRow from "./AirportRow";
 import { AirportListRow } from "./AirportListRow";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
@@ -42,8 +43,12 @@ export function AirportSearchResults({
   const hasResults = Boolean(trackingCallsign || rows.length);
 
   return (
-    <div className="floating-island floating-island--directory-list pointer-events-auto">
-      <div className="dither-content-stack flex flex-col">
+    <Glass
+      variant="regular"
+      className="floating-island floating-island--directory-list pointer-events-auto"
+    >
+      <div className="floating-island__scroll">
+        <div className="dither-content-stack flex flex-col">
         <section
           className="airport-search-results dither-section-flow min-w-0"
           aria-labelledby="airport-search-results-heading"
@@ -109,7 +114,8 @@ export function AirportSearchResults({
           </div>
         ) : null}
         </section>
+        </div>
       </div>
-    </div>
+    </Glass>
   );
 }

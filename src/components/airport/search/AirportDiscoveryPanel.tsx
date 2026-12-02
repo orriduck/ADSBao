@@ -1,6 +1,7 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { ChevronRight, Navigation } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { Glass } from "glisse";
 import { AirportListRow } from "./AirportListRow";
 import {
   airportDirectoryCode,
@@ -23,19 +24,24 @@ export default function AirportDiscoveryPanel({
       <NearMeDiscoverySection />
 
       {topics.length > 0 ? (
-        <div className="floating-island floating-island--directory-list pointer-events-auto">
-          <div className="dither-content-stack flex flex-col">
-            {topics.map((topic, topicIndex) => (
-              <AirportDiscoveryTopicSection
-                key={topic.id}
-                topic={topic}
-                motionBase={topicIndex * 3 + 1}
-                onOpen={onOpen}
-                onPrefetch={onPrefetch}
-              />
-            ))}
+        <Glass
+          variant="regular"
+          className="floating-island floating-island--directory-list pointer-events-auto"
+        >
+          <div className="floating-island__scroll">
+            <div className="dither-content-stack flex flex-col">
+              {topics.map((topic, topicIndex) => (
+                <AirportDiscoveryTopicSection
+                  key={topic.id}
+                  topic={topic}
+                  motionBase={topicIndex * 3 + 1}
+                  onOpen={onOpen}
+                  onPrefetch={onPrefetch}
+                />
+              ))}
+            </div>
           </div>
-        </div>
+        </Glass>
       ) : null}
     </div>
   );
@@ -52,17 +58,22 @@ function NearMeDiscoverySection() {
   };
 
   return (
-    <section
-      className="floating-island floating-island--compact airport-discovery-topic airport-discovery-topic--nearby pointer-events-auto min-w-0"
-      aria-labelledby="airport-discovery-nearby"
+    <Glass
+      variant="regular"
+      className="floating-island floating-island--compact pointer-events-auto min-w-0"
     >
-      <h2 id="airport-discovery-nearby" className="sr-only">
-        {t("search.discovery.nearby.title")}
-      </h2>
-      <ul className="dither-list flex flex-col">
-        <NearbyPromptRow onRequest={handleOpenNearMe} />
-      </ul>
-    </section>
+      <section
+        className="airport-discovery-topic airport-discovery-topic--nearby min-w-0"
+        aria-labelledby="airport-discovery-nearby"
+      >
+        <h2 id="airport-discovery-nearby" className="sr-only">
+          {t("search.discovery.nearby.title")}
+        </h2>
+        <ul className="dither-list flex flex-col">
+          <NearbyPromptRow onRequest={handleOpenNearMe} />
+        </ul>
+      </section>
+    </Glass>
   );
 }
 

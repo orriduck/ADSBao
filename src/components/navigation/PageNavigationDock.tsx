@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { GitBranch, History, Home, Info } from "lucide-react";
@@ -24,7 +24,7 @@ function resolveActiveHref(pathname: string) {
   return "/";
 }
 
-export default function PageNavigationDock() {
+function PageNavigationDock() {
   const { locale, t } = useI18n();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -42,37 +42,44 @@ export default function PageNavigationDock() {
     setPortalTarget(document.body);
   }, []);
 
+  const toolbarItems = useMemo(
+    () => [
+      PAGE_ITEMS.map((item) => {
+        const Icon = item.Icon;
+        const active = item.href === activeHref;
+        const label = t(item.labelKey);
+        return {
+          label,
+          icon: <Icon strokeWidth={1.8} aria-hidden />,
+          pressed: active,
+          onSelect: () =>
+            navigate(buildPageNavigationHref(item.href, locale)),
+        };
+      }),
+      <LanguageSwitch key="language" menuAlign="right" />,
+      <ThemeToggle
+        key="theme"
+        iconKey={themeIconKey}
+        preference={themePreference}
+        title={themeTitle}
+        onSelectTheme={selectTheme}
+        menuAlign="right"
+      />,
+    ],
+    [activeHref, locale, navigate, selectTheme, t, themeIconKey, themePreference, themeTitle],
+  );
+
   const dock = (
     <nav className="page-nav-dock" aria-label={t("nav.homePage")}>
       <Toolbar
         aria-label={t("nav.homePage")}
         className="adsbao-glisse-toolbar page-nav-toolbar pointer-events-auto"
-        items={[
-          PAGE_ITEMS.map((item) => {
-            const Icon = item.Icon;
-            const active = item.href === activeHref;
-            const label = t(item.labelKey);
-            return {
-              label,
-              icon: <Icon strokeWidth={1.8} aria-hidden />,
-              pressed: active,
-              onSelect: () =>
-                navigate(buildPageNavigationHref(item.href, locale)),
-            };
-          }),
-          <LanguageSwitch key="language" menuAlign="right" />,
-          <ThemeToggle
-            key="theme"
-            iconKey={themeIconKey}
-            preference={themePreference}
-            title={themeTitle}
-            onSelectTheme={selectTheme}
-            menuAlign="right"
-          />,
-        ]}
+        items={toolbarItems}
       />
     </nav>
   );
 
   return portalTarget ? createPortal(dock, portalTarget) : dock;
 }
+
+export default memo(PageNavigationDock);

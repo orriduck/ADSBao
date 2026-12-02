@@ -1,4 +1,5 @@
 import { PanelLeftClose, X } from "lucide-react";
+import { Glass } from "glisse";
 import AircraftTable from "./AircraftTable";
 import FlightRadar24Link from "./FlightRadar24Link";
 import SidebarShell from "./SidebarShell";
@@ -74,7 +75,10 @@ export default function FlightSidebar({
     <SidebarLoadingHeader variant="flight" />
   ) : (
     <>
-      <div className="floating-island sidebar-header-island pointer-events-auto">
+      <Glass
+        variant="regular"
+        className="floating-island sidebar-header-island pointer-events-auto"
+      >
         <FlightIdentity
           callsign={displayCallsign}
           typeDisplay={typeDisplay}
@@ -93,8 +97,11 @@ export default function FlightSidebar({
                 : ""
           }
         />
-      </div>
-      <div className="floating-island floating-island--telemetry pointer-events-auto">
+      </Glass>
+      <Glass
+        variant="regular"
+        className="floating-island floating-island--telemetry pointer-events-auto"
+      >
         <FlightTelemetryStrip
           alternateMetrics={telemetryAlternates}
           toggleMetric={onToggleTelemetryMetric}
@@ -120,7 +127,7 @@ export default function FlightSidebar({
             />
           }
         />
-      </div>
+      </Glass>
     </>
   );
 

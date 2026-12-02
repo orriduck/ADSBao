@@ -1,3 +1,5 @@
+import { Glass } from "glisse";
+
 type SidebarLoadingSkeletonProps = {
   variant?: "airport" | "flight";
   section?: "header" | "content";
@@ -16,10 +18,11 @@ export function SidebarLoadingHeader({
   variant = "airport",
 }: Omit<SidebarLoadingSkeletonProps, "section">) {
   return (
-    <div
+    <Glass
+      variant="regular"
       aria-hidden="true"
       className="floating-island sidebar-header-island sidebar-loading-skeleton sidebar-loading-skeleton--header pointer-events-auto"
-      data-variant={variant}
+      data-skeleton-variant={variant}
     >
       <div className="sidebar-compact-header">
         <div className="sidebar-compact-header__top">
@@ -34,7 +37,7 @@ export function SidebarLoadingHeader({
         <Placeholder className="h-5 w-10 rounded-full" />
         <Placeholder className="h-5 w-11 rounded-full" />
       </div>
-    </div>
+    </Glass>
   );
 }
 
@@ -48,9 +51,14 @@ export function SidebarLoadingContent() {
         <Placeholder className="h-9 flex-1 rounded-full" />
         <Placeholder className="size-9 rounded-full" />
       </div>
-      <div className="floating-island floating-island--flight-list pointer-events-auto">
-        <LoadingRows />
-      </div>
+      <Glass
+        variant="regular"
+        className="floating-island floating-island--flight-list pointer-events-auto"
+      >
+        <div className="floating-island__scroll">
+          <LoadingRows />
+        </div>
+      </Glass>
     </div>
   );
 }

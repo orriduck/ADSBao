@@ -441,17 +441,15 @@ export default function MapSettingsSheet({
           "map-settings-sheet",
           mobileSheet && "map-settings-sheet--mobile",
           "z-[var(--z-index-modal-content)]",
-          mobileSheet
-            ? "rounded-t-[24px] border-x border-t border-[var(--app-frost-border)]"
-            : "rounded-[22px] border border-[var(--app-frost-border)]",
-          "overflow-hidden p-0 text-atc-text",
+          mobileSheet ? "rounded-t-[28px]" : "rounded-[28px]",
+          "p-0 text-atc-text",
           mobileSheet
             ? "data-[state=open]:translate-y-0 data-[state=open]:opacity-100 data-[state=closed]:translate-y-full data-[state=closed]:opacity-0"
             : "data-[state=open]:translate-x-0 data-[state=open]:opacity-100 data-[state=closed]:translate-x-[calc(100%+16px)] data-[state=closed]:opacity-0",
           "motion-reduce:transition-none motion-reduce:animate-none",
         )}
       >
-        <div className="map-settings-inner flex min-h-0 flex-col">
+        <div className="map-settings-inner flex min-h-0 flex-col overflow-hidden rounded-[inherit]">
           <SheetHeader className="map-settings-header flex-none text-left">
             <span className="map-settings-header__rail" aria-hidden="true">
               <MapControlIcon iconKey="slidersHorizontal" />

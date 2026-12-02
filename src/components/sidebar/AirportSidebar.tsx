@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Camera, ExternalLink, RadioTower } from "lucide-react";
+import { Glass } from "glisse";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
 import AircraftTable from "./AircraftTable";
 import AirportIdentity from "./AirportIdentity";
@@ -106,7 +107,10 @@ export default function AirportSidebar({
   const header = loading ? (
     <SidebarLoadingHeader variant="airport" />
   ) : (
-    <div className="floating-island sidebar-header-island pointer-events-auto">
+    <Glass
+      variant="regular"
+      className="floating-island sidebar-header-island pointer-events-auto"
+    >
       <AirportIdentity
         icao={icao}
         iata={iata}
@@ -140,40 +144,60 @@ export default function AirportSidebar({
         nearMeSelfHeadingDeg={nearMeSelfHeadingDeg}
         footer={flightRadarFooter}
       />
-    </div>
+    </Glass>
   );
   const activeViewContent =
     activeView === "localTime" ? (
-      <div className="floating-island floating-island--secondary pointer-events-auto">
-        <AirportTimePanel
-          airportTimeZone={localWeather?.timezone || ""}
-          loading={localWeatherLoading}
-        />
-      </div>
+      <Glass
+        variant="regular"
+        className="floating-island floating-island--secondary pointer-events-auto"
+      >
+        <div className="floating-island__scroll">
+          <AirportTimePanel
+            airportTimeZone={localWeather?.timezone || ""}
+            loading={localWeatherLoading}
+          />
+        </div>
+      </Glass>
     ) : activeView === "weather" || activeView === "flightRules" ? (
-      <div className="floating-island floating-island--secondary pointer-events-auto">
-        <WeatherBriefingStack
-          metar={metar}
-          metarRaw={metarRaw}
-          metarLoading={metarLoading}
-          localWeather={localWeather}
-          localWeatherLoading={localWeatherLoading}
-          view={activeView === "weather" ? "local" : "metar"}
-        />
-      </div>
+      <Glass
+        variant="regular"
+        className="floating-island floating-island--secondary pointer-events-auto"
+      >
+        <div className="floating-island__scroll">
+          <WeatherBriefingStack
+            metar={metar}
+            metarRaw={metarRaw}
+            metarLoading={metarLoading}
+            localWeather={localWeather}
+            localWeatherLoading={localWeatherLoading}
+            view={activeView === "weather" ? "local" : "metar"}
+          />
+        </div>
+      </Glass>
     ) : activeView === "atc" ? (
-      <div className="floating-island floating-island--secondary pointer-events-auto">
-        <AtcFrequencyPanel icao={icao} frequencies={atcFrequencies} />
-      </div>
+      <Glass
+        variant="regular"
+        className="floating-island floating-island--secondary pointer-events-auto"
+      >
+        <div className="floating-island__scroll">
+          <AtcFrequencyPanel icao={icao} frequencies={atcFrequencies} />
+        </div>
+      </Glass>
     ) : activeView === "spotting" ? (
-      <div className="floating-island floating-island--secondary pointer-events-auto">
-        <SpottingPanel
-          spots={spottingSpots}
-          selectedSpotId={selectedCandidateWatchingSpotId}
-          onSelectSpot={onSelectCandidateWatchingSpot}
-          t={t}
-        />
-      </div>
+      <Glass
+        variant="regular"
+        className="floating-island floating-island--secondary pointer-events-auto"
+      >
+        <div className="floating-island__scroll">
+          <SpottingPanel
+            spots={spottingSpots}
+            selectedSpotId={selectedCandidateWatchingSpotId}
+            onSelectSpot={onSelectCandidateWatchingSpot}
+            t={t}
+          />
+        </div>
+      </Glass>
     ) : (
       <AircraftTable
         aircraft={aircraft}

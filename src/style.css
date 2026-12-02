@@ -6707,8 +6707,7 @@ body {
 /* Mobile previews are compact joined signs. The 36px signal rail is limited
    to identity; data, selectors and actions span the entire card below. */
 [data-ui="mobile-preview-card"] {
-    background: #fff !important;
-    overflow: hidden;
+    overflow: visible;
 }
 
 /* Desktop aircraft previews use the vertical space available over the map:
@@ -6735,17 +6734,9 @@ body {
     color: var(--atc-text);
 }
 
-:root[data-theme="dark"] [data-ui="mobile-preview-card"] {
-    background: #000 !important;
-}
-
 .mobile-preview-sign {
-    background: #fff;
+    background: transparent;
     min-width: 0;
-}
-
-:root[data-theme="dark"] .mobile-preview-sign {
-    background: #000;
 }
 
 .mobile-preview-identity-band {

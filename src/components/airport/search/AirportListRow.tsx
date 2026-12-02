@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 type AirportListRowProps = {
@@ -22,7 +22,7 @@ type AirportListRowProps = {
   className?: string;
 } & Record<string, any>;
 
-export function AirportListRow({
+function AirportListRowBase({
   pill,
   label,
   title,
@@ -117,3 +117,5 @@ export function AirportListRow({
     </Comp>
   );
 }
+
+export const AirportListRow = memo(AirportListRowBase);

@@ -1,3 +1,4 @@
+import { memo, useMemo } from "react";
 import { Check, Monitor, Moon, Sun } from "lucide-react";
 import { Button, Menu } from "glisse";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
@@ -32,7 +33,7 @@ type ThemeToggleProps = {
   onSelectTheme?: (theme: string) => void;
 };
 
-export default function ThemeToggle({
+function ThemeToggle({
   className = "",
   iconKey = "monitor",
   menuAlign = "right",
@@ -53,6 +54,31 @@ export default function ThemeToggle({
     ? t("ui.themeTitle", { label })
     : title;
   const ariaLabel = resolvedTitle || label;
+
+  const menuItems = useMemo(() => {
+    if (typeof onSelectTheme !== "function") return [];
+    return THEME_ITEMS.map((item) => {
+      const active = item.value === preference;
+      const ItemIcon = THEME_ICONS[item.iconKey];
+      const itemLabel = t(THEME_LABEL_KEYS[item.value]);
+      return {
+        label: (
+          <span className="adsbao-glisse-menu-row">
+            <span>{itemLabel}</span>
+            {active ? (
+              <Check
+                className="adsbao-glisse-menu-check"
+                strokeWidth={2}
+                aria-hidden
+              />
+            ) : null}
+          </span>
+        ),
+        icon: <ItemIcon strokeWidth={1.8} aria-hidden />,
+        onSelect: () => onSelectTheme(item.value),
+      };
+    });
+  }, [onSelectTheme, preference, t]);
 
   if (typeof onSelectTheme !== "function") {
     return (
@@ -75,27 +101,9 @@ export default function ThemeToggle({
       align={menuAlign === "left" ? "start" : "end"}
       className={className || undefined}
       icon={<ThemeIcon strokeWidth={1.8} aria-hidden />}
-      items={THEME_ITEMS.map((item) => {
-        const active = item.value === preference;
-        const ItemIcon = THEME_ICONS[item.iconKey];
-        const itemLabel = t(THEME_LABEL_KEYS[item.value]);
-        return {
-          label: (
-            <span className="adsbao-glisse-menu-row">
-              <span>{itemLabel}</span>
-              {active ? (
-                <Check
-                  className="adsbao-glisse-menu-check"
-                  strokeWidth={2}
-                  aria-hidden
-                />
-              ) : null}
-            </span>
-          ),
-          icon: <ItemIcon strokeWidth={1.8} aria-hidden />,
-          onSelect: () => onSelectTheme(item.value),
-        };
-      })}
+      items={menuItems}
     />
   );
 }
+
+export default memo(ThemeToggle);

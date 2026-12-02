@@ -1,3 +1,4 @@
+import { memo, useMemo } from "react";
 import { Check, Languages } from "lucide-react";
 import { Menu } from "glisse";
 import {
@@ -12,13 +13,24 @@ type LanguageSwitchProps = {
   menuAlign?: "left" | "center" | "right";
 };
 
-export default function LanguageSwitch({
+function LanguageSwitchBase({
   className = "",
   menuAlign = "right",
 }: LanguageSwitchProps) {
   const { locale, setLocale, t } = useI18n();
-  const languageItems = getLocaleMenuItems();
   const aria = t("language.selectAria");
+  const items = useMemo(
+    () =>
+      getLocaleMenuItems().map((item) => {
+        const active = item.locale === locale;
+        return {
+          label: item.label,
+          icon: active ? <Check strokeWidth={2} aria-hidden /> : undefined,
+          onSelect: () => setLocale(item.locale),
+        };
+      }),
+    [locale, setLocale],
+  );
 
   return (
     <Menu
@@ -28,16 +40,13 @@ export default function LanguageSwitch({
       className={className || undefined}
       data-current-locale={locale}
       icon={<Languages strokeWidth={1.8} aria-hidden />}
-      items={languageItems.map((item) => {
-        const active = item.locale === locale;
-        return {
-          label: item.label,
-          icon: active ? <Check strokeWidth={2} aria-hidden /> : undefined,
-          onSelect: () => setLocale(item.locale),
-        };
-      })}
+      items={items}
     />
   );
 }
 
-LanguageSwitch.supportedLocales = SUPPORTED_LOCALES;
+const LanguageSwitch = Object.assign(memo(LanguageSwitchBase), {
+  supportedLocales: SUPPORTED_LOCALES,
+});
+
+export default LanguageSwitch;
