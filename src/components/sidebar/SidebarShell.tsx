@@ -1,18 +1,14 @@
 import { useState } from "react";
 import type React from "react";
-import { Home, Map } from "lucide-react";
+import { Home, Map, PanelLeftClose } from "lucide-react";
+import { Toolbar, type ToolbarItem } from "glisse";
 import LanguageSwitch from "@/components/app-shell/LanguageSwitch";
 import ThemeToggle from "@/components/app-shell/ThemeToggle";
 import AppToolbarBrand from "@/components/brand/AppToolbarBrand";
+import { useOptionalExplorerUi } from "@/components/explorer/ExplorerUiContext";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { useThemePreference } from "@/features/app-shell/useThemePreference";
 import { SidebarScrollContext } from "./SidebarScrollContext";
-import {
-  Toolbar,
-  ToolbarButton,
-  ToolbarSeparator,
-  toolbarButtonVariants,
-} from "@/components/ui/Toolbar";
 
 type SidebarShellProps = {
   onBack: () => void;
@@ -27,8 +23,6 @@ type SidebarShellProps = {
   loadingStatus?: string;
   mobileToolbar?: React.ReactNode;
 };
-
-const TOOLBAR_BUTTON_CLASS = toolbarButtonVariants({ tone: "soft" });
 
 // Shared chrome for the airport + flight sidebars. Handles:
 //   - The outer panel container + responsive overlay variant.
@@ -46,6 +40,7 @@ export default function SidebarShell({
   mobileToolbar = null,
 }: SidebarShellProps) {
   const { t } = useI18n();
+  const explorerUi = useOptionalExplorerUi();
   const {
     themePreference,
     themeTitle,
@@ -61,6 +56,23 @@ export default function SidebarShell({
   const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(
     null,
   );
+
+  const fallbackMobileItems: ToolbarItem[] = [
+    {
+      label: t("nav.homePage"),
+      icon: <Home strokeWidth={1.8} aria-hidden />,
+      onSelect: onBack,
+    },
+    ...(mapAction
+      ? [
+          {
+            label: t("nav.map"),
+            icon: <Map strokeWidth={1.8} aria-hidden />,
+            onSelect: mapAction,
+          },
+        ]
+      : []),
+  ];
 
   const panelClasses = [
     "sidebar-shell flex h-full flex-col border-r border-atc-line-strong bg-transparent",
@@ -89,44 +101,45 @@ export default function SidebarShell({
       {isMobileOverlay ? (
         <div className="sidebar-top-dock">
           {mobileToolbar || (
-            <Toolbar layout="inline" aria-label={t("nav.home")}>
-              <AppToolbarBrand />
-              <ToolbarButton
-                onClick={onBack}
-                aria-label={t("nav.homePage")}
-                title={t("nav.homePage")}
-              >
-                <Home aria-hidden="true" />
-              </ToolbarButton>
-              {mapAction ? (
-                <ToolbarButton
-                  onClick={mapAction}
-                  aria-label={t("nav.map")}
-                  title={t("nav.map")}
-                >
-                  <Map aria-hidden="true" />
-                </ToolbarButton>
-              ) : null}
-              <ToolbarSeparator />
-              <LanguageSwitch
-                className={TOOLBAR_BUTTON_CLASS}
-                menuPlacement="bottom"
-                menuAlign="center"
-              />
+            <Toolbar
+              aria-label={t("nav.home")}
+              className="pointer-events-auto"
+              items={[fallbackMobileItems]}
+            >
+              <LanguageSwitch menuPlacement="top" menuAlign="center" />
               <ThemeToggle
-                className={TOOLBAR_BUTTON_CLASS}
                 iconKey={themeIconKey}
                 preference={themePreference}
                 title={themeTitle}
                 onClick={cycleTheme}
                 onSelectTheme={selectTheme}
-                menuPlacement="bottom"
+                menuPlacement="top"
                 menuAlign="center"
               />
             </Toolbar>
           )}
         </div>
-      ) : null}
+      ) : (
+        <div className="sidebar-desktop-topbar">
+          <div className="sidebar-desktop-topbar__brand">
+            <AppToolbarBrand className="sidebar-desktop-topbar__logo" />
+            <span className="sidebar-desktop-topbar__wordmark notranslate" translate="no">
+              ADSBao
+            </span>
+          </div>
+          {explorerUi?.toggleSidebar ? (
+            <button
+              type="button"
+              className="sidebar-desktop-topbar__collapse"
+              onClick={explorerUi.toggleSidebar}
+              aria-label={t("map.openDetails")}
+              title={t("map.openDetails")}
+            >
+              <PanelLeftClose size={16} strokeWidth={1.8} aria-hidden="true" />
+            </button>
+          ) : null}
+        </div>
+      )}
 
       <SidebarScrollContext.Provider value={scrollElement}>
         <div className="sidebar-shell-body flex min-h-0 flex-1 flex-col overflow-visible">

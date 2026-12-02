@@ -1,6 +1,5 @@
 import { useRef } from "react";
-import { Search, X } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { SearchField } from "glisse";
 import {
   createAirportSelection,
   resolveHomeSearchDestination,
@@ -86,46 +85,32 @@ export default function AirportSearchPanel({
         role="search"
         aria-label={t("search.placeholder")}
         onSubmit={doSearch}
-        className="search-input home-wayfinding-search flex min-h-11 flex-none items-stretch gap-0 p-0"
+        className="home-search-bar flex-none"
       >
-        <span
-          data-motion-kind="search"
-          data-motion-rail="true"
-          className="flex w-9 shrink-0 items-center justify-center bg-[var(--home-wayfinding-neutral-rail)] text-[var(--home-wayfinding-neutral-rail-fg)]"
-        >
-          <Search className="wayfinding-rail-glyph size-[16px] stroke-[1.8]" aria-hidden="true" />
-        </span>
-        <span className="flex min-w-0 flex-1 items-center bg-[var(--home-wayfinding-content)] px-3">
-          <Input
-            ref={inputRef}
-            type="search"
-            aria-label={t("search.placeholder")}
-            aria-controls="home-search-results"
-            aria-describedby={query.trim() ? "home-search-status" : undefined}
-            enterKeyHint="search"
-            autoComplete="off"
-            spellCheck={false}
-            onKeyDown={(event) => {
-              if (event.nativeEvent.isComposing) return;
-              if (event.key === "ArrowDown") {
-                event.preventDefault();
-                resultButtons()[0]?.focus();
-              } else if (event.key === "Escape" && query) {
-                event.preventDefault();
-                clearSearch();
-              }
-            }}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            className="h-7 min-w-0 flex-1 p-0 text-[calc(11px*var(--sb-body-scale))] font-semibold tracking-normal text-atc-text"
-            placeholder={t("search.placeholder")}
-          />
-          {query ? (
-            <button type="button" className="soft-search-clear" aria-label={t("search.clear")} onClick={clearSearch}>
-              <X size={16} aria-hidden="true" />
-            </button>
-          ) : null}
-        </span>
+        <SearchField
+          ref={inputRef}
+          size="lg"
+          aria-label={t("search.placeholder")}
+          aria-controls="home-search-results"
+          aria-describedby={query.trim() ? "home-search-status" : undefined}
+          enterKeyHint="search"
+          autoComplete="off"
+          spellCheck={false}
+          onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing) return;
+            if (event.key === "ArrowDown") {
+              event.preventDefault();
+              resultButtons()[0]?.focus();
+            } else if (event.key === "Escape" && query) {
+              event.preventDefault();
+              clearSearch();
+            }
+          }}
+          value={query}
+          onValueChange={setQuery}
+          placeholder={t("search.placeholder")}
+          style={{ maxWidth: "none" }}
+        />
       </form>
 
       <div id="home-search-results" ref={resultsRef} onKeyDown={navigateResults} className="flex flex-none flex-col">

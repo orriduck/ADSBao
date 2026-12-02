@@ -9,9 +9,8 @@ import {
   ListFilter,
   Minus,
   Plane,
-  Search,
-  X,
 } from "lucide-react";
+import { SearchField } from "glisse";
 import {
   FilterCard,
   FilterCardGrid,
@@ -254,38 +253,23 @@ function AircraftTable({
     >
       <div className="aircraft-table-controls flex-none">
         <div className="aircraft-table-search-bar">
-          <div className="search-input wayfinding-search flex min-h-11 items-stretch p-0">
-            <span
-              className="flex w-[var(--airport-wayfinding-rail-width)] shrink-0 items-center justify-center overflow-hidden bg-[var(--airport-wayfinding-neutral-rail)] text-[var(--airport-wayfinding-neutral-rail-fg)]"
-              data-motion-kind="search"
-              data-motion-rail="true"
-            >
-              <span className="wayfinding-rail-glyph inline-flex">
-                <Search className="size-[16px] stroke-[1.8]" aria-hidden="true" />
-              </span>
-            </span>
-            <span className="flex min-w-0 flex-1 items-center bg-[var(--airport-wayfinding-content)] px-3">
-              <input
-                ref={searchRef}
-                type="search"
-                autoComplete="off"
-                spellCheck={false}
-                onKeyDown={(event) => {
-                  if (event.key === "Escape" && !event.nativeEvent.isComposing) {
-                    event.preventDefault();
-                    setQuery("");
-                  }
-                }}
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                className="h-7 min-w-0 flex-1 p-0 text-[calc(12px*var(--sb-body-scale))] tracking-normal text-atc-text"
-                placeholder={t("sidebar.searchPlaceholder")}
-                aria-label={t("sidebar.searchAria")}
-              />
-              {query ? <button type="button" className="soft-search-clear" aria-label={t("search.clear")}
-                onClick={() => { setQuery(""); searchRef.current?.focus(); }}><X size={16} aria-hidden="true" /></button> : null}
-            </span>
-          </div>
+          <SearchField
+            ref={searchRef}
+            size="lg"
+            autoComplete="off"
+            spellCheck={false}
+            value={query}
+            onValueChange={setQuery}
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                setQuery("");
+              }
+            }}
+            placeholder={t("sidebar.searchPlaceholder")}
+            aria-label={t("sidebar.searchAria")}
+            style={{ maxWidth: "none" }}
+          />
         </div>
 
         <div className="aircraft-table-filter-shell">

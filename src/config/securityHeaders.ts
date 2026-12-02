@@ -54,7 +54,7 @@ export function buildCloudflareHeadersFile() {
     "/sw.js",
     "  Cache-Control: no-cache, no-store, must-revalidate",
     "",
-    "/manifest.02b6c0afda.webmanifest",
+    "/manifest.a956dc2876.webmanifest",
     "  Cache-Control: public, max-age=0, must-revalidate",
   ];
 

@@ -737,13 +737,13 @@
         "Figtree", "Noto Sans SC", system-ui, sans-serif;
     --theme-font-code:
         "Figtree", "Noto Sans SC", system-ui, sans-serif;
-    --theme-primary-bright: oklch(0.22 0.02 165);
-    --theme-primary-deep: oklch(0.22 0.02 165);
-    --theme-primary-ink: oklch(0.975 0.005 165);
-    --theme-sidebar-bg: oklch(0.955 0.006 165);
-    --theme-sidebar-card: oklch(0.982 0.004 165);
-    --theme-sidebar-dark-bg: oklch(0.16 0.009 165);
-    --theme-sidebar-dark-card: oklch(0.205 0.008 165);
+    --theme-primary-bright: #1d1d1f;
+    --theme-primary-deep: #111111;
+    --theme-primary-ink: #ffffff;
+    --theme-sidebar-bg: #f5f5f7;
+    --theme-sidebar-card: #ffffff;
+    --theme-sidebar-dark-bg: #161618;
+    --theme-sidebar-dark-card: #1c1c1e;
     --app-page-chrome-bg: var(--theme-sidebar-bg);
     --primary-bright: var(--theme-primary-bright);
     --primary-deep: var(--theme-primary-deep);
@@ -751,6 +751,7 @@
 }
 
 :root {
+    color-scheme: light;
     font-family: var(--theme-font-sans);
     line-height: 1.5;
     font-weight: var(--weight-regular);
@@ -758,36 +759,29 @@
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
 
-    /* Light: premium travel paper with near-black ink and functional signal. */
+    /* Light: crisp pure neutral grayscale with semantic aviation status only. */
     --app-sidebar-width: 22.5rem;
-    --atc-bg: oklch(0.975 0.002 100);
-    --atc-card: oklch(0.99 0.001 100);
-    --atc-elev: oklch(0.94 0.003 100);
-    --atc-high: oklch(0.84 0.004 100);
-    --atc-accent: oklch(0.22 0.02 165);
-    --atc-accent-soft: color-mix(in oklab, var(--atc-accent) 14%, transparent);
-    /* Deep variant of the primary — tinted text on the light grey paper.
-       Solid primary surfaces use --atc-solid-accent (aliased to
-       --primary-bright). */
+    --atc-bg: #f5f5f7;
+    --atc-card: #ffffff;
+    --atc-elev: #efeff2;
+    --atc-high: #e5e5ea;
+    --atc-accent: #111111;
+    --atc-accent-soft: rgba(0, 0, 0, 0.08);
+    /* Deep variant of the primary — neutral ink on light surfaces. */
     --atc-orange: var(--primary-bright);
-    --atc-orange-soft: color-mix(in oklab, var(--atc-orange) 18%, transparent);
-    --atc-mint: oklch(0.55 0.06 165);
-    --atc-red: oklch(0.49 0.16 27);
-    --atc-text: oklch(0.17 0.009 165);
-    --atc-dim: color-mix(in oklab, var(--atc-text) 62%, transparent);
-    --atc-faint: color-mix(in oklab, var(--atc-text) 42%, transparent);
-    --atc-line: color-mix(in oklab, var(--atc-text) 10%, transparent);
-    --atc-line-strong: color-mix(in oklab, var(--atc-text) 22%, transparent);
+    --atc-orange-soft: rgba(0, 0, 0, 0.08);
+    --atc-mint: #34c759;
+    --atc-red: #ff3b30;
+    --atc-text: #111111;
+    --atc-dim: #6e6e73;
+    --atc-faint: #86868b;
+    --atc-line: rgba(0, 0, 0, 0.07);
+    --atc-line-strong: rgba(0, 0, 0, 0.12);
     --atc-click-bg: var(--primary-bright);
-    /* Click/active surfaces are ALWAYS ink regardless of theme, so text
-       on top must be the bright primary color — not the light-theme
-       deep variant that --atc-orange resolves to. Muted variants mix
-       DOWN toward ink so secondary text on the ink card stays in the
-       same hue family instead of getting blended with the light canvas. */
     --atc-click-fg: var(--primary-ink);
     --atc-click-muted: color-mix(
         in oklab,
-        var(--atc-click-fg) 58%,
+        var(--atc-click-fg) 62%,
         var(--atc-click-bg)
     );
     --atc-click-border: color-mix(
@@ -795,8 +789,8 @@
         var(--atc-click-fg) 74%,
         var(--atc-click-bg)
     );
-    --atc-focus-bg: oklch(0.985 0.003 100);
-    --atc-focus-fg: oklch(0.16 0.006 100);
+    --atc-focus-bg: #ffffff;
+    --atc-focus-fg: #111111;
     --atc-focus-edge: var(--atc-orange);
     --atc-surface-app: var(--atc-bg);
     --atc-surface-panel: var(--atc-elev);
@@ -866,12 +860,12 @@
     );
     --glass-card-border: color-mix(in oklab, var(--atc-text) 13%, transparent);
     --glass-card-inset: color-mix(in oklab, var(--atc-bg) 32%, transparent);
-    --traffic-level-color: oklch(0.46 0.006 100);
-    --aviation-map-label-shadow: rgba(245, 243, 238, 0.95);
-    --aviation-map-attribution: rgba(26, 26, 24, 0.45);
-    --aviation-map-range-background: rgba(250, 249, 245, 0.45);
-    --aviation-map-range-text: #1a1a18;
-    --aviation-map-range-label: rgba(26, 26, 24, 0.7);
+    --traffic-level-color: #6e6e73;
+    --aviation-map-label-shadow: rgba(250, 250, 252, 0.95);
+    --aviation-map-attribution: rgba(17, 17, 17, 0.45);
+    --aviation-map-range-background: rgba(250, 250, 252, 0.52);
+    --aviation-map-range-text: #111111;
+    --aviation-map-range-label: rgba(17, 17, 17, 0.7);
     --aviation-range-ring-minor: rgba(18, 21, 26, 0.11);
     --aviation-range-ring-major: rgba(18, 21, 26, 0.2);
     --aviation-range-ring-band: rgba(18, 21, 26, 0.05);
@@ -1065,14 +1059,14 @@
     --airport-surface-apron-stroke: oklch(64% 0.02 250 / 0.55);
 
     /* Single map-ink tone for every aircraft regardless of departure/arrival. */
-    --aircraft-departure: oklch(0.2 0.006 100);
-    --aircraft-arrival: oklch(0.2 0.006 100);
-    --aircraft-unknown: oklch(0.2 0.006 100);
-    --aircraft-ground: oklch(0.34 0.006 100);
+    --aircraft-departure: #242426;
+    --aircraft-arrival: #242426;
+    --aircraft-unknown: #242426;
+    --aircraft-ground: #6e6e73;
     --aviation-aircraft-live-position: var(--aircraft-departure);
     --aviation-aircraft-fallback-position: var(--aircraft-unknown);
     --aviation-aircraft-ground-position: var(--aircraft-ground);
-    --aviation-logo-plate: #f5f3ee;
+    --aviation-logo-plate: #f5f5f7;
     --navaid-marker: var(--atc-accent);
     --navaid-label-text: var(--atc-accent);
     --navaid-label-muted: color-mix(
@@ -1216,39 +1210,32 @@
 }
 
 :root[data-theme="dark"] {
-    /* Dark: premium near-black travel app shell with bright active state. */
-    --primary-bright: oklch(0.93 0.006 165);
-    --primary-deep: oklch(0.82 0.006 165);
-    --primary-ink: oklch(0.13 0.007 165);
+    color-scheme: dark;
+    /* Dark: true neutral darks with bright neutral active state. */
+    --primary-bright: #f5f5f7;
+    --primary-deep: #d1d1d6;
+    --primary-ink: #111111;
     --app-page-chrome-bg: var(--theme-sidebar-dark-bg);
-    --atc-bg: oklch(0.14 0.009 165);
-    --atc-card: oklch(0.195 0.009 165);
-    --atc-elev: oklch(0.255 0.01 165);
-    --atc-high: oklch(0.34 0.012 165);
+    --atc-bg: #0d0d0d;
+    --atc-card: #1c1c1e;
+    --atc-elev: #242426;
+    --atc-high: #323236;
     --atc-accent: var(--primary-bright);
-    --atc-accent-soft: color-mix(in oklab, var(--atc-accent) 16%, transparent);
+    --atc-accent-soft: rgba(255, 255, 255, 0.12);
     --atc-orange: var(--primary-bright);
-    --atc-orange-soft: color-mix(in oklab, var(--atc-orange) 17%, transparent);
-    --atc-mint: oklch(0.78 0.055 104);
-    --atc-red: oklch(0.68 0.17 27);
-    --atc-text: oklch(0.91 0.005 100);
-    --atc-dim: color-mix(in oklab, var(--atc-text) 66%, transparent);
-    --atc-faint: color-mix(in oklab, var(--atc-text) 43%, transparent);
-    --atc-line: color-mix(in oklab, var(--atc-text) 9%, transparent);
-    --atc-line-strong: color-mix(in oklab, var(--atc-text) 18%, transparent);
-    /* Selected surfaces are BRIGHT in dark theme — a luminous white-glass
-       capsule on the near-black shell (per the dark-mode liquid-glass
-       reference), with dark ink text on top. The shared --atc-glass-*
-       recipes derive from these, so the selected capsule, its corner
-       dissolve, and its glow all flip to bright automatically. */
+    --atc-orange-soft: rgba(255, 255, 255, 0.12);
+    --atc-mint: #30d158;
+    --atc-red: #ff453a;
+    --atc-text: #f5f5f7;
+    --atc-dim: #98989d;
+    --atc-faint: #6e6e73;
+    --atc-line: rgba(255, 255, 255, 0.10);
+    --atc-line-strong: rgba(255, 255, 255, 0.16);
     --atc-click-bg: var(--primary-bright);
     --atc-click-fg: var(--primary-ink);
-    /* Muted variants mix toward the click ink, not the canvas card —
-       keeps secondary text on the active surface in the same hue family
-       regardless of theme. */
     --atc-click-muted: color-mix(
         in oklab,
-        var(--atc-click-fg) 58%,
+        var(--atc-click-fg) 62%,
         var(--atc-click-bg)
     );
     --atc-click-border: color-mix(
@@ -1256,8 +1243,8 @@
         var(--atc-click-fg) 60%,
         var(--atc-click-bg)
     );
-    --atc-focus-bg: oklch(0.95 0.005 100);
-    --atc-focus-fg: oklch(0.13 0.004 100);
+    --atc-focus-bg: #f5f5f7;
+    --atc-focus-fg: #111111;
     --atc-focus-edge: var(--atc-orange);
     --atc-surface-app: var(--atc-bg);
     --atc-surface-panel: var(--atc-elev);
@@ -1327,12 +1314,12 @@
     );
     --glass-card-border: color-mix(in oklab, var(--atc-text) 14%, transparent);
     --glass-card-inset: color-mix(in oklab, var(--atc-text) 15%, transparent);
-    --traffic-level-color: oklch(0.72 0.006 100);
-    --aviation-map-label-shadow: #1a1a18;
-    --aviation-map-attribution: rgba(245, 243, 238, 0.3);
-    --aviation-map-range-background: rgba(8, 12, 20, 0.4);
-    --aviation-map-range-text: #f5f3ee;
-    --aviation-map-range-label: rgba(245, 243, 238, 0.7);
+    --traffic-level-color: #98989d;
+    --aviation-map-label-shadow: #161618;
+    --aviation-map-attribution: rgba(245, 245, 247, 0.32);
+    --aviation-map-range-background: rgba(13, 13, 13, 0.45);
+    --aviation-map-range-text: #f5f5f7;
+    --aviation-map-range-label: rgba(245, 245, 247, 0.72);
     --aviation-range-ring-minor: rgba(255, 255, 255, 0.11);
     --aviation-range-ring-major: rgba(255, 255, 255, 0.2);
     --aviation-range-ring-band: rgba(255, 255, 255, 0.05);
@@ -1498,14 +1485,14 @@
     --airport-surface-apron-stroke: oklch(52% 0.02 250 / 0.6);
 
     /* Dark theme: same single light ink for every aircraft. */
-    --aircraft-departure: oklch(0.86 0.006 100);
-    --aircraft-arrival: oklch(0.86 0.006 100);
-    --aircraft-unknown: oklch(0.86 0.006 100);
-    --aircraft-ground: oklch(0.72 0.006 100);
+    --aircraft-departure: #e5e5ea;
+    --aircraft-arrival: #e5e5ea;
+    --aircraft-unknown: #e5e5ea;
+    --aircraft-ground: #8e8e93;
     --aviation-aircraft-live-position: var(--aircraft-departure);
     --aviation-aircraft-fallback-position: var(--aircraft-unknown);
     --aviation-aircraft-ground-position: var(--aircraft-ground);
-    --aviation-logo-plate: #f5f3ee;
+    --aviation-logo-plate: #f5f5f7;
     --navaid-marker: var(--atc-accent);
     --navaid-label-text: var(--atc-accent);
     --navaid-label-muted: color-mix(
@@ -3218,14 +3205,14 @@ canvas.maplibregl-canvas { filter: none; }
        white frost → reads as a light-orange wash at low alpha); the dark
        theme overrides it to a brighter orange below. -soft/-strong derive
        from the base so only the base flips per theme. */
-    --atc-signal-accent: oklch(0.66 0.16 50);
-    --atc-signal-accent-soft: color-mix(in oklab, var(--atc-signal-accent) 14%, transparent);
-    --atc-signal-accent-strong: color-mix(in oklab, var(--atc-signal-accent) 82%, black 4%);
-    /* Foreground on a SOLID signal-accent fill — white on the mid-orange light
-       canvas (near-black override on the brighter dark-canvas orange below). */
-    --atc-signal-accent-fg: #fff;
-    --atc-signal-secondary-action: oklch(0.59 0.13 252);
-    --atc-signal-secondary-action-fg: oklch(0.97 0.012 252);
+    --atc-signal-accent: #111111;
+    --atc-signal-accent-soft: color-mix(in oklab, var(--atc-signal-accent) 10%, transparent);
+    --atc-signal-accent-strong: color-mix(in oklab, var(--atc-signal-accent) 88%, black 4%);
+    /* Foreground on a SOLID signal-accent fill — white on the neutral dark fill
+       (near-black override on the light-gray dark-canvas accent below). */
+    --atc-signal-accent-fg: #ffffff;
+    --atc-signal-secondary-action: #1d1d1f;
+    --atc-signal-secondary-action-fg: #ffffff;
     /* One restrained hairline language for sidebar controls and map chrome.
        The main perimeter stays visible at 13%; internal dividers step down so
        joined groups read as one ordered component rather than four boxes. */
@@ -3338,12 +3325,8 @@ canvas.maplibregl-canvas { filter: none; }
        map a near-white panel is invisible, but a cool slate gray reads
        clearly as frosted glass. Surfaces below mix this tint with
        transparent so the strong blur diffuses the map into a soft wash. */
-    --app-frost-tint: oklch(0.985 0.002 100);
-    /* Soft, low-contrast hairline for frosted surfaces. Light theme uses
-       a bright near-white edge (catches the diffuse light); dark theme
-       (below) swaps to a faint cool-blue edge. Both stay barely visible
-       so panels read as soft material with little hard edge. */
-    --app-frost-border: color-mix(in oklab, white 24%, transparent);
+    --app-frost-tint: #fafafa;
+    --app-frost-border: rgba(0, 0, 0, 0.07);
     /* Liquid-glass resting tiles (metric cards, filter chips, settings
        option cards) — bright milky glass per the Mail-toolbar reference:
        near-opaque frost so each tile reads as a raised piece of white
@@ -3534,22 +3517,12 @@ canvas.maplibregl-canvas { filter: none; }
 }
 
 :root[data-theme="dark"] {
-    /* Brighter orange so the accent pops on the dark-gray canvas; the
-       low-alpha wash then reads as a deep-orange selected background. */
-    --atc-signal-accent: oklch(0.74 0.15 55);
-    /* Near-white light grey so the clicked target pops on the dark canvas,
-       mirroring the near-black dark grey used on the light canvas. */
-    --atc-signal-secondary: oklch(0.9 0.005 100);
-    /* Near-black ink reads better than white on the brighter dark-canvas orange. */
-    --atc-signal-accent-fg: oklch(0.22 0.03 55);
-    --atc-signal-secondary-action: oklch(0.52 0.12 252);
-    /* Faint cool-blue edge so frosted panels read as soft atmospheric
-       material on the navy canvas rather than hard-bordered cards. */
-    --app-frost-border: color-mix(in oklab, #97b6d3 15%, transparent);
-    /* Neutral dark-gray frosted base, tied to the dark theme's own hue
-       (150) rather than navy blue — floating panels read as deep gray
-       atmospheric glass, not tinted blue. */
-    --app-frost-tint: oklch(0.235 0.005 150);
+    --atc-signal-accent: #30d158;
+    --atc-signal-secondary: #f5f5f7;
+    --atc-signal-accent-fg: #111111;
+    --atc-signal-secondary-action: #3a3a3c;
+    --app-frost-border: rgba(255, 255, 255, 0.10);
+    --app-frost-tint: #1c1c1e;
     --app-panel-shadow:
         0 16px 42px rgb(0 0 0 / 0.22), 0 5px 16px rgb(0 0 0 / 0.14),
         0 1px 3px rgb(0 0 0 / 0.16);
@@ -8835,15 +8808,15 @@ body {
 }
 
 :root[data-theme="dark"] .airport-map-kit .aircraft-table-card .text-atc-text {
-    color: oklch(0.94 0.003 100) !important;
+    color: #f5f5f7 !important;
 }
 
 :root[data-theme="dark"] .airport-map-kit .aircraft-table-card .text-atc-dim {
-    color: color-mix(in oklab, oklch(0.94 0.003 100) 70%, transparent) !important;
+    color: #98989d !important;
 }
 
 :root[data-theme="dark"] .airport-map-kit .aircraft-table-card .text-atc-faint {
-    color: color-mix(in oklab, oklch(0.94 0.003 100) 48%, transparent) !important;
+    color: #8e8e93 !important;
 }
 
 :root[data-theme="dark"] .airport-map-kit .airport-sidebar-panel,

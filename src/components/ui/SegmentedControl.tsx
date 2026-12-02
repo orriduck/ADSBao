@@ -1,8 +1,8 @@
-import { useId, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { SegmentedControl as GlisseSegmentedControl } from "glisse";
 import { cn } from "@/lib/utils";
 
-/** Native radios provide one tab stop and arrow-key selection without a
- * separate keyboard state machine. The label is the complete touch target. */
+/** Liquid Glass segmented control adapter preserving typed string | number values. */
 export default function SegmentedControl<Value extends string | number>({
   label,
   value,
@@ -18,22 +18,30 @@ export default function SegmentedControl<Value extends string | number>({
   className?: string;
   disabled?: boolean;
 }) {
-  const name = useId();
   return (
-    <div role="radiogroup" aria-label={label} className={cn("soft-segmented-control", className)}>
-      {options.map((option) => (
-        <label key={option.value} className="soft-segment" data-active={value === option.value}>
-          <input
-            type="radio"
-            name={name}
-            value={option.value}
-            checked={value === option.value}
-            disabled={disabled}
-            onChange={() => onChange(option.value)}
-          />
-          <span>{option.label}</span>
-        </label>
-      ))}
-    </div>
+    <GlisseSegmentedControl
+      aria-label={label}
+      aria-disabled={disabled || undefined}
+      size="md"
+      value={String(value)}
+      items={options.map((option) => ({
+        value: String(option.value),
+        label: option.label,
+      }))}
+      onValueChange={(nextKey) => {
+        if (disabled) return;
+        const matched = options.find(
+          (option) => String(option.value) === nextKey,
+        );
+        if (matched !== undefined) {
+          onChange(matched.value);
+        }
+      }}
+      className={cn(
+        "adsbao-glisse-segmented",
+        disabled && "pointer-events-none opacity-50",
+        className,
+      )}
+    />
   );
 }
