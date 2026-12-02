@@ -90,7 +90,7 @@ export function AirportListRow({
     pill
       ? "grid-cols-[var(--lr-chip-col,38px)_minmax(0,1fr)_14px]"
       : "grid-cols-[minmax(0,1fr)_14px] pl-10",
-    "rounded-[9px] px-2.5 py-[7px] text-left",
+    "rounded-[16px] px-3 py-[7px] text-left",
     "transition-colors duration-150",
     active
       ? "bg-[var(--soft-row-selected)]"
