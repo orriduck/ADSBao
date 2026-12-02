@@ -1,5 +1,6 @@
 import * as React from "react";
 import { X } from "lucide-react";
+import { Glass } from "glisse";
 import { cn } from "@/lib/utils";
 
 // Shared shell for compact map signs. Identity, data and actions remain joined
@@ -83,7 +84,9 @@ export default function MobilePreviewCard({
   const dismissible = typeof onDismiss === "function";
 
   return (
-    <aside
+    <Glass
+      variant="regular"
+      role="complementary"
       aria-label={ariaLabel}
       data-density={compact ? "compact" : undefined}
       data-placement={placement === "bottomRight" ? "bottom-right" : "top"}
@@ -106,10 +109,9 @@ export default function MobilePreviewCard({
               "top-[calc(10px+env(safe-area-inset-top))]",
               "w-[min(326px,calc(100vw-20px))] max-w-[calc(100vw-20px)]",
             ],
-        "isolate overflow-hidden select-none pointer-events-none",
+        "select-none pointer-events-none",
         "app-preview-transition mobile-preview-card-enter",
-        "rounded-[var(--atc-radius-card)] border border-[var(--app-frost-border)] text-atc-text",
-        "shadow-[var(--preview-card-shadow),var(--atc-preview-card-inset)]",
+        "rounded-[28px] text-atc-text",
         "flex flex-col gap-0",
         compact && placement !== "bottomRight" &&
           "top-[calc(9px+env(safe-area-inset-top))] w-[min(316px,calc(100vw-18px))] max-w-[calc(100vw-18px)]",
@@ -139,7 +141,7 @@ export default function MobilePreviewCard({
       {actions}
       {/* Portrait top-sheet: grabber rides the bottom edge (drag down). */}
       {isTop ? grabber : null}
-    </aside>
+    </Glass>
   );
 }
 

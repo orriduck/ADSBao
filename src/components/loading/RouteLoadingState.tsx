@@ -1,4 +1,5 @@
 import { Plane } from "lucide-react";
+import { Glass } from "glisse";
 import { MapLoadingFallback } from "@/components/map/MapLoadingOverlay";
 import SidebarShell from "@/components/sidebar/SidebarShell";
 import {
@@ -53,7 +54,7 @@ export default function RouteLoadingState({ failed = false }: { failed?: boolean
       className="flex min-h-dvh items-center justify-center bg-atc-bg px-6 text-atc-text"
       role="alert"
     >
-      <div className="app-status-card app-status-card--error">
+      <Glass variant="regular" className="app-status-card app-status-card--error">
         <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-atc-dim">
           <Plane className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{t("map.pageLoadingEyebrow")}</span>
@@ -71,7 +72,7 @@ export default function RouteLoadingState({ failed = false }: { failed?: boolean
         >
           {t("map.routeLoadRetry")}
         </button>
-      </div>
+      </Glass>
     </main>
   );
 }

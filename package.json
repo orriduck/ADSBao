@@ -1,7 +1,7 @@
 {
   "name": "adsbao",
   "private": true,
-  "version": "3.21.9",
+  "version": "3.22.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -33,6 +33,7 @@
     "@tanstack/react-virtual": "^3.13.26",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "glisse": "^1.0.2",
     "gsap": "^3.15.0",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.562.0",

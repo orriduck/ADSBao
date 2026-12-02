@@ -1,30 +1,18 @@
-import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Check, Home } from "lucide-react";
+import { Glass, Slider, Toolbar, type ToolbarItem } from "glisse";
 import { getThemeIconKey } from "@/features/app-shell/themePreference";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { buildPageNavigationHref } from "@/features/app-shell/navigationModel";
 import LanguageSwitch from "@/components/app-shell/LanguageSwitch";
 import ThemeToggle from "@/components/app-shell/ThemeToggle";
-import AppRefreshButton from "@/components/app-shell/AppRefreshButton";
-import {
-  MenuItem,
-  MenuItemLabel,
-  MenuSurface,
-} from "@/components/ui/MenuPanel";
-import {
-  Toolbar,
-  ToolbarButton,
-  ToolbarSeparator,
-  toolbarButtonVariants,
-} from "@/components/ui/Toolbar";
+import { useAppRefreshToolbarItem } from "@/components/app-shell/AppRefreshButton";
 import { MapControlIcon } from "./mapControlIcons";
 
 const SETTINGS_ICON_KEY = "slidersHorizontal";
 
-const RAIL_BUTTON_CLASS = toolbarButtonVariants({ tone: "rail" });
-
-export default function MapControlRail({
+function MapControlRail({
   menuPlacement = "bottom",
   activeZoom = 10,
   zoomMin = 10,
@@ -36,9 +24,9 @@ export default function MapControlRail({
   currentTheme,
   themeTitle,
   onSelectTheme,
-  settingsOpen,
-  settingsSheetId,
+  settingsOpen = false,
   showSidebarToggle = true,
+  sidebarOpen = false,
   showMapButton = false,
   showZoom = true,
   showSettings = true,
@@ -47,126 +35,28 @@ export default function MapControlRail({
   onRecenter = null,
   onCycleTheme,
   onToggleSettings,
-}) {
+}: Record<string, any>) {
   const { locale, t } = useI18n();
-  return (
-    <Toolbar className="map-control-toolbar isolate">
-      <ToolbarButton
-        tone="rail"
-        asChild
-        title={t("nav.homePage")}
-        aria-label={t("nav.homePage")}
-      >
-        <Link to={buildPageNavigationHref("/", locale)}>
-          <Home aria-hidden="true" />
-        </Link>
-      </ToolbarButton>
-      {showSidebarToggle ? (
-        <ToolbarButton
-          tone="rail"
-          title={t("map.openDetails")}
-          aria-label={t("map.openDetails")}
-          onClick={onToggleSidebar}
-        >
-          <MapControlIcon iconKey="panelsTopLeft" />
-        </ToolbarButton>
-      ) : null}
+  const navigate = useNavigate();
+  const [zoomOpen, setZoomOpen] = useState(false);
+  const railRef = useRef<HTMLDivElement>(null);
+  const refreshItem = useAppRefreshToolbarItem();
 
-      {showMapButton ? (
-        <ToolbarButton
-          tone="rail"
-          title={t("nav.map")}
-          aria-label={t("nav.map")}
-          onClick={onMap}
-        >
-          <MapControlIcon iconKey="map" />
-        </ToolbarButton>
-      ) : null}
-
-      {/* 缩放滑条 + 航迹视图(跟随飞机/完整航迹/所有记录点)全部收进这一个按钮的子菜单,
-          避免工具栏过长。航迹两项只在飞机追踪页有。缩放与设置只在能看到地图时才有
-          意义,所以移动端 sidebar(surface="sidebar")里隐藏它们。 */}
-      {showZoom ? (
-        <ZoomSliderButton
-          activeZoom={activeZoom}
-          min={zoomMin}
-          max={zoomMax}
-          disabled={zoomDisabled}
-          adjustmentDisabled={zoomAdjustmentDisabled}
-          onZoom={onZoom}
-          onRecenter={onRecenter}
-          traceItems={traceItems}
-          menuPlacement={menuPlacement}
-        />
-      ) : null}
-
-      {showSettings ? (
-        <ToolbarButton
-          tone="rail"
-          active={settingsOpen}
-          aria-expanded={settingsOpen}
-          aria-controls={settingsSheetId}
-          title={t("map.settings")}
-          aria-label={t("map.settings")}
-          onClick={onToggleSettings}
-        >
-          <MapControlIcon iconKey={SETTINGS_ICON_KEY} />
-        </ToolbarButton>
-      ) : null}
-
-      <AppRefreshButton />
-
-      <ToolbarSeparator />
-
-      <LanguageSwitch
-        className={RAIL_BUTTON_CLASS}
-        menuPlacement={menuPlacement}
-        menuAlign="center"
-      />
-
-      <ThemeToggle
-        className={RAIL_BUTTON_CLASS}
-        iconKey={getThemeIconKey(currentTheme)}
-        preference={currentTheme}
-        title={themeTitle}
-        onClick={onCycleTheme}
-        onSelectTheme={onSelectTheme}
-        menuPlacement={menuPlacement}
-        menuAlign="center"
-      />
-
-    </Toolbar>
+  const currentZoom = Math.max(
+    zoomMin,
+    Math.min(zoomMax, Math.round(Number(activeZoom)) || zoomMin),
   );
-}
-
-// 地图视图控件：工具栏按钮使用地图图标，点击直接打开一个子菜单，内含
-// 一级一级吸附（整数）的缩放滑条。无长按、无点击循环。
-function ZoomSliderButton({
-  activeZoom = 10,
-  min = 10,
-  max = 15,
-  disabled = false,
-  adjustmentDisabled = false,
-  onZoom,
-  onRecenter = null,
-  traceItems = [],
-  menuPlacement = "bottom",
-}) {
-  const { t } = useI18n();
-  const [open, setOpen] = useState(false);
-  const containerRef = useRef(null);
-  const placementClass =
-    menuPlacement === "bottom" ? "top-full mt-2" : "bottom-full mb-2";
-  const current = Math.max(min, Math.min(max, Math.round(Number(activeZoom)) || min));
-  const title = t("map.viewMenuTitle", { label: `${current}x` });
+  const zoomTitle = t("map.viewMenuTitle", { label: `${currentZoom}x` });
 
   useEffect(() => {
-    if (!open) return undefined;
-    const handleDocClick = (event) => {
-      if (!containerRef.current?.contains(event.target)) setOpen(false);
+    if (!zoomOpen) return undefined;
+    const handleDocClick = (event: MouseEvent) => {
+      if (!railRef.current?.contains(event.target as Node)) {
+        setZoomOpen(false);
+      }
     };
-    const handleKey = (event) => {
-      if (event.key === "Escape") setOpen(false);
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setZoomOpen(false);
     };
     document.addEventListener("mousedown", handleDocClick);
     document.addEventListener("keydown", handleKey);
@@ -174,108 +64,198 @@ function ZoomSliderButton({
       document.removeEventListener("mousedown", handleDocClick);
       document.removeEventListener("keydown", handleKey);
     };
-  }, [open]);
+  }, [zoomOpen]);
+
+  const handleGoHome = useCallback(() => {
+    navigate(buildPageNavigationHref("/", locale));
+  }, [locale, navigate]);
+
+  const handleToggleZoom = useCallback(() => {
+    setZoomOpen((value) => !value);
+  }, []);
+
+  const handleOpenSettings = useCallback(() => {
+    setZoomOpen(false);
+    onToggleSettings?.();
+  }, [onToggleSettings]);
+
+  const navigationGroup = useMemo<ToolbarItem[]>(() => {
+    const group: ToolbarItem[] = [
+      {
+        label: t("nav.homePage"),
+        icon: <Home strokeWidth={1.8} aria-hidden />,
+        onSelect: handleGoHome,
+      },
+    ];
+    if (showSidebarToggle) {
+      group.push({
+        label: t("map.openDetails"),
+        icon: <MapControlIcon iconKey="panelsTopLeft" />,
+        pressed: Boolean(sidebarOpen),
+        onSelect: () => onToggleSidebar?.(),
+      });
+    }
+    if (showMapButton && onMap) {
+      group.push({
+        label: t("nav.map"),
+        icon: <MapControlIcon iconKey="map" />,
+        onSelect: () => onMap(),
+      });
+    }
+    return group;
+  }, [handleGoHome, onMap, onToggleSidebar, showMapButton, showSidebarToggle, sidebarOpen, t]);
+
+  const toolsGroup = useMemo<ToolbarItem[]>(() => {
+    const group: ToolbarItem[] = [];
+    if (showZoom) {
+      group.push({
+        label: zoomTitle,
+        icon: <MapControlIcon iconKey="map" />,
+        disabled: Boolean(zoomDisabled),
+        pressed: zoomOpen,
+        onSelect: handleToggleZoom,
+      });
+    }
+    if (showSettings) {
+      group.push({
+        label: t("map.settings"),
+        icon: <MapControlIcon iconKey={SETTINGS_ICON_KEY} />,
+        pressed: Boolean(settingsOpen),
+        onSelect: handleOpenSettings,
+      });
+    }
+    group.push(refreshItem);
+    return group;
+  }, [
+    handleOpenSettings,
+    handleToggleZoom,
+    refreshItem,
+    settingsOpen,
+    showSettings,
+    showZoom,
+    t,
+    zoomDisabled,
+    zoomOpen,
+    zoomTitle,
+  ]);
+
+  const toolbarItems = useMemo(
+    () => [
+      navigationGroup,
+      toolsGroup,
+      <LanguageSwitch key="language" menuAlign="right" />,
+      <ThemeToggle
+        key="theme"
+        iconKey={getThemeIconKey(currentTheme)}
+        preference={currentTheme}
+        title={themeTitle}
+        onClick={onCycleTheme}
+        onSelectTheme={onSelectTheme}
+        menuAlign="right"
+      />,
+    ],
+    [currentTheme, navigationGroup, onCycleTheme, onSelectTheme, themeTitle, toolsGroup],
+  );
+
+  const popoverPlacementClass =
+    menuPlacement === "bottom"
+      ? "top-full mt-2.5 right-0"
+      : "bottom-full mb-2.5 left-1/2 -translate-x-1/2";
 
   return (
-    <div ref={containerRef} className="relative isolate z-dropdown inline-flex">
-      {open ? (
-        <MenuSurface
-          data-side={menuPlacement}
+    <div ref={railRef} className="map-control-rail-wrap relative inline-flex items-center pointer-events-auto">
+      {showZoom && zoomOpen ? (
+        <Glass
+          variant="regular"
           role="group"
           aria-label={t("map.viewMenu")}
-          className={`absolute left-1/2 z-dropdown min-w-[176px] -translate-x-1/2 px-3 py-2.5 ${placementClass}`}
+          className={`adsbao-zoom-popover absolute z-dropdown min-w-[216px] ${popoverPlacementClass}`}
+          style={{ borderRadius: 20, padding: "12px 14px" }}
         >
-          <div className="flex items-center gap-2">
-            <span className="w-7 flex-none text-right text-[11px] tabular-nums text-atc-muted">
-              {min}x
+          <div className="flex items-center gap-2.5">
+            <span className="w-7 flex-none text-right text-[11px] tabular-nums text-atc-dim">
+              {zoomMin}x
             </span>
-            <input
-              type="range"
-              min={min}
-              max={max}
-              step={1}
-              value={current}
-              disabled={disabled || adjustmentDisabled}
-              onChange={(event) => {
-                if (!adjustmentDisabled) {
-                  onZoom?.(Number(event.target.value));
-                }
-              }}
-              aria-label={t("map.viewMenu")}
-              className={`h-1.5 flex-1 appearance-none rounded-full bg-[color-mix(in_oklab,var(--atc-text)_18%,transparent)] accent-[var(--atc-click-bg)] ${
-                adjustmentDisabled
-                  ? "cursor-not-allowed opacity-35"
-                  : "cursor-pointer"
-              }`}
-            />
-            <span className="w-7 flex-none text-[11px] tabular-nums text-atc-muted">
-              {max}x
+            <div className="min-w-0 flex-1">
+              <Slider
+                aria-label={t("map.viewMenu")}
+                min={zoomMin}
+                max={zoomMax}
+                step={1}
+                value={currentZoom}
+                disabled={Boolean(zoomDisabled || zoomAdjustmentDisabled)}
+                onValueChange={(nextValue) => {
+                  if (!zoomAdjustmentDisabled) {
+                    onZoom?.(Number(nextValue));
+                  }
+                }}
+              />
+            </div>
+            <span className="w-7 flex-none text-[11px] tabular-nums text-atc-dim">
+              {zoomMax}x
             </span>
           </div>
           <div className="mt-1.5 text-center text-[12px] font-semibold tabular-nums text-atc-text">
-            {current}x
+            {currentZoom}x
           </div>
 
           {onRecenter ? (
-            <div className="mt-2 border-t border-[color-mix(in_oklab,var(--atc-text)_12%,transparent)] pt-1.5">
-              <MenuItem
+            <div className="adsbao-zoom-popover__section">
+              <button
+                type="button"
+                className="adsbao-zoom-popover__item"
                 onClick={() => {
                   onRecenter();
-                  setOpen(false);
+                  setZoomOpen(false);
                 }}
               >
-                <span className="flex-none [&_svg]:size-3.5">
+                <span className="adsbao-zoom-popover__item-icon">
                   <MapControlIcon iconKey="locateFixed" />
                 </span>
-                <MenuItemLabel>{t("map.recenter")}</MenuItemLabel>
-              </MenuItem>
+                <span>{t("map.recenter")}</span>
+              </button>
             </div>
           ) : null}
 
-          {/* 航迹视图(跟随飞机 / 完整航迹 / 所有记录点)—— 只在飞机追踪页有。 */}
           {traceItems.length > 0 ? (
-            <div className="mt-2 border-t border-[color-mix(in_oklab,var(--atc-text)_12%,transparent)] pt-1.5">
-              {traceItems.map((item) => (
-                <MenuItem
+            <div className="adsbao-zoom-popover__section">
+              {traceItems.map((item: any) => (
+                <button
                   key={item.id}
+                  type="button"
                   role="menuitemradio"
                   aria-checked={Boolean(item.active)}
-                  selected={Boolean(item.active)}
                   disabled={Boolean(item.disabled)}
                   onClick={() => {
                     item.onSelect?.();
-                    setOpen(false);
+                    setZoomOpen(false);
                   }}
-                  className="justify-between"
+                  className="adsbao-zoom-popover__item justify-between"
+                  data-active={item.active ? "true" : undefined}
                 >
                   <span className="inline-flex min-w-0 items-center gap-2">
-                    <span className="flex-none [&_svg]:size-3.5">
+                    <span className="adsbao-zoom-popover__item-icon">
                       <MapControlIcon iconKey={item.iconKey} />
                     </span>
-                    <MenuItemLabel>{item.label}</MenuItemLabel>
+                    <span className="truncate">{item.label}</span>
                   </span>
                   {item.active ? (
-                    <Check className="h-3 w-3" aria-hidden="true" />
+                    <Check className="size-3.5 flex-none" aria-hidden="true" />
                   ) : null}
-                </MenuItem>
+                </button>
               ))}
             </div>
           ) : null}
-        </MenuSurface>
+        </Glass>
       ) : null}
 
-      <ToolbarButton
-        tone="rail"
-        active={open}
-        disabled={disabled}
-        title={title}
-        aria-label={title}
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        onClick={() => setOpen((value) => !value)}
-      >
-        <MapControlIcon iconKey="map" />
-      </ToolbarButton>
+      <Toolbar
+        aria-label={t("nav.homePage")}
+        className="adsbao-glisse-toolbar map-control-toolbar"
+        items={toolbarItems}
+      />
     </div>
   );
 }
+
+export default memo(MapControlRail);

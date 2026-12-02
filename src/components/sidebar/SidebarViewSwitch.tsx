@@ -1,17 +1,5 @@
 import { useMemo, useState } from "react";
-import {
-  ArrowUpFromLine,
-  Camera,
-  Clock3,
-  CloudSun,
-  Compass,
-  Gauge,
-  MapPin,
-  Plane,
-  RadioTower,
-  Route,
-} from "lucide-react";
-import WayfindingMetric from "@/components/ui/WayfindingMetric";
+import AnimatedNumber from "@/components/ui/AnimatedNumber";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { useUnitPreferences } from "@/features/app-shell/unitPreferences/UnitPreferencesProvider";
 import {
@@ -21,9 +9,6 @@ import {
 import { defaultGroundSpeedUnit, type GroundSpeedUnit } from "@/utils/units";
 import { useAirportLocalTime } from "@/hooks/useAirportLocalTime";
 
-// One rounded summary groups the airport's readings and view controls.
-// A neutral inset and short underline identify the selected view; large,
-// light numerals provide hierarchy without changing the theme palette.
 export default function SidebarViewSwitch({
   activeView = "traffic",
   onViewChange,
@@ -44,8 +29,6 @@ export default function SidebarViewSwitch({
 }) {
   const { t } = useI18n();
   const { preferences: units } = useUnitPreferences();
-  // Here-mode ground speed is km/h or mph (never knots). Its default follows the
-  // user's metric/imperial setting; a tap overrides it for the session.
   const [speedUnitOverride, setSpeedUnitOverride] =
     useState<GroundSpeedUnit | null>(null);
   const defaultSpeedUnit = defaultGroundSpeedUnit(units);
@@ -56,8 +39,6 @@ export default function SidebarViewSwitch({
     nearMe ? "" : localWeather?.timezone,
   );
 
-  // The summary's product rules live in a pure model. This component only maps
-  // each descriptor to a StatTile and wires its interaction.
   const stats = useMemo(
     () =>
       buildSidebarStats({
@@ -90,11 +71,11 @@ export default function SidebarViewSwitch({
     ],
   );
 
-  const renderStat = (stat: SidebarStat, icon, className = "") => {
+  const renderPill = (stat: SidebarStat, showShortLabel = false) => {
     const { id, labelKey, value, unit, prefix, interaction } = stat;
-    let active: boolean | undefined;
+    if (value == null && (id === "atc" || id === "spotting")) return null;
+    let active = false;
     let onClick: (() => void) | undefined;
-    let readOnly = false;
     if (interaction.kind === "view") {
       active = activeView === interaction.view;
       onClick = () => onViewChange?.(interaction.view);
@@ -102,6 +83,7 @@ export default function SidebarViewSwitch({
       active = activeView === "spotting";
       onClick = onOpenSpotting;
     } else if (interaction.kind === "groundSpeedToggle") {
+      active = groundSpeedUnit !== defaultSpeedUnit;
       onClick = () =>
         setSpeedUnitOverride(
           groundSpeedUnit === defaultSpeedUnit
@@ -110,28 +92,33 @@ export default function SidebarViewSwitch({
               : "kmh"
             : null,
         );
-    } else {
-      readOnly = true;
     }
+
+    const displayText = `${prefix || ""}${value ?? "—"}${unit || ""}`;
+    const label = t(labelKey);
+
+    if (!onClick) {
+      return (
+        <span key={id} className="sidebar-telemetry-pill sidebar-telemetry-pill--static">
+          {showShortLabel ? <span className="sidebar-telemetry-pill__label">{label}</span> : null}
+          <span className="tabular-nums">{displayText}</span>
+        </span>
+      );
+    }
+
     return (
-      <WayfindingMetric
+      <button
         key={id}
-        icon={icon}
-        title={t(labelKey)}
-        value={value ?? "—"}
-        unit={unit || undefined}
-        prefix={prefix}
-        active={active}
-        tone={
-          interaction.kind === "groundSpeedToggle" &&
-          groundSpeedUnit !== defaultSpeedUnit
-            ? "secondary"
-            : "neutral"
-        }
+        type="button"
+        data-active={active ? "true" : undefined}
+        aria-pressed={active}
+        aria-label={`${label}: ${displayText}`}
         onClick={onClick}
-        readOnly={readOnly}
-        className={className}
-      />
+        className="sidebar-telemetry-pill"
+      >
+        {showShortLabel ? <span className="sidebar-telemetry-pill__label">{label}</span> : null}
+        <span className="tabular-nums">{displayText}</span>
+      </button>
     );
   };
 
@@ -149,77 +136,58 @@ export default function SidebarViewSwitch({
     (stat) => stat.id === "selfAltitude",
   );
 
-  const trafficMetric = (
-    <WayfindingMetric
-      icon={<Plane />}
-      title={nearMe ? t("sidebar.nearby") : t("sidebar.flights")}
-      value={aircraft.length}
-      animateValue
-      active={isTraffic}
-      onClick={() => onViewChange?.("traffic")}
-    />
-  );
-
-  const nearbyMetric = (
-    <WayfindingMetric
-      icon={<MapPin />}
-      title={t("sidebar.nearby")}
-      value={Number(nearbyAirportCount) || 0}
-      animateValue
-      readOnly
-    />
-  );
-
-  const localTimeMetric = (
-    <WayfindingMetric
-      icon={<Clock3 />}
-      title={t("sidebar.localTime")}
-      value={airportLocalTime.value}
-      unit={airportLocalTime.zone || undefined}
-      className="wayfinding-metric--clock"
-      active={activeView === "localTime"}
-      onClick={() => onViewChange?.("localTime")}
-    />
-  );
-
   return (
-    <div className="airport-wayfinding-summary">
-      <div className="wayfinding-metrics-grid grid grid-cols-2 gap-px bg-[var(--airport-wayfinding-divider)]">
-        {nearMe ? (
-          <>
-            {trafficMetric}
-            {briefingStat ? renderStat(briefingStat, <CloudSun />) : null}
-            {speedStat ? renderStat(speedStat, <Gauge />) : null}
-            {altitudeStat
-              ? renderStat(altitudeStat, <ArrowUpFromLine />)
-              : null}
-            {headingStat ? renderStat(headingStat, <Compass />) : null}
-            {nearbyMetric}
-          </>
-        ) : (
-          <>
-            {trafficMetric}
-            {weatherStat ? renderStat(weatherStat, <CloudSun />) : null}
-            {flightRulesStat ? renderStat(flightRulesStat, <Route />) : null}
-            {localTimeMetric}
-          </>
-        )}
-      </div>
-      {atcStat || spottingStat ? (
-        <div className="wayfinding-secondary-view-grid grid grid-cols-2 gap-px bg-[var(--airport-wayfinding-divider)]">
-          {atcStat
-            ? renderStat(atcStat, <RadioTower />, "wayfinding-metric--compact")
-            : null}
-          {spottingStat
-            ? renderStat(
-                spottingStat,
-                <Camera />,
-                "wayfinding-metric--compact",
-              )
-            : null}
-        </div>
-      ) : null}
-      {footer ? <div className="sidebar-wayfinding-provider">{footer}</div> : null}
+    <div className="sidebar-telemetry-strip">
+      <button
+        type="button"
+        data-active={isTraffic ? "true" : undefined}
+        aria-pressed={isTraffic}
+        onClick={() => onViewChange?.("traffic")}
+        className="sidebar-telemetry-pill"
+      >
+        <span className="tabular-nums">
+          <AnimatedNumber value={aircraft.length} />
+        </span>
+        <span className="sidebar-telemetry-pill__label">
+          {nearMe ? t("sidebar.nearby") : t("sidebar.flights")}
+        </span>
+      </button>
+
+      {nearMe ? (
+        <>
+          {briefingStat ? renderPill(briefingStat) : null}
+          {speedStat ? renderPill(speedStat) : null}
+          {altitudeStat ? renderPill(altitudeStat) : null}
+          {headingStat ? renderPill(headingStat) : null}
+          {nearbyAirportCount > 0 ? (
+            <span className="sidebar-telemetry-pill sidebar-telemetry-pill--static">
+              <span className="tabular-nums">{nearbyAirportCount}</span>
+              <span className="sidebar-telemetry-pill__label">{t("sidebar.nearby")}</span>
+            </span>
+          ) : null}
+        </>
+      ) : (
+        <>
+          {weatherStat ? renderPill(weatherStat) : null}
+          {flightRulesStat && flightRulesStat.value ? renderPill(flightRulesStat) : null}
+          {airportLocalTime.value ? (
+            <button
+              type="button"
+              data-active={activeView === "localTime" ? "true" : undefined}
+              aria-pressed={activeView === "localTime"}
+              aria-label={`${t("sidebar.localTime")}: ${airportLocalTime.value}`}
+              onClick={() => onViewChange?.("localTime")}
+              className="sidebar-telemetry-pill"
+            >
+              <span className="tabular-nums">{airportLocalTime.value}</span>
+            </button>
+          ) : null}
+          {atcStat && atcCount > 0 ? renderPill(atcStat, true) : null}
+          {spottingStat && spottingCount > 0 ? renderPill(spottingStat, true) : null}
+        </>
+      )}
+
+      {footer ? <div className="ml-auto flex items-center">{footer}</div> : null}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva } from "class-variance-authority";
+import { Glass } from "glisse";
 import { cn } from "@/lib/utils";
 
 const forwardRef = React.forwardRef as <
@@ -32,27 +33,24 @@ const forwardRef = React.forwardRef as <
 // behavior primitive (Select, Popover, DropdownMenu) that owns anchoring,
 // dismissal, focus restoration and collision handling.
 export const MenuSurface = forwardRef(function MenuSurface(
-  { className, ...props },
+  { className, children, ...props },
   ref,
 ) {
   return (
-    <div
+    <Glass
+      variant="regular"
       ref={ref}
       data-ui="menu-surface"
       className={cn(
         "flex flex-col font-[var(--airport-sidebar-sans)]",
-        // Frosted dropdown/popover surface — semi-opaque so the shared
-        // backdrop blur diffuses whatever sits behind the menu, with a
-        // soft low-contrast frost border instead of a hard hairline.
-        "rounded-[var(--atc-radius-card)] border border-[var(--app-frost-border)] bg-[var(--atc-surface-preview-card)]",
-        "[backdrop-filter:var(--app-frost-strong)] [-webkit-backdrop-filter:var(--app-frost-strong)]",
-        "text-atc-text",
-        "shadow-[var(--atc-menu-panel-shadow)]",
+        "rounded-[24px] text-atc-text",
         "p-1.5 tracking-normal",
         className,
       )}
       {...props}
-    />
+    >
+      {children}
+    </Glass>
   );
 });
 

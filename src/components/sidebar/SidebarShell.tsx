@@ -1,18 +1,12 @@
 import { useState } from "react";
 import type React from "react";
 import { Home, Map } from "lucide-react";
+import { Toolbar, type ToolbarItem } from "glisse";
 import LanguageSwitch from "@/components/app-shell/LanguageSwitch";
 import ThemeToggle from "@/components/app-shell/ThemeToggle";
-import AppToolbarBrand from "@/components/brand/AppToolbarBrand";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { useThemePreference } from "@/features/app-shell/useThemePreference";
 import { SidebarScrollContext } from "./SidebarScrollContext";
-import {
-  Toolbar,
-  ToolbarButton,
-  ToolbarSeparator,
-  toolbarButtonVariants,
-} from "@/components/ui/Toolbar";
 
 type SidebarShellProps = {
   onBack: () => void;
@@ -28,14 +22,6 @@ type SidebarShellProps = {
   mobileToolbar?: React.ReactNode;
 };
 
-const TOOLBAR_BUTTON_CLASS = toolbarButtonVariants({ tone: "soft" });
-
-// Shared chrome for the airport + flight sidebars. Handles:
-//   - The outer panel container + responsive overlay variant.
-//   - One scroll owner for the whole sidebar content.
-//
-// Pages provide their identity content via `header` and the scrollable
-// content (typically the AircraftTable) via `children`.
 export default function SidebarShell({
   onBack,
   onMap = null,
@@ -55,27 +41,35 @@ export default function SidebarShell({
   } = useThemePreference();
   const isMobileOverlay = Boolean(onClose);
   const mapAction = onMap || onClose;
-  // Publish the mounted element itself rather than a stable ref object. A ref's
-  // `.current` changing does not notify context consumers, which let the nearby
-  // virtualizer occasionally initialize before its shared scroll owner existed.
   const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(
     null,
   );
 
+  const fallbackMobileItems: ToolbarItem[] = [
+    {
+      label: t("nav.homePage"),
+      icon: <Home strokeWidth={1.8} aria-hidden />,
+      onSelect: onBack,
+    },
+    ...(mapAction
+      ? [
+          {
+            label: t("nav.map"),
+            icon: <Map strokeWidth={1.8} aria-hidden />,
+            onSelect: mapAction,
+          },
+        ]
+      : []),
+  ];
+
   const panelClasses = [
-    "sidebar-shell flex h-full flex-col border-r border-atc-line-strong bg-transparent",
+    "sidebar-shell floating-islands-stack",
     variant === "airport" ? "airport-sidebar-panel" : "flight-sidebar-panel",
     isMobileOverlay
       ? variant === "airport"
         ? "airport-sidebar-panel--mobile"
         : "flight-sidebar-panel--mobile"
       : "",
-    // The panel is the single scroll owner: the brand row pins via
-    // `position: sticky` while the identity, hero, filters, and nearby list
-    // scroll together as one region below it. The nearby list still windows —
-    // it virtualizes against THIS scroll element via a scroll-margin offset
-    // (see VirtualNearbyList) instead of owning a nested scroll container.
-    "min-h-0 overflow-y-auto",
   ]
     .filter(Boolean)
     .join(" ");
@@ -89,38 +83,19 @@ export default function SidebarShell({
       {isMobileOverlay ? (
         <div className="sidebar-top-dock">
           {mobileToolbar || (
-            <Toolbar layout="inline" aria-label={t("nav.home")}>
-              <AppToolbarBrand />
-              <ToolbarButton
-                onClick={onBack}
-                aria-label={t("nav.homePage")}
-                title={t("nav.homePage")}
-              >
-                <Home aria-hidden="true" />
-              </ToolbarButton>
-              {mapAction ? (
-                <ToolbarButton
-                  onClick={mapAction}
-                  aria-label={t("nav.map")}
-                  title={t("nav.map")}
-                >
-                  <Map aria-hidden="true" />
-                </ToolbarButton>
-              ) : null}
-              <ToolbarSeparator />
-              <LanguageSwitch
-                className={TOOLBAR_BUTTON_CLASS}
-                menuPlacement="bottom"
-                menuAlign="center"
-              />
+            <Toolbar
+              aria-label={t("nav.home")}
+              className="pointer-events-auto"
+              items={[fallbackMobileItems]}
+            >
+              <LanguageSwitch menuPlacement="top" menuAlign="center" />
               <ThemeToggle
-                className={TOOLBAR_BUTTON_CLASS}
                 iconKey={themeIconKey}
                 preference={themePreference}
                 title={themeTitle}
                 onClick={cycleTheme}
                 onSelectTheme={selectTheme}
-                menuPlacement="bottom"
+                menuPlacement="top"
                 menuAlign="center"
               />
             </Toolbar>
@@ -129,9 +104,9 @@ export default function SidebarShell({
       ) : null}
 
       <SidebarScrollContext.Provider value={scrollElement}>
-        <div className="sidebar-shell-body flex min-h-0 flex-1 flex-col overflow-visible">
-          {header ? <div className="flex-none">{header}</div> : null}
-          <div className="sidebar-shell-main flex min-h-0 flex-1 flex-col overflow-visible">
+        <div className="sidebar-shell-body floating-islands-stack">
+          {header ? <div className="sidebar-shell-header floating-islands-stack">{header}</div> : null}
+          <div className="sidebar-shell-main floating-islands-stack">
             {children}
           </div>
         </div>

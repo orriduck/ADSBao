@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { memo, useCallback, useMemo, useRef, useState } from "react";
 import {
   AIRPORT_MAP_ZOOM_MAX,
   AIRPORT_MAP_ZOOM_MIN,
@@ -12,7 +12,7 @@ import { useI18n } from "@/features/app-shell/i18n/useI18n";
 
 const MAP_SETTINGS_SHEET_ID = "map-settings-sheet";
 
-export default function MapControlBar({
+function MapControlBar({
   surface = "map",
   menuPlacement = "bottom",
   activeZoom = ZOOM_AIRPORT,
@@ -30,6 +30,7 @@ export default function MapControlBar({
   userLocationPositionReady = false,
   userLocationCompassHeadingDeg = null,
   showSidebarToggle = true,
+  sidebarOpen = false,
   showMapButton = false,
   wakeLockActive = false,
   wakeLockSupported = false,
@@ -38,9 +39,9 @@ export default function MapControlBar({
   onRecenter = null,
   onToggleSidebar,
   onToggleWakeLock = null,
-}) {
-  const controlZone = useRef(null);
-  const settingsTrigger = useRef<HTMLButtonElement>(null);
+}: Record<string, any>) {
+  const controlZone = useRef<HTMLDivElement>(null);
+  const settingsTrigger = useRef<HTMLButtonElement | null>(null);
   const { t } = useI18n();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const {
@@ -52,21 +53,27 @@ export default function MapControlBar({
 
   const normalizedTraceViewItems = useMemo(
     () =>
-      traceViewItems.map((item) => ({
+      traceViewItems.map((item: any) => ({
         ...item,
         label: item.label || (item.labelKey ? t(item.labelKey) : ""),
       })),
     [t, traceViewItems],
   );
 
-  const toggleSettings = (event) => {
-    settingsTrigger.current = event.currentTarget;
+  const toggleSettings = useCallback((event?: any) => {
+    if (event?.currentTarget) {
+      settingsTrigger.current = event.currentTarget;
+    }
     setSettingsOpen((value) => !value);
-  };
+  }, []);
 
-  // Zoom + settings only make sense while the map is visible. In the mobile
-  // sidebar surface the map isn't shown, so hide both controls (and the now
-  // unreachable settings sheet).
+  const handleCloseAutoFocus = useCallback((event: Event) => {
+    if (settingsTrigger.current) {
+      event.preventDefault();
+      settingsTrigger.current.focus();
+    }
+  }, []);
+
   const showMapViewControls = surface !== "sidebar";
 
   return (
@@ -82,10 +89,7 @@ export default function MapControlBar({
           id={MAP_SETTINGS_SHEET_ID}
           open={settingsOpen}
           onOpenChange={setSettingsOpen}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            settingsTrigger.current?.focus();
-          }}
+          onCloseAutoFocus={handleCloseAutoFocus}
           onSaveMapSettings={onSaveMapSettings}
           mapSettings={mapSettings}
           mapSettingsDevice={mapSettingsDevice}
@@ -120,6 +124,7 @@ export default function MapControlBar({
         settingsOpen={settingsOpen}
         settingsSheetId={MAP_SETTINGS_SHEET_ID}
         showSidebarToggle={showSidebarToggle}
+        sidebarOpen={sidebarOpen}
         showMapButton={showMapButton}
         showZoom={showMapViewControls}
         showSettings={showMapViewControls}
@@ -131,3 +136,5 @@ export default function MapControlBar({
     </div>
   );
 }
+
+export default memo(MapControlBar);

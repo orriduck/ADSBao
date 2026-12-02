@@ -1,6 +1,7 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { ChevronRight, Navigation } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { Glass } from "glisse";
 import { AirportListRow } from "./AirportListRow";
 import {
   airportDirectoryCode,
@@ -19,26 +20,33 @@ export default function AirportDiscoveryPanel({
   onPrefetch,
 }) {
   return (
-    <div className="dither-content-stack flex flex-col">
+    <div className="floating-islands-stack">
       <NearMeDiscoverySection />
 
-      {topics.map((topic, topicIndex) => (
-        <AirportDiscoveryTopicSection
-          key={topic.id}
-          topic={topic}
-          motionBase={topicIndex * 3 + 1}
-          onOpen={onOpen}
-          onPrefetch={onPrefetch}
-        />
-      ))}
+      {topics.length > 0 ? (
+        <Glass
+          variant="regular"
+          className="floating-island floating-island--directory-list pointer-events-auto"
+        >
+          <div className="floating-island__scroll">
+            <div className="dither-content-stack flex flex-col">
+              {topics.map((topic, topicIndex) => (
+                <AirportDiscoveryTopicSection
+                  key={topic.id}
+                  topic={topic}
+                  motionBase={topicIndex * 3 + 1}
+                  onOpen={onOpen}
+                  onPrefetch={onPrefetch}
+                />
+              ))}
+            </div>
+          </div>
+        </Glass>
+      ) : null}
     </div>
   );
 }
 
-// Single-row entry into the `/here` view. Replaces the older in-page
-// "request location → render nearby airport list" flow — the user can
-// still pick a specific airport from the topic sections below, but the
-// nearby button now sends them into the user-centered explorer page.
 function NearMeDiscoverySection() {
   const { locale, t } = useI18n();
   const navigate = useNavigate();
@@ -50,20 +58,22 @@ function NearMeDiscoverySection() {
   };
 
   return (
-    <section
-      className="airport-discovery-topic airport-discovery-topic--nearby dither-section-flow min-w-0"
-      aria-labelledby="airport-discovery-nearby"
+    <Glass
+      variant="regular"
+      className="floating-island floating-island--compact pointer-events-auto min-w-0"
     >
-      <h2 id="airport-discovery-nearby" className="sr-only">
-        {t("search.discovery.nearby.title")}
-      </h2>
-      <ul className="dither-list mt-2 flex flex-col gap-1">
-        <NearbyPromptRow
-          label={t("search.discovery.nearby.title")}
-          onRequest={handleOpenNearMe}
-        />
-      </ul>
-    </section>
+      <section
+        className="airport-discovery-topic airport-discovery-topic--nearby min-w-0"
+        aria-labelledby="airport-discovery-nearby"
+      >
+        <h2 id="airport-discovery-nearby" className="sr-only">
+          {t("search.discovery.nearby.title")}
+        </h2>
+        <ul className="dither-list flex flex-col">
+          <NearbyPromptRow onRequest={handleOpenNearMe} />
+        </ul>
+      </section>
+    </Glass>
   );
 }
 
@@ -79,7 +89,7 @@ function AirportDiscoveryTopicSection({ topic, motionBase, onOpen, onPrefetch })
         {t(topic.titleKey)}
       </h2>
 
-      <ul className="dither-list mt-2 flex flex-col gap-1">
+      <ul className="dither-list flex flex-col">
         {topic.airports.map((airport, index) => (
           <AirportDiscoveryAirportRow
             key={airport.icao || airport.code || airport.name}
@@ -95,10 +105,8 @@ function AirportDiscoveryTopicSection({ topic, motionBase, onOpen, onPrefetch })
 }
 
 function NearbyPromptRow({
-  label,
   onRequest,
 }: {
-  label: string;
   onRequest: () => void;
 }) {
   const { t } = useI18n();
@@ -111,12 +119,11 @@ function NearbyPromptRow({
         as="button"
         onClick={onRequest}
         className="airport-list-row--nearby"
-        pill={<Navigation className="airport-list-row__rail-icon" aria-hidden="true" />}
+        pill={<Navigation className="size-[14px] stroke-[1.9]" aria-hidden="true" />}
         railMotionKind="navigation"
-        label={label}
         title={title}
         subtitle={hint}
-        trailing={<ChevronRight className="h-4 w-4" aria-hidden="true" />}
+        trailing={<ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />}
       />
     </li>
   );
@@ -167,7 +174,7 @@ function AirportDiscoveryAirportRow({
         railMotionKind="code"
         title={airportDisplayName(airport, locale)}
         subtitle={airportSubtitle(airport, locale)}
-        trailing={<ChevronRight className="h-4 w-4" aria-hidden="true" />}
+        trailing={<ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />}
       />
     </li>
   );

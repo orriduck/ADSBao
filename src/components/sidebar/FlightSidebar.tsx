@@ -1,4 +1,5 @@
-import { ArrowDown, ArrowRight, ArrowUp, Compass, Gauge, Minus, Plane, Ruler } from "lucide-react";
+import { PanelLeftClose, X } from "lucide-react";
+import { Glass } from "glisse";
 import AircraftTable from "./AircraftTable";
 import FlightRadar24Link from "./FlightRadar24Link";
 import SidebarShell from "./SidebarShell";
@@ -6,8 +7,7 @@ import {
   SidebarLoadingContent,
   SidebarLoadingHeader,
 } from "./SidebarLoadingSkeleton";
-import WayfindingMetric from "@/components/ui/WayfindingMetric";
-import WayfindingRail from "@/components/ui/WayfindingRail";
+import { useOptionalExplorerUi } from "@/components/explorer/ExplorerUiContext";
 import {
   formatFlightRouteLabel,
   getFlightRouteAccuracyNotice,
@@ -23,11 +23,7 @@ import {
 } from "@/features/aircraft/tracking/flightTelemetryDisplayModel";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { toFiniteNumber } from "@/utils/math";
-import { useAircraftPhoto } from "@/features/aircraft/preview/useAircraftPhoto";
-import IdentityBackdrop from "./IdentityBackdrop";
 
-// Sidebar for /aircraft/[callsign]. It shares the airport page's wayfinding
-// grammar while keeping aircraft-specific identity and telemetry content.
 export default function FlightSidebar({
   callsign = "",
   aircraft = null,
@@ -55,7 +51,6 @@ export default function FlightSidebar({
   onToggleTelemetryMetric,
 }) {
   const { t } = useI18n();
-  const { photo } = useAircraftPhoto(aircraft);
   const displayCallsign =
     (aircraft?.callsign || callsign || "").trim() || "—";
   const flightRadarCallsign = String(aircraft?.callsign || callsign || "")
@@ -80,49 +75,59 @@ export default function FlightSidebar({
     <SidebarLoadingHeader variant="flight" />
   ) : (
     <>
-      <FlightIdentity
-        photo={photo}
-        callsign={displayCallsign}
-        typeDisplay={typeDisplay}
-        registration={aircraft?.registration}
-        icao24={aircraft?.icao24}
-        route={route}
-        airlineIconUrl={airlineIconUrl}
-        routeAccuracyNotice={routeAccuracyNotice}
-        positionSourceBadge={positionSourceBadge}
-        phase={
-          onGround
-            ? t("aircraft.ground")
-            : altitude != null || trackingActive
-              ? t("aircraft.airborne")
-              : ""
-        }
-      />
-      <FlightTelemetryGrid
-        alternateMetrics={telemetryAlternates}
-        toggleMetric={onToggleTelemetryMetric}
-        speed={speed}
-        altitude={altitude}
-        vs={vs}
-        track={track}
-        onGround={onGround}
-        footer={
-          <FlightRadar24Link
-            identifier={flightRadarCallsign}
-            subject="aircraft"
-            flightAwareHref={
-              flightRadarCallsign
-                ? `https://www.flightaware.com/live/flight/${encodeURIComponent(flightRadarCallsign)}`
+      <Glass
+        variant="regular"
+        className="floating-island sidebar-header-island pointer-events-auto"
+      >
+        <FlightIdentity
+          callsign={displayCallsign}
+          typeDisplay={typeDisplay}
+          registration={aircraft?.registration}
+          icao24={aircraft?.icao24}
+          route={route}
+          airlineIconUrl={airlineIconUrl}
+          routeAccuracyNotice={routeAccuracyNotice}
+          positionSourceBadge={positionSourceBadge}
+          onClose={onClose}
+          phase={
+            onGround
+              ? t("aircraft.ground")
+              : altitude != null || trackingActive
+                ? t("aircraft.airborne")
                 : ""
-            }
-            flightRadarHref={
-              flightRadarCallsign
-                ? `https://www.flightradar24.com/${encodeURIComponent(flightRadarCallsign)}`
-                : ""
-            }
-          />
-        }
-      />
+          }
+        />
+      </Glass>
+      <Glass
+        variant="regular"
+        className="floating-island floating-island--telemetry pointer-events-auto"
+      >
+        <FlightTelemetryStrip
+          alternateMetrics={telemetryAlternates}
+          toggleMetric={onToggleTelemetryMetric}
+          speed={speed}
+          altitude={altitude}
+          vs={vs}
+          track={track}
+          onGround={onGround}
+          footer={
+            <FlightRadar24Link
+              identifier={flightRadarCallsign}
+              subject="aircraft"
+              flightAwareHref={
+                flightRadarCallsign
+                  ? `https://www.flightaware.com/live/flight/${encodeURIComponent(flightRadarCallsign)}`
+                  : ""
+              }
+              flightRadarHref={
+                flightRadarCallsign
+                  ? `https://www.flightradar24.com/${encodeURIComponent(flightRadarCallsign)}`
+                  : ""
+              }
+            />
+          }
+        />
+      </Glass>
     </>
   );
 
@@ -160,7 +165,6 @@ export default function FlightSidebar({
 }
 
 function FlightIdentity({
-  photo,
   callsign,
   typeDisplay,
   registration,
@@ -170,7 +174,13 @@ function FlightIdentity({
   routeAccuracyNotice,
   positionSourceBadge,
   phase,
-}) {
+  onClose = null,
+}: Record<string, any>) {
+  const { t } = useI18n();
+  const explorerUi = useOptionalExplorerUi();
+  const closeAction =
+    onClose ||
+    (explorerUi && !explorerUi.isMobile ? explorerUi.toggleSidebar : null);
   const hasTypeDisplay =
     typeDisplay?.displayName && typeDisplay.displayName !== "N/A";
   const normalizedCallsign = String(callsign || "").trim().toUpperCase();
@@ -178,76 +188,76 @@ function FlightIdentity({
     .trim()
     .toUpperCase();
   const secondary = [
+    hasTypeDisplay ? typeDisplay.displayName : typeDisplay?.icaoType,
     normalizedRegistration && normalizedRegistration !== normalizedCallsign
       ? normalizedRegistration
       : "",
-    typeDisplay?.icaoType,
-    typeDisplay?.category,
-    String(icao24 || "").trim().toUpperCase(),
+    !hasTypeDisplay ? String(icao24 || "").trim().toUpperCase() : "",
   ]
     .filter(Boolean)
-    .join(" / ");
+    .join(" · ");
+
+  const routeLine = [route, phase, positionSourceBadge].filter(Boolean).join(" · ");
 
   return (
-    <div className="flight-wayfinding-identity flex min-h-[var(--wayfinding-flight-identity-height)] overflow-hidden">
-      <IdentityBackdrop photo={photo} />
-      <WayfindingRail
-        icon={<Plane />}
-        inset="hero"
-        motionKind="identity"
-        tone="primary"
-      />
-      <div className="flight-wayfinding-identity__content flex min-w-0 flex-1 flex-col justify-start bg-[var(--airport-wayfinding-content)] px-[var(--wayfinding-content-inset)] pb-4 pt-[var(--wayfinding-hero-content-top)]">
-        <h1
-          className="notranslate truncate text-[calc(29px*var(--sb-title-scale))] leading-none tracking-[-0.035em] text-atc-text"
-          translate="no"
-          title={callsign}
-        >
-          {callsign}
-        </h1>
-        {hasTypeDisplay ? (
-          <div
-            className="mt-3 truncate text-[calc(13px*var(--sb-title-scale))] leading-snug text-atc-text"
-            title={typeDisplay.displayName}
-          >
-            {typeDisplay.displayName}
-          </div>
-        ) : null}
-        {secondary ? (
-          <div
-            className="notranslate mt-1 truncate text-[calc(10px*var(--sb-body-scale))] leading-snug text-atc-dim"
+    <div className="sidebar-compact-header sidebar-compact-header--solo">
+      <div className="sidebar-compact-header__top">
+        <div className="flex min-w-0 flex-1 items-baseline gap-2">
+          {airlineIconUrl ? (
+            <img
+              src={airlineIconUrl}
+              alt=""
+              className="aircraft-table-airline-logo shrink-0 self-center"
+              loading="lazy"
+              decoding="async"
+            />
+          ) : null}
+          <h1
+            className="sidebar-compact-header__title notranslate shrink-0"
             translate="no"
-            title={secondary}
+            title={callsign}
           >
-            {secondary}
-          </div>
-        ) : null}
-        {route || phase || positionSourceBadge ? (
-          <div className="mt-2 flex min-w-0 items-center gap-2 text-[calc(10px*var(--sb-body-scale))] leading-snug text-atc-dim">
-            {airlineIconUrl ? (
-              <img
-                src={airlineIconUrl}
-                alt=""
-                className="aircraft-table-airline-logo"
-                loading="lazy"
-                decoding="async"
-              />
-            ) : null}
+            {callsign}
+          </h1>
+          {route ? (
             <span
-              className="notranslate min-w-0 truncate"
+              className="sidebar-compact-header__inline-name notranslate min-w-0 flex-1 truncate"
               translate="no"
-              title={routeAccuracyNotice || route || undefined}
+              title={routeAccuracyNotice || route}
             >
-              {[route, phase, positionSourceBadge].filter(Boolean).join("  ·  ")}
+              {route}
             </span>
-          </div>
+          ) : null}
+        </div>
+        {closeAction ? (
+          <button
+            type="button"
+            className="sidebar-compact-header__collapse"
+            onClick={closeAction}
+            aria-label={onClose ? t("ui.close") : t("map.openDetails")}
+            title={onClose ? t("ui.close") : t("map.openDetails")}
+          >
+            {onClose ? (
+              <X size={14} strokeWidth={2} aria-hidden="true" />
+            ) : (
+              <PanelLeftClose size={14} strokeWidth={1.9} aria-hidden="true" />
+            )}
+          </button>
         ) : null}
       </div>
+      {secondary || (!route && routeLine) ? (
+        <div
+          className="sidebar-compact-header__subtitle truncate"
+          title={secondary || routeLine || undefined}
+        >
+          {[secondary, !route ? routeLine : phase].filter(Boolean).join(" · ")}
+        </div>
+      ) : null}
     </div>
   );
 }
 
-function FlightTelemetryGrid({
+function FlightTelemetryStrip({
   alternateMetrics,
   toggleMetric,
   speed,
@@ -275,82 +285,79 @@ function FlightTelemetryGrid({
   });
   const trackDirectionKey = resolveTrackDirectionTranslationKey(track);
   const verticalState = resolveVerticalState(verticalSpeedDisplay?.value);
-  const verticalIcon =
-    verticalState === "climbing" ? (
-      <ArrowUp />
-    ) : verticalState === "descending" ? (
-      <ArrowDown />
-    ) : verticalState === "level" ? (
-      <ArrowRight />
-    ) : (
-      <Minus />
-    );
-  // Each reading keeps its own alternate display. Switching one unit must
-  // not reset another reading; direction remains encoded by its icon.
-  const verticalTone =
-    alternateMetrics.verticalSpeed === true ? "secondary" : "neutral";
   const verticalStateLabel = t(resolveVerticalStateTranslationKey(verticalState));
+  const vsCue =
+    verticalState === "climbing"
+      ? "▲"
+      : verticalState === "descending"
+        ? "▼"
+        : "";
 
   return (
-    <div className="flight-wayfinding-summary">
-      <div className="flight-wayfinding-metrics grid grid-cols-2">
-        <WayfindingMetric
-          icon={<Gauge />}
-          title={t("metrics.speed")}
-          value={speedDisplay?.value ?? "—"}
-          unit={speedDisplay?.suffix}
-          animateValue={Boolean(speedDisplay)}
-          active={alternateMetrics.speed === true}
-          tone={alternateMetrics.speed === true ? "secondary" : "neutral"}
-          onClick={() => toggleMetric("speed")}
-        />
-        <WayfindingMetric
-          icon={<Ruler />}
-          title={t("metrics.altitude")}
-          value={onGround ? t("aircraft.gnd") : altitudeDisplay?.value ?? "—"}
-          unit={onGround ? undefined : altitudeDisplay?.suffix}
-          animateValue={Boolean(!onGround && altitudeDisplay)}
-          active={alternateMetrics.altitude === true}
-          tone={alternateMetrics.altitude === true ? "secondary" : "neutral"}
-          onClick={() => toggleMetric("altitude")}
-        />
-        <WayfindingMetric
-          icon={verticalIcon}
-          title={t("metrics.verticalSpeed")}
-          value={
-            verticalSpeedDisplay ? Math.abs(verticalSpeedDisplay.value) : "—"
-          }
-          unit={verticalSpeedDisplay?.suffix}
-          animateValue={Boolean(verticalSpeedDisplay)}
-          active={alternateMetrics.verticalSpeed === true}
-          tone={verticalTone}
-          railMotionKind="status"
-          strokeReplayKey={verticalState}
-          ariaLabel={
-            verticalSpeedDisplay == null
-              ? t("metrics.verticalSpeed")
-              : `${t("metrics.verticalSpeed")}, ${Math.abs(verticalSpeedDisplay.value)} ${verticalSpeedDisplay.suffix}, ${verticalStateLabel}`
-          }
-          onClick={() => toggleMetric("verticalSpeed")}
-        />
-        <WayfindingMetric
-          icon={<Compass />}
-          title={t("metrics.track")}
-          value={
-            alternateMetrics.track === true && trackDirectionKey
-              ? t(trackDirectionKey)
-              : track == null
-                ? "—"
-                : Math.round(track)
-          }
-          unit={alternateMetrics.track === true || track == null ? undefined : "°"}
-          animateValue={track != null && alternateMetrics.track !== true}
-          active={alternateMetrics.track === true}
-          tone={alternateMetrics.track === true ? "secondary" : "neutral"}
-          onClick={() => toggleMetric("track")}
-        />
-      </div>
-      {footer}
+    <div className="sidebar-telemetry-strip sidebar-telemetry-strip--solo">
+      <button
+        type="button"
+        data-active={alternateMetrics.speed === true ? "true" : undefined}
+        onClick={() => toggleMetric?.("speed")}
+        className="sidebar-telemetry-pill"
+        title={t("metrics.speed")}
+      >
+        <span className="tabular-nums">
+          {speedDisplay ? `${speedDisplay.value}${speedDisplay.suffix || ""}` : "—"}
+        </span>
+      </button>
+
+      <button
+        type="button"
+        data-active={alternateMetrics.altitude === true ? "true" : undefined}
+        onClick={() => toggleMetric?.("altitude")}
+        className="sidebar-telemetry-pill"
+        title={t("metrics.altitude")}
+      >
+        <span className="tabular-nums">
+          {onGround
+            ? t("aircraft.gnd")
+            : altitudeDisplay
+              ? `${altitudeDisplay.value}${altitudeDisplay.suffix || ""}`
+              : "—"}
+        </span>
+      </button>
+
+      <button
+        type="button"
+        data-active={alternateMetrics.verticalSpeed === true ? "true" : undefined}
+        onClick={() => toggleMetric?.("verticalSpeed")}
+        aria-label={
+          verticalSpeedDisplay == null
+            ? t("metrics.verticalSpeed")
+            : `${t("metrics.verticalSpeed")}, ${Math.abs(verticalSpeedDisplay.value)} ${verticalSpeedDisplay.suffix}, ${verticalStateLabel}`
+        }
+        className="sidebar-telemetry-pill"
+      >
+        <span className="tabular-nums">
+          {verticalSpeedDisplay
+            ? `${vsCue}${Math.abs(verticalSpeedDisplay.value)}${verticalSpeedDisplay.suffix || ""}`
+            : "—"}
+        </span>
+      </button>
+
+      <button
+        type="button"
+        data-active={alternateMetrics.track === true ? "true" : undefined}
+        onClick={() => toggleMetric?.("track")}
+        className="sidebar-telemetry-pill"
+        title={t("metrics.track")}
+      >
+        <span className="tabular-nums">
+          {alternateMetrics.track === true && trackDirectionKey
+            ? t(trackDirectionKey)
+            : track == null
+              ? "—"
+              : `${Math.round(track)}°`}
+        </span>
+      </button>
+
+      {footer ? <div className="ml-auto flex shrink-0 items-center">{footer}</div> : null}
     </div>
   );
 }

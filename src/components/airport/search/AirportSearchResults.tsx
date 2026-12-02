@@ -1,5 +1,6 @@
 import MatrixLoader from "@/components/loading/MatrixLoader";
 import { ChevronRight, Radar, SearchX } from "lucide-react";
+import { Glass } from "glisse";
 import AirportRow from "./AirportRow";
 import { AirportListRow } from "./AirportListRow";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
@@ -42,30 +43,23 @@ export function AirportSearchResults({
   const hasResults = Boolean(trackingCallsign || rows.length);
 
   return (
-    <div className="dither-content-stack flex flex-col">
-      <section
-        className="airport-search-results dither-section-flow min-w-0"
-        aria-labelledby="airport-search-results-heading"
-      >
-        <div className="home-wayfinding-results-head">
-          <span
-            aria-hidden="true"
-            data-motion-kind="radar"
-            data-motion-rail="true"
-            className="home-wayfinding-results-icon"
-          >
-            <Radar className="wayfinding-rail-glyph" />
+    <Glass
+      variant="regular"
+      className="floating-island floating-island--directory-list pointer-events-auto"
+    >
+      <div className="floating-island__scroll">
+        <div className="dither-content-stack flex flex-col">
+        <section
+          className="airport-search-results dither-section-flow min-w-0"
+          aria-labelledby="airport-search-results-heading"
+        >
+        <div className="flex items-center justify-between px-2.5 pb-1.5 pt-1 text-[11px] text-atc-dim">
+          <span id="airport-search-results-heading" className="font-medium">
+            {t("search.searchResults")}
           </span>
-          <div className="atc-section-head min-w-0">
-            <span id="airport-search-results-heading" className="atc-kicker">
-              {t("search.searchResults")}
-            </span>
-            <span id="home-search-status" role="status" aria-live="polite" className="flex items-center gap-2">
-              <span className="atc-section-head__count">
-                {error ? t("search.searchAirportsError") : countLabel}
-              </span>
-            </span>
-          </div>
+          <span id="home-search-status" role="status" aria-live="polite" className="tabular-nums text-atc-faint">
+            {error ? t("search.searchAirportsError") : countLabel}
+          </span>
         </div>
 
         {loading && !hasResults ? (
@@ -119,8 +113,9 @@ export function AirportSearchResults({
             <button type="button" className="soft-button" onClick={onClear}>{t("search.browse")}</button>
           </div>
         ) : null}
-        {hasResults ? <p className="soft-search-keyboard-hint">{t("search.keyboardHint")}</p> : null}
-      </section>
-    </div>
+        </section>
+        </div>
+      </div>
+    </Glass>
   );
 }

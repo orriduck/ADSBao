@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Camera, ExternalLink, RadioTower } from "lucide-react";
+import { Glass } from "glisse";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
 import AircraftTable from "./AircraftTable";
 import AirportIdentity from "./AirportIdentity";
@@ -106,7 +107,10 @@ export default function AirportSidebar({
   const header = loading ? (
     <SidebarLoadingHeader variant="airport" />
   ) : (
-    <>
+    <Glass
+      variant="regular"
+      className="floating-island sidebar-header-island pointer-events-auto"
+    >
       <AirportIdentity
         icao={icao}
         iata={iata}
@@ -120,6 +124,7 @@ export default function AirportSidebar({
         placeLon={placeLon}
         nearMe={nearMe}
         nearMeRefresh={nearMeRefresh}
+        onClose={onClose}
       />
       <SidebarViewSwitch
         activeView={activeView}
@@ -139,32 +144,60 @@ export default function AirportSidebar({
         nearMeSelfHeadingDeg={nearMeSelfHeadingDeg}
         footer={flightRadarFooter}
       />
-    </>
+    </Glass>
   );
   const activeViewContent =
     activeView === "localTime" ? (
-      <AirportTimePanel
-        airportTimeZone={localWeather?.timezone || ""}
-        loading={localWeatherLoading}
-      />
+      <Glass
+        variant="regular"
+        className="floating-island floating-island--secondary pointer-events-auto"
+      >
+        <div className="floating-island__scroll">
+          <AirportTimePanel
+            airportTimeZone={localWeather?.timezone || ""}
+            loading={localWeatherLoading}
+          />
+        </div>
+      </Glass>
     ) : activeView === "weather" || activeView === "flightRules" ? (
-      <WeatherBriefingStack
-        metar={metar}
-        metarRaw={metarRaw}
-        metarLoading={metarLoading}
-        localWeather={localWeather}
-        localWeatherLoading={localWeatherLoading}
-        view={activeView === "weather" ? "local" : "metar"}
-      />
+      <Glass
+        variant="regular"
+        className="floating-island floating-island--secondary pointer-events-auto"
+      >
+        <div className="floating-island__scroll">
+          <WeatherBriefingStack
+            metar={metar}
+            metarRaw={metarRaw}
+            metarLoading={metarLoading}
+            localWeather={localWeather}
+            localWeatherLoading={localWeatherLoading}
+            view={activeView === "weather" ? "local" : "metar"}
+          />
+        </div>
+      </Glass>
     ) : activeView === "atc" ? (
-      <AtcFrequencyPanel icao={icao} frequencies={atcFrequencies} />
+      <Glass
+        variant="regular"
+        className="floating-island floating-island--secondary pointer-events-auto"
+      >
+        <div className="floating-island__scroll">
+          <AtcFrequencyPanel icao={icao} frequencies={atcFrequencies} />
+        </div>
+      </Glass>
     ) : activeView === "spotting" ? (
-      <SpottingPanel
-        spots={spottingSpots}
-        selectedSpotId={selectedCandidateWatchingSpotId}
-        onSelectSpot={onSelectCandidateWatchingSpot}
-        t={t}
-      />
+      <Glass
+        variant="regular"
+        className="floating-island floating-island--secondary pointer-events-auto"
+      >
+        <div className="floating-island__scroll">
+          <SpottingPanel
+            spots={spottingSpots}
+            selectedSpotId={selectedCandidateWatchingSpotId}
+            onSelectSpot={onSelectCandidateWatchingSpot}
+            t={t}
+          />
+        </div>
+      </Glass>
     ) : (
       <AircraftTable
         aircraft={aircraft}
@@ -196,14 +229,7 @@ export default function AirportSidebar({
     >
       <div
         key={activeView}
-        className={
-          // The whole sidebar is ONE scroll region (owned by the shell panel),
-          // so this content area never owns a nested scroll: it flows at its
-          // natural height and the panel scrolls. The traffic list still
-          // windows — it virtualizes against the shared panel scroll element
-          // (see VirtualNearbyList). Same on desktop and the mobile overlay.
-          "airport-sidebar-content app-panel-transition flex min-h-0 flex-1 flex-col overflow-visible"
-        }
+        className="airport-sidebar-content app-panel-transition floating-islands-stack"
       >
         {loading ? <SidebarLoadingContent /> : activeViewContent}
       </div>

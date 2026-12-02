@@ -1,32 +1,40 @@
+import { useCallback, useMemo } from "react";
 import { RefreshCw } from "lucide-react";
 import { useAppVersionUpdate } from "@/components/app-shell/AppVersionUpdateProvider";
-import { ToolbarButton } from "@/components/ui/Toolbar";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 
-export default function AppRefreshButton() {
+export function useAppRefreshToolbarItem() {
   const { t } = useI18n();
   const { update } = useAppVersionUpdate();
-  const label = update
+  const latestVersion = update?.latestVersion ?? null;
+  const hasUpdate = Boolean(update);
+  const label = hasUpdate
     ? t("appUpdate.refreshAvailable", {
-        latestVersion: update.latestVersion,
+        latestVersion,
       })
     : t("map.refreshPage");
+  const handleRefresh = useCallback(() => {
+    window.location.reload();
+  }, []);
 
-  return (
-    <ToolbarButton
-      tone="rail"
-      title={label}
-      aria-label={label}
-      onClick={() => window.location.reload()}
-    >
-      <RefreshCw aria-hidden="true" />
-      {update ? (
-        <span
-          aria-hidden="true"
-          data-ui="app-update-indicator"
-          className="absolute right-1 top-1 z-[2] size-1.5 rounded-full bg-[var(--atc-red)] ring-2 ring-[var(--atc-toolbar-surface)]"
-        />
-      ) : null}
-    </ToolbarButton>
+  return useMemo(
+    () => ({
+      label,
+      hasUpdate,
+      icon: hasUpdate ? (
+        <span className="adsbao-toolbar-badge-wrap">
+          <RefreshCw strokeWidth={1.8} aria-hidden />
+          <span
+            aria-hidden="true"
+            data-ui="app-update-indicator"
+            className="adsbao-toolbar-update-dot"
+          />
+        </span>
+      ) : (
+        <RefreshCw strokeWidth={1.8} aria-hidden />
+      ),
+      onSelect: handleRefresh,
+    }),
+    [handleRefresh, hasUpdate, label],
   );
 }

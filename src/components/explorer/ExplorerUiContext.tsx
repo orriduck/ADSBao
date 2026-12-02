@@ -935,6 +935,10 @@ export function useExplorerUi() {
   return context;
 }
 
+export function useOptionalExplorerUi() {
+  return useContext(ExplorerUiContext);
+}
+
 // 聚焦切片 hook:只订阅 filters,避免无关字段变化造成的重渲染(配合 memo 化的消费者)。
 export function useExplorerFilters() {
   const context = useContext(ExplorerFilterContext);

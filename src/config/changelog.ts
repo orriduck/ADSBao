@@ -46,9 +46,22 @@ export function resolveChangelogText(
 
 export const CHANGELOG_INITIAL_LIMIT = 2;
 export const CHANGELOG_PAGE_SIZE = 20;
-export const CHANGELOG_TOTAL_COUNT = 81;
+export const CHANGELOG_TOTAL_COUNT = 82;
 
 export const CHANGELOG_RECENT: ChangelogEntry[] = [
+  {
+    version: "v3.22.0",
+    kind: "feat",
+    title: {
+      en: "Liquid Glass controls and segmented floating islands",
+      zh: "液态玻璃工具栏与分段轻量悬浮岛",
+    },
+    summary: {
+      en: "Restores a pure neutral grayscale palette across light and dark modes while reserving chromatic color for live aviation tracking and warnings. Desktop top-right and mobile bottom toolbars, menus, search fields, map settings, floating islands, and all focused preview and tracking cards now use unified Apple Liquid Glass via Glisse with optical bevel refraction and specular rims while retaining ADSBao's typography. Full-height sidebars are replaced by short, detached floating islands with open map gaps, capped virtualized lists, crisp live flight row contrast, and memoized glass chrome isolated from SSE traffic updates.",
+      zh: "全站恢复纯净中性灰阶配色，适配亮色与暗色模式，仅在实时航空追踪与告警信号保留语义色彩。桌面右上与移动端底部浮动工具栏、菜单、搜索框、地图设置、悬浮岛及所有聚焦预览与追踪卡片全面接入 Glisse 苹果液态玻璃材质，呈现统一磨砂不透明度、光学边缘折射与高光倒角，并完整保留原有字体体系。全高侧栏重构为向下生长的短截悬浮岛，配合裸悬浮胶囊搜索框、限高虚拟化高对比航班列表与针对实时流渲染优化的玻璃组件缓存，大幅降低界面存在感并保持丝滑帧率。",
+    },
+    highlights: [],
+  },
   {
     version: "v3.21.9",
     kind: "feat",
@@ -59,17 +72,6 @@ export const CHANGELOG_RECENT: ChangelogEntry[] = [
     },
     highlights: [],
   },
-  {
-    version: "v3.20.6",
-    kind: "feat",
-    title: { en: "More deliberate interactions", zh: "更清晰顺手的交互" },
-    summary: {
-      en: "Search gains keyboard navigation, clear and retry actions, and better city matching. Map, unit and alert preferences are grouped and saved together, with more room in phone landscape. Traffic filters offer direct choices, clear-all and accessible menus. Here stays centered on each GPS update, with matching per-digit transitions across all Here numeric tiles. Loading indicators lose their card backdrop. Numeric detail tiles share per-digit transitions while preserving their formatting. Flight readings retain independent unit choices; weather pressure and ATC frequencies include their units. Fixes stale cached app icons and shows a dash for unavailable weather temperatures. Tile hover, focus and selected icons share clear, theme-aware surfaces with weather details. A cool jade accent adapts to light and dark themes across active states, focus and tracking actions, with a matching PWA position dot.",
-      zh: "搜索支持键盘选择、清除与重试，城市名称匹配更准确。地图、单位和提醒设置分组呈现并统一保存或取消，手机横屏也有更多操作空间；流量筛选支持直接选择、一键清除和键盘菜单。Here 始终跟随最新 GPS 坐标居中，所有数字 tile 统一采用清晰的逐位过渡，加载动画去掉卡片底板。详情数字 tile 统一逐位跳动并保留原有格式；航班各项读数独立切换并保留单位选择，天气气压和 ATC 频率补齐单位，并修复旧缓存仍显示旧图标的问题；天气缺失时显示占位符，避免误报 0°C。Tile 悬停、聚焦和选中图标与天气详情统一明暗样式，修复图标融入深色底板的问题。主题强调色改为适配亮暗界面的翡翠绿，统一选中、焦点、追踪操作与 PWA 图标定位点。",
-    },
-    highlights: [{ en: "A new aircraft, flight-path and position-dot icon unifies the PWA, Apple Touch and browser identity, with fresh asset URLs to replace previously cached icons.", zh: "全新飞机、航迹与定位点标识，统一 PWA、Apple Touch 和浏览器图标，并通过独立资源地址更新旧缓存中的图标。" }],
-  },
-
 ];
 
 export const ADSBAO_LATEST_CHANGELOG_VERSION =

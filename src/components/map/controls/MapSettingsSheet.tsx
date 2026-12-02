@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Check } from "lucide-react";
+import { Check, X } from "lucide-react";
+import { Button, Slider, Switch } from "glisse";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import { formatDistance } from "@/utils/units";
 import {
@@ -15,6 +16,7 @@ import {
 } from "@/features/airport/map-settings/mapSettingsModel";
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetDescription,
   SheetHeader,
@@ -44,18 +46,21 @@ import {
 const UNIT_GROUPS = [
   {
     key: "distance",
+    iconKey: "route",
     titleKey: "mapSettings.units.distance.title",
     options: DISTANCE_UNITS,
     labelKey: (unit: string) => `mapSettings.units.distance.options.${unit}`,
   },
   {
     key: "temperature",
+    iconKey: "gauge",
     titleKey: "mapSettings.units.temperature.title",
     options: TEMPERATURE_UNITS,
     labelKey: (unit: string) => `mapSettings.units.temperature.options.${unit}`,
   },
   {
     key: "altitude",
+    iconKey: "arrowUpToLine",
     titleKey: "mapSettings.units.altitude.title",
     options: ALTITUDE_UNITS,
     labelKey: (unit: string) => `mapSettings.units.altitude.options.${unit}`,
@@ -119,29 +124,9 @@ const LAYER_CONTROLS = [
   },
 ];
 
-const sectionTitleClassName =
-  "map-settings-section-title";
+const sectionTitleClassName = "map-settings-section-title";
 
-const settingsListGroupClassName =
-  "map-settings-list-group grid overflow-visible";
-
-const settingsOptionRowClassName = cn(
-  "group map-settings-option-row grid min-h-[52px] w-full grid-cols-[36px_minmax(0,1fr)_20px] items-stretch",
-  "px-0 text-left text-atc-text transition-[background,color,opacity] duration-150",
-  "hover:bg-[var(--atc-control-surface-hover)] active:scale-[0.99]",
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--atc-accent)]",
-  "data-[active=true]:bg-[color-mix(in_oklab,var(--atc-text)_6%,transparent)] data-[active=true]:text-atc-text",
-  "data-[active=true]:hover:bg-[color-mix(in_oklab,var(--atc-text)_9%,transparent)]",
-);
-
-const layerToggleRowClassName = cn(
-  "group map-settings-toggle-row grid min-h-[52px] w-full grid-cols-[36px_minmax(0,1fr)_40px] items-stretch",
-  "bg-transparent px-0 text-left text-atc-text",
-  "transition-[background,opacity] duration-150",
-  "hover:bg-[var(--atc-control-surface-hover)] active:scale-[0.99]",
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--atc-accent)]",
-  "disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:bg-transparent",
-);
+const settingsListGroupClassName = "map-settings-list-group";
 
 function SettingsOptionRow({
   active,
@@ -149,49 +134,30 @@ function SettingsOptionRow({
   iconKey,
   onClick,
   title,
-}) {
+}: Record<string, any>) {
   return (
     <label
-      className={cn(settingsOptionRowClassName, "soft-radio-row")}
+      className="group map-settings-option-row soft-radio-row"
       data-active={active ? "true" : "false"}
     >
-      <input type="radio" name="map-base-layer" checked={active} onChange={onClick} aria-label={title} />
-      <span className="map-settings-row-rail flex items-start justify-start pl-[10px] pt-[11px] text-atc-faint transition-colors group-data-[active=true]:text-atc-text group-hover:text-atc-text [&>svg]:size-3.5">
+      <input
+        type="radio"
+        name="map-base-layer"
+        checked={active}
+        onChange={onClick}
+        aria-label={title}
+      />
+      <span className="map-settings-row-rail" aria-hidden="true">
         <MapControlIcon iconKey={iconKey} />
       </span>
-      <span className="flex min-w-0 flex-col justify-center py-2 pl-3 pr-2">
-        <span className="block text-[12px] font-semibold leading-tight text-atc-text">
-          {title}
-        </span>
-        <span className="mt-0.5 block text-[9.5px] leading-snug text-atc-muted">
-          {description}
-        </span>
+      <span className="map-settings-row-copy">
+        <span className="map-settings-row-title">{title}</span>
+        <span className="map-settings-row-subtitle">{description}</span>
       </span>
-      <span aria-hidden="true" className="soft-radio-row__check">{active ? <Check size={16} /> : null}</span>
+      <span aria-hidden="true" className="soft-radio-row__check">
+        {active ? <Check size={15} strokeWidth={2.3} /> : null}
+      </span>
     </label>
-  );
-}
-
-function SettingsSwitch({ active }) {
-  return (
-    <span
-      className={cn(
-        "relative h-3 w-[22px] overflow-hidden rounded-full border transition-[background,border-color,box-shadow]",
-        active
-          ? "border-transparent bg-[color-mix(in_oklab,var(--atc-text)_24%,transparent)] shadow-none"
-          : "border-[var(--sidebar-tile-rest-border)] bg-transparent shadow-none",
-      )}
-      aria-hidden="true"
-    >
-      <span
-        className={cn(
-          "absolute top-1/2 size-2 -translate-y-1/2 rounded-full shadow-sm transition-transform",
-          active
-            ? "translate-x-3 bg-atc-text"
-            : "translate-x-0.5 bg-atc-dim",
-        )}
-      />
-    </span>
   );
 }
 
@@ -203,92 +169,87 @@ function LayerToggleRow({
   label,
   onClick,
   subtitle,
-}) {
+}: Record<string, any>) {
   return (
-    <button
-      type="button"
-      className={layerToggleRowClassName}
-      role="switch"
-      aria-checked={active}
-      aria-label={ariaLabel}
+    <label
+      className="group map-settings-toggle-row"
       data-active={active ? "true" : "false"}
-      disabled={disabled}
-      onClick={onClick}
+      data-disabled={disabled ? "true" : undefined}
     >
-      <span className="map-settings-row-rail flex items-start justify-start pl-[10px] pt-[11px] text-atc-faint transition-colors group-hover:text-atc-text [&>svg]:size-3.5">
+      <span className="map-settings-row-rail" aria-hidden="true">
         <MapControlIcon iconKey={iconKey} />
       </span>
-      <span className="flex min-w-0 flex-col justify-center py-2 pl-3 pr-2">
-        <span className="block text-[12px] font-semibold leading-tight text-atc-text">
-          {label}
-        </span>
-        <span className="mt-0.5 block text-[9.5px] leading-snug text-atc-muted">
-          {subtitle}
-        </span>
+      <span className="map-settings-row-copy">
+        <span className="map-settings-row-title">{label}</span>
+        <span className="map-settings-row-subtitle">{subtitle}</span>
       </span>
-      <span className="flex items-center justify-center"><SettingsSwitch active={active} /></span>
-    </button>
+      <span className="map-settings-row-control">
+        <Switch
+          aria-label={ariaLabel}
+          checked={Boolean(active)}
+          disabled={Boolean(disabled)}
+          onCheckedChange={() => {
+            if (!disabled) onClick?.();
+          }}
+        />
+      </span>
+    </label>
   );
 }
 
-function MapLabelLevelRow({ level, onChange, t }) {
+function MapLabelLevelRow({ level, onChange, t }: Record<string, any>) {
   const levelIndex = getMapLabelLevelIndex(level);
   const levelLabel = t(`mapLayers.mapLabelLevels.${level}`);
   return (
-    <div className="map-settings-label-level-row grid min-h-[58px] w-full grid-cols-[36px_minmax(0,1fr)_92px] items-stretch">
-      <span className="map-settings-row-rail flex items-start justify-start pl-[10px] pt-[11px] text-atc-faint [&>svg]:size-3.5">
-        <MapControlIcon iconKey="type" />
-      </span>
-      <span className="flex min-w-0 flex-col justify-center py-2 pl-3 pr-2">
-        <span className="block text-[12px] font-semibold leading-tight text-atc-text">
+    <div className="map-settings-label-level-row">
+      <div className="map-settings-row-head">
+        <span className="map-settings-row-rail" aria-hidden="true">
+          <MapControlIcon iconKey="type" />
+        </span>
+        <span className="map-settings-row-title">
           {t("mapLayers.mapLabels")}
         </span>
-        <span className="mt-0.5 block text-[9.5px] leading-snug text-atc-muted">
-          {levelLabel}
-        </span>
-      </span>
-      <span className="map-label-level-control relative flex h-8 items-start justify-center pr-2">
-        <input
-          className="map-label-level-control__input"
-          type="range"
-          min="0"
+        <span className="map-settings-value-pill">{levelLabel}</span>
+      </div>
+      <div className="map-settings-slider-slot">
+        <Slider
+          min={0}
           max={MAP_LABEL_LEVEL_OPTIONS.length - 1}
-          step="1"
+          step={1}
           value={levelIndex}
           aria-label={t("mapLayers.mapLabelLevelControl")}
           aria-valuetext={levelLabel}
-          onInput={(event) =>
-            onChange(getMapLabelLevelAtIndex(event.currentTarget.value))
+          onValueChange={(nextIndex) =>
+            onChange(getMapLabelLevelAtIndex(nextIndex))
           }
         />
-        <span className="map-label-level-control__stops" aria-hidden="true">
-          {MAP_LABEL_LEVEL_OPTIONS.map((option) => (
-            <span
-              key={option}
-              data-active={option === level ? "true" : "false"}
-            />
-          ))}
-        </span>
-      </span>
+      </div>
     </div>
   );
 }
 
-// Distance-radius picker for a notification toggle — same segmented-button
-// visual language as the unit preferences below, just scoped to one row
-// instead of the whole units section.
-function RadiusPresetRow({ ariaLabel, options, distanceUnit, value, onSelect }) {
+function RadiusPresetRow({
+  ariaLabel,
+  options,
+  distanceUnit,
+  value,
+  onSelect,
+}: Record<string, any>) {
   return (
-    <SegmentedControl
-      label={ariaLabel}
-      value={value}
-      options={options.map((option) => {
-        const distance = formatDistance(option, distanceUnit, { precision: 1 });
-        return { value: option, label: `${distance.value} ${distance.unit}` };
-      })}
-      onChange={onSelect}
-      className="map-settings-radius-control"
-    />
+    <div className="map-settings-radius-wrap">
+      <SegmentedControl
+        label={ariaLabel}
+        value={value}
+        options={options.map((option: number) => {
+          const distance = formatDistance(option, distanceUnit, {
+            precision: 1,
+          });
+          return { value: option, label: `${distance.value} ${distance.unit}` };
+        })}
+        onChange={onSelect}
+        className="map-settings-radius-control w-full"
+      />
+    </div>
   );
 }
 
@@ -310,7 +271,7 @@ export default function MapSettingsSheet({
   wakeLockActive = false,
   wakeLockSupported = false,
   onToggleWakeLock = null,
-}) {
+}: Record<string, any>) {
   const { t } = useI18n();
   const { preferences: unitPreferences, setPreferences: setUnitPreferences } =
     useUnitPreferences();
@@ -318,13 +279,19 @@ export default function MapSettingsSheet({
     preferences: notificationPreferences,
     setPreferences: setNotificationPreferences,
   } = useNotificationPreferences();
-  const { permission: notificationPermission, request: requestNotificationPermission } =
-    useNotificationPermission();
+  const {
+    permission: notificationPermission,
+    request: requestNotificationPermission,
+  } = useNotificationPermission();
   const notificationsUnsupported = notificationPermission === "unsupported";
   const notificationsDenied = notificationPermission === "denied";
-  const [draftSettings, setDraftSettings] = useState(() => normalizeMapSettings(mapSettings));
+  const [draftSettings, setDraftSettings] = useState(() =>
+    normalizeMapSettings(mapSettings),
+  );
   const [draftUnits, setDraftUnits] = useState(unitPreferences);
-  const [draftNotifications, setDraftNotifications] = useState(notificationPreferences);
+  const [draftNotifications, setDraftNotifications] = useState(
+    notificationPreferences,
+  );
   const [category, setCategory] = useState("map");
   const [saving, setSaving] = useState(false);
   const wasOpen = useRef(false);
@@ -337,18 +304,28 @@ export default function MapSettingsSheet({
     }
     wasOpen.current = open;
   }, [mapSettings, unitPreferences, notificationPreferences, open]);
-  const dirty = serializeMapSettingsPersistenceSignature(draftSettings) !== serializeMapSettingsPersistenceSignature(mapSettings)
-    || JSON.stringify(draftUnits) !== JSON.stringify(unitPreferences)
-    || JSON.stringify(draftNotifications) !== JSON.stringify(notificationPreferences);
-  const updateNotificationDraft = (patch) => setDraftNotifications((current) => ({ ...current, ...patch }));
-  const toggleAirportAlert = () => updateNotificationDraft({ nearbyAirportEnabled: !draftNotifications.nearbyAirportEnabled });
-  const toggleAircraftAlert = () => updateNotificationDraft({ nearbyAircraftEnabled: !draftNotifications.nearbyAircraftEnabled });
+  const dirty =
+    serializeMapSettingsPersistenceSignature(draftSettings) !==
+      serializeMapSettingsPersistenceSignature(mapSettings) ||
+    JSON.stringify(draftUnits) !== JSON.stringify(unitPreferences) ||
+    JSON.stringify(draftNotifications) !==
+      JSON.stringify(notificationPreferences);
+  const updateNotificationDraft = (patch: Record<string, any>) =>
+    setDraftNotifications((current) => ({ ...current, ...patch }));
+  const toggleAirportAlert = () =>
+    updateNotificationDraft({
+      nearbyAirportEnabled: !draftNotifications.nearbyAirportEnabled,
+    });
+  const toggleAircraftAlert = () =>
+    updateNotificationDraft({
+      nearbyAircraftEnabled: !draftNotifications.nearbyAircraftEnabled,
+    });
 
   const settings = normalizeMapSettings(draftSettings);
   const draftLayers = mapSettingsToExplorerLayers(settings);
   const baseLayerOptions = getMapBaseLayerOptions();
   const activeBaseLayerId = settings.baseLayer || DEFAULT_MAP_BASE_LAYER;
-  const state = {
+  const state: Record<string, any> = {
     mapLabelLevel: draftLayers.mapLabelLevel,
     showBeams: draftLayers.showRunwayBeams,
     showNavaidMarkers: draftLayers.showNavaidMarkers,
@@ -357,15 +334,17 @@ export default function MapSettingsSheet({
     showCandidateWatchingSpots: draftLayers.showCandidateWatchingSpots,
     showCallsigns: draftLayers.showCallsigns,
   };
-  const updateLayerDraft = (layerKey) => {
-    const layerValues = {
+  const updateLayerDraft = (layerKey: string) => {
+    const layerValues: Record<string, boolean> = {
       [MAP_LAYER_KEYS.APPROACH_BEAMS]: state.showBeams,
       [MAP_LAYER_KEYS.NAVAID_MARKERS]: state.showNavaidMarkers,
       [MAP_LAYER_KEYS.REPORTING_POINTS]: state.showReportingPoints,
       [MAP_LAYER_KEYS.AIRSPACES]: state.showAirspaces,
-      [MAP_LAYER_KEYS.CANDIDATE_WATCHING_SPOTS]: state.showCandidateWatchingSpots,
+      [MAP_LAYER_KEYS.CANDIDATE_WATCHING_SPOTS]:
+        state.showCandidateWatchingSpots,
       [MAP_LAYER_KEYS.SHOW_CALLSIGNS]: state.showCallsigns,
-      [MAP_LAYER_KEYS.USER_LOCATION]: settings.layerOverrides?.[MAP_LAYER_KEYS.USER_LOCATION] === true,
+      [MAP_LAYER_KEYS.USER_LOCATION]:
+        settings.layerOverrides?.[MAP_LAYER_KEYS.USER_LOCATION] === true,
     };
     setDraftSettings((current) =>
       buildCustomMapSettings({
@@ -375,7 +354,7 @@ export default function MapSettingsSheet({
       }),
     );
   };
-  const updateMapLabelLevelDraft = (mapLabelLevel) => {
+  const updateMapLabelLevelDraft = (mapLabelLevel: any) => {
     setDraftSettings((current) =>
       buildCustomMapSettings({
         settings: current,
@@ -384,7 +363,7 @@ export default function MapSettingsSheet({
       }),
     );
   };
-  const handleOpenChange = (nextOpen) => {
+  const handleOpenChange = (nextOpen: boolean) => {
     if (!saving) onOpenChange?.(nextOpen);
   };
   const saveDraft = async () => {
@@ -396,7 +375,8 @@ export default function MapSettingsSheet({
       setUnitPreferences(draftUnits);
       setNotificationPreferences(draftNotifications);
       toast.success(t("mapSettings.savedSettings"), {
-        id: "map-settings-save", description: t("mapSettings.savedSettingsAvailable"),
+        id: "map-settings-save",
+        description: t("mapSettings.savedSettingsAvailable"),
       });
       onOpenChange?.(false);
     } catch {
@@ -408,29 +388,38 @@ export default function MapSettingsSheet({
   const userLocationTitle = userLocationPending
     ? t("mapLayers.locatingUser")
     : settings.layerOverrides?.[MAP_LAYER_KEYS.USER_LOCATION] === true
-      ? t("mapLayers.showUserLocation") : t("mapLayers.hideUserLocation");
+      ? t("mapLayers.showUserLocation")
+      : t("mapLayers.hideUserLocation");
   const mobileSheet = mapSettingsDevice === "mobile";
   const sheetPositionStyle = mobileSheet
     ? {
         left: "env(safe-area-inset-left)",
         right: "env(safe-area-inset-right)",
         bottom: "0px",
-        height: "min(100dvh, 760px)",
+        height: "auto",
+        maxHeight: "min(560px, 74dvh)",
       }
     : {
-        top: "8px",
-        right: "calc(8px + env(safe-area-inset-right))",
-        bottom: "calc(8px + env(safe-area-inset-bottom))",
-        height: "calc(100dvh - 16px - env(safe-area-inset-bottom))",
+        top: "82px",
+        right: "calc(14px + env(safe-area-inset-right))",
+        bottom: "auto",
+        height: "auto",
+        maxHeight: "min(540px, calc(100dvh - 98px))",
         width:
-          "min(340px, calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)))",
+          "min(348px, calc(100vw - 28px - env(safe-area-inset-left) - env(safe-area-inset-right)))",
       };
 
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
       <SheetContent
         id={id}
+        tabIndex={-1}
+        hideClose
         closeDisabled={saving}
+        onOpenAutoFocus={(event: Event) => {
+          event.preventDefault();
+          if (id) document.getElementById(id)?.focus({ preventScroll: true });
+        }}
         onCloseAutoFocus={onCloseAutoFocus}
         side={mobileSheet ? "bottom" : "right"}
         overlayClassName="map-settings-sheet-overlay z-[var(--z-index-modal)]"
@@ -439,353 +428,399 @@ export default function MapSettingsSheet({
           "map-settings-sheet",
           mobileSheet && "map-settings-sheet--mobile",
           "z-[var(--z-index-modal-content)]",
-          mobileSheet
-            ? "rounded-t-[var(--atc-radius-panel)] border-x border-t border-[var(--app-frost-border)]"
-            : "rounded-[var(--atc-radius-panel)] border border-[var(--app-frost-border)]",
-          "overflow-hidden p-0 text-atc-text",
+          mobileSheet ? "rounded-t-[28px]" : "rounded-[28px]",
+          "p-0 text-atc-text",
           mobileSheet
             ? "data-[state=open]:translate-y-0 data-[state=open]:opacity-100 data-[state=closed]:translate-y-full data-[state=closed]:opacity-0"
             : "data-[state=open]:translate-x-0 data-[state=open]:opacity-100 data-[state=closed]:translate-x-[calc(100%+16px)] data-[state=closed]:opacity-0",
           "motion-reduce:transition-none motion-reduce:animate-none",
         )}
       >
-        <div className="flex h-full min-h-0 flex-col">
-          <SheetHeader className="map-settings-header flex-none text-left">
-            <span className="map-settings-header__rail" aria-hidden="true">
-              <MapControlIcon iconKey="slidersHorizontal" />
-            </span>
-            <div className="map-settings-header__copy min-w-0 py-3.5 pl-3 pr-12">
-              <SheetTitle className="text-[17px] font-semibold leading-tight text-atc-text">
-                {t("mapSettings.title")}
-              </SheetTitle>
-              <SheetDescription className="mt-1 text-[11px] leading-snug text-atc-muted">
-                {t("mapSettings.description")}
-              </SheetDescription>
-            </div>
+        <div className="map-settings-inner">
+          <SheetHeader className="map-settings-header">
+            <SheetTitle className="map-settings-title">
+              {t("mapSettings.title")}
+            </SheetTitle>
+            <SheetDescription className="sr-only">
+              {t("mapSettings.description")}
+            </SheetDescription>
+            <SheetClose
+              disabled={saving}
+              className="map-settings-close"
+              aria-label={t("ui.close")}
+            >
+              <X size={15} strokeWidth={2.2} aria-hidden="true" />
+            </SheetClose>
           </SheetHeader>
 
-          <SegmentedControl
-            label={t("mapSettings.categoryLabel")}
-            value={category}
-            onChange={(value) => setCategory(String(value))}
-            disabled={saving}
-            options={[
-              { value: "map", label: t("mapSettings.mapCategory") },
-              { value: "units", label: t("mapSettings.unitsSection") },
-              { value: "alerts", label: t("mapSettings.notificationsSection") },
-            ]}
-            className="map-settings-categories"
-          />
-          <p className="map-settings-draft-note" role="status">{t(dirty ? "mapSettings.unsavedChanges" : "mapSettings.draftHint")}</p>
-          <div key={category} className="map-settings-body min-h-0 flex-1 overflow-y-auto overscroll-contain" inert={saving || undefined}>
-            {category === "map" ? <>
-            <section
-              className="map-settings-section"
-              aria-labelledby={`${id}-base-map`}
-            >
-              <h3
-                id={`${id}-base-map`}
-                className={sectionTitleClassName}
-              >
-                {t("mapSettings.baseMapSection")}
-              </h3>
-              <div role="radiogroup" aria-label={t("mapSettings.baseMapSection")} className={settingsListGroupClassName}>
-                {baseLayerOptions.map((option) => {
-                  const active = activeBaseLayerId === option.id;
-                  return (
-                    <SettingsOptionRow
-                      key={option.id}
-                      active={active}
-                      iconKey={option.iconKey}
-                      title={t(option.labelKey)}
-                      description={t(option.descriptionKey)}
+          <div className="map-settings-categories">
+            <SegmentedControl
+              label={t("mapSettings.categoryLabel")}
+              value={category}
+              onChange={(value) => setCategory(String(value))}
+              disabled={saving}
+              className="map-settings-category-tabs w-full"
+              options={[
+                { value: "map", label: t("mapSettings.mapCategory") },
+                { value: "units", label: t("mapSettings.unitsSection") },
+                {
+                  value: "alerts",
+                  label: t("mapSettings.notificationsSection"),
+                },
+              ]}
+            />
+          </div>
+          <span className="sr-only" role="status">
+            {t(dirty ? "mapSettings.unsavedChanges" : "mapSettings.draftHint")}
+          </span>
+          <div
+            key={category}
+            className="map-settings-body"
+            inert={saving || undefined}
+          >
+            {category === "map" ? (
+              <>
+                <section
+                  className="map-settings-section"
+                  aria-labelledby={`${id}-base-map`}
+                >
+                  <h3 id={`${id}-base-map`} className={sectionTitleClassName}>
+                    {t("mapSettings.baseMapSection")}
+                  </h3>
+                  <div
+                    role="radiogroup"
+                    aria-label={t("mapSettings.baseMapSection")}
+                    className={cn(
+                      settingsListGroupClassName,
+                      "map-settings-list-group--options",
+                    )}
+                  >
+                    {baseLayerOptions.map((option) => {
+                      const active = activeBaseLayerId === option.id;
+                      return (
+                        <SettingsOptionRow
+                          key={option.id}
+                          active={active}
+                          iconKey={option.iconKey}
+                          title={t(option.labelKey)}
+                          description={t(option.descriptionKey)}
+                          onClick={() =>
+                            setDraftSettings((current) =>
+                              buildMapSettingsWithBaseLayer({
+                                settings: current,
+                                baseLayer: option.id,
+                              }),
+                            )
+                          }
+                        />
+                      );
+                    })}
+                  </div>
+                </section>
+
+                <section
+                  className="map-settings-section"
+                  aria-labelledby={`${id}-layers`}
+                >
+                  <h3 id={`${id}-layers`} className={sectionTitleClassName}>
+                    {t("mapSettings.layersSection")}
+                  </h3>
+                  <div className={settingsListGroupClassName}>
+                    <MapLabelLevelRow
+                      level={state.mapLabelLevel}
+                      onChange={updateMapLabelLevelDraft}
+                      t={t}
+                    />
+                    {LAYER_CONTROLS.map((control) => {
+                      const active = Boolean(state[control.prop]);
+                      const title = active
+                        ? t(control.activeKey)
+                        : t(control.inactiveKey);
+                      return (
+                        <LayerToggleRow
+                          key={control.layerKey}
+                          active={active}
+                          ariaLabel={title}
+                          iconKey={control.iconKey}
+                          label={t(control.labelKey)}
+                          subtitle={title}
+                          onClick={() => updateLayerDraft(control.layerKey)}
+                        />
+                      );
+                    })}
+
+                    <LayerToggleRow
+                      active={
+                        settings.layerOverrides?.[
+                          MAP_LAYER_KEYS.USER_LOCATION
+                        ] === true
+                      }
+                      ariaLabel={userLocationTitle}
+                      disabled={userLocationPending}
+                      iconKey="locateFixed"
+                      label={t("mapLayers.userLocation")}
+                      subtitle={userLocationTitle}
                       onClick={() =>
-                        setDraftSettings((current) =>
-                          buildMapSettingsWithBaseLayer({
-                            settings: current,
-                            baseLayer: option.id,
-                          }),
-                        )
+                        updateLayerDraft(MAP_LAYER_KEYS.USER_LOCATION)
                       }
                     />
-                  );
-                })}
-              </div>
-            </section>
 
-            <section
-              className="map-settings-section"
-              aria-labelledby={`${id}-layers`}
-            >
-              <h3
-                id={`${id}-layers`}
-                className={sectionTitleClassName}
-              >
-                {t("mapSettings.layersSection")}
-              </h3>
-              <div className={settingsListGroupClassName}>
-                <MapLabelLevelRow
-                  level={state.mapLabelLevel}
-                  onChange={updateMapLabelLevelDraft}
-                  t={t}
-                />
-                {LAYER_CONTROLS.map((control) => {
-                  const active = Boolean(state[control.prop]);
-                  const title = active
-                    ? t(control.activeKey)
-                    : t(control.inactiveKey);
-                  return (
                     <LayerToggleRow
-                      key={control.layerKey}
-                      active={active}
-                      ariaLabel={title}
-                      iconKey={control.iconKey}
-                      label={t(control.labelKey)}
-                      subtitle={title}
-                      onClick={() => updateLayerDraft(control.layerKey)}
+                      active={wakeLockActive}
+                      ariaLabel={t("map.wakeLock")}
+                      disabled={!wakeLockSupported || !onToggleWakeLock}
+                      iconKey="monitorCheck"
+                      label={t("map.wakeLock")}
+                      subtitle={t("mapSettings.sessionActionHint")}
+                      onClick={onToggleWakeLock}
                     />
-                  );
-                })}
-
-                <LayerToggleRow
-                  active={settings.layerOverrides?.[MAP_LAYER_KEYS.USER_LOCATION] === true}
-                  ariaLabel={userLocationTitle}
-                  disabled={userLocationPending}
-                  iconKey="locateFixed"
-                  label={t("mapLayers.userLocation")}
-                  subtitle={userLocationTitle}
-                  onClick={() => updateLayerDraft(MAP_LAYER_KEYS.USER_LOCATION)}
-                />
-
-                <LayerToggleRow
-                  active={wakeLockActive}
-                  ariaLabel={t("map.wakeLock")}
-                  disabled={!wakeLockSupported || !onToggleWakeLock}
-                  iconKey="monitorCheck"
-                  label={t("map.wakeLock")}
-                  subtitle={t("mapSettings.sessionActionHint")}
-                  onClick={onToggleWakeLock}
-                />
-              </div>
-              <div className="map-settings-rail-extension map-settings-rail-extension--active mt-1 space-y-1">
-                {userLocationActive ? (
-                  <>
-                    <div
-                      className="map-settings-note rounded-[calc(var(--atc-radius-card)-2px)] bg-transparent px-1 py-1 text-[10px] leading-snug text-atc-muted shadow-none"
-                      role="status"
-                      aria-live="polite"
-                    >
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={
-                            userLocationPositionReady
-                              ? "text-[var(--atc-mint)]"
-                              : userLocationPermissionDenied
-                                ? "text-[var(--atc-interaction-danger)]"
-                                : "text-atc-muted"
-                          }
-                        >
-                          {userLocationPositionReady
-                            ? t("map.locationReady")
-                            : userLocationPermissionDenied
-                              ? t("map.locationDeniedShort")
-                              : userLocationPending
-                                ? t("mapLayers.locatingUser")
-                                : t("map.locationNotReady")}
-                        </span>
-                      </div>
-                      <div className="mt-1.5 flex items-center gap-2">
-                        <span>{t("map.compassHeading")}</span>
-                        <span
-                          className={
-                            userLocationCompassHeadingDeg != null
-                              ? "text-[var(--atc-mint)]"
-                              : "text-atc-muted"
-                          }
-                        >
-                          {userLocationCompassHeadingDeg != null
-                            ? t("map.compassReady", {
-                                degrees: Math.round(userLocationCompassHeadingDeg),
-                              })
-                            : t("map.compassUnavailable")}
-                        </span>
-                      </div>
-                    </div>
-                    {userLocationNotice ? (
+                  </div>
+                  {userLocationActive ? (
+                    <div className="map-settings-rail-extension">
                       <div
-                        className="map-settings-note rounded-[calc(var(--atc-radius-card)-2px)] bg-transparent px-1 py-1 text-[10px] leading-snug text-atc-muted shadow-none"
+                        className="map-settings-note"
                         role="status"
                         aria-live="polite"
                       >
-                        {userLocationNotice}
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={
+                              userLocationPositionReady
+                                ? "text-[var(--atc-mint)]"
+                                : userLocationPermissionDenied
+                                  ? "text-[var(--atc-interaction-danger)]"
+                                  : "text-atc-dim"
+                            }
+                          >
+                            {userLocationPositionReady
+                              ? t("map.locationReady")
+                              : userLocationPermissionDenied
+                                ? t("map.locationDeniedShort")
+                                : userLocationPending
+                                  ? t("mapLayers.locatingUser")
+                                  : t("map.locationNotReady")}
+                          </span>
+                        </div>
+                        <div className="mt-1 flex items-center gap-2">
+                          <span>{t("map.compassHeading")}</span>
+                          <span
+                            className={
+                              userLocationCompassHeadingDeg != null
+                                ? "text-[var(--atc-mint)]"
+                                : "text-atc-dim"
+                            }
+                          >
+                            {userLocationCompassHeadingDeg != null
+                              ? t("map.compassReady", {
+                                  degrees: Math.round(
+                                    userLocationCompassHeadingDeg,
+                                  ),
+                                })
+                              : t("map.compassUnavailable")}
+                          </span>
+                        </div>
                       </div>
-                    ) : null}
-                    {!userLocationPositionReady &&
-                    !userLocationPending &&
-                    onRequestUserLocationPermission ? (
-                      <button
-                        type="button"
-                        className="map-settings-note w-full rounded-[calc(var(--atc-radius-card)-2px)] bg-transparent px-1 py-1 text-[10px] font-semibold leading-snug text-[var(--atc-accent)] shadow-none transition-colors hover:bg-[var(--atc-control-surface-hover)] active:scale-[0.98]"
-                        onClick={onRequestUserLocationPermission}
-                      >
-                        {userLocationPermissionDenied
-                          ? t("map.requestLocationPermission")
-                          : t("map.forceRetryLocation")}
-                      </button>
-                    ) : null}
-                  </>
-                ) : null}
-              </div>
-            </section>
-
-            </> : null}
-            {category === "units" ? <section
-              className="map-settings-section"
-              aria-labelledby={`${id}-units`}
-            >
-              <h3
-                id={`${id}-units`}
-                className={sectionTitleClassName}
-              >
-                {t("mapSettings.unitsSection")}
-              </h3>
-              <div className={settingsListGroupClassName}>
-                {UNIT_GROUPS.map((group) => {
-                  const activeUnit = draftUnits[group.key];
-                  return (
-                    <div
-                      key={group.key}
-                      className="map-settings-unit-row grid min-h-[46px] grid-cols-[minmax(0,1fr)_minmax(96px,auto)] items-center gap-2 py-0.5"
-                    >
-                      <span className="min-w-0 text-[12px] font-semibold leading-tight text-atc-text">
-                        {t(group.titleKey)}
-                      </span>
-                      <SegmentedControl
-                        label={t(group.titleKey)}
-                        value={activeUnit}
-                        options={group.options.map((option) => ({ value: option, label: t(group.labelKey(option)) }))}
-                        onChange={(option) => setDraftUnits((current) => ({ ...current, [group.key]: option }))}
-                      />
+                      {userLocationNotice ? (
+                        <div
+                          className="map-settings-note"
+                          role="status"
+                          aria-live="polite"
+                        >
+                          {userLocationNotice}
+                        </div>
+                      ) : null}
+                      {!userLocationPositionReady &&
+                      !userLocationPending &&
+                      onRequestUserLocationPermission ? (
+                        <Button
+                          size="sm"
+                          onClick={onRequestUserLocationPermission}
+                        >
+                          {userLocationPermissionDenied
+                            ? t("map.requestLocationPermission")
+                            : t("map.forceRetryLocation")}
+                        </Button>
+                      ) : null}
                     </div>
-                  );
-                })}
-              </div>
-            </section> : null}
-
-            {category === "alerts" ? <section
-              className="map-settings-section"
-              aria-labelledby={`${id}-notifications`}
-            >
-              <h3
-                id={`${id}-notifications`}
-                className={sectionTitleClassName}
+                  ) : null}
+                </section>
+              </>
+            ) : null}
+            {category === "units" ? (
+              <section
+                className="map-settings-section"
+                aria-labelledby={`${id}-units`}
               >
-                {t("mapSettings.notificationsSection")}
-              </h3>
-              <div className={settingsListGroupClassName}>
-                <LayerToggleRow
-                  active={draftNotifications.nearbyAirportEnabled}
-                  ariaLabel={t("notifications.airport.label")}
-                  disabled={notificationsUnsupported}
-                  iconKey="towerControl"
-                  label={t("notifications.airport.label")}
-                  subtitle={
-                    draftNotifications.nearbyAirportEnabled
-                      ? t("notifications.airport.subtitleOn")
-                      : t("notifications.airport.subtitleOff")
-                  }
-                  onClick={toggleAirportAlert}
-                />
-                {draftNotifications.nearbyAirportEnabled ? (
-                  <RadiusPresetRow
-                    ariaLabel={t("notifications.airport.label") + ": " + t("notifications.radiusLabel")}
-                    options={NEARBY_AIRPORT_RADIUS_PRESETS_NM}
-                    distanceUnit={draftUnits.distance}
-                    value={draftNotifications.nearbyAirportRadiusNm}
-                    onSelect={(radius) =>
-                      updateNotificationDraft({
-                        nearbyAirportRadiusNm: radius,
-                      })
-                    }
-                  />
-                ) : null}
-
-                <LayerToggleRow
-                  active={draftNotifications.nearbyAircraftEnabled}
-                  ariaLabel={t("notifications.aircraft.label")}
-                  disabled={notificationsUnsupported}
-                  iconKey="radar"
-                  label={t("notifications.aircraft.label")}
-                  subtitle={
-                    draftNotifications.nearbyAircraftEnabled
-                      ? t("notifications.aircraft.subtitleOn")
-                      : t("notifications.aircraft.subtitleOff")
-                  }
-                  onClick={toggleAircraftAlert}
-                />
-                {draftNotifications.nearbyAircraftEnabled ? (
-                  <RadiusPresetRow
-                    ariaLabel={t("notifications.aircraft.label") + ": " + t("notifications.radiusLabel")}
-                    options={NEARBY_AIRCRAFT_RADIUS_PRESETS_NM}
-                    distanceUnit={draftUnits.distance}
-                    value={draftNotifications.nearbyAircraftRadiusNm}
-                    onSelect={(radius) =>
-                      updateNotificationDraft({
-                        nearbyAircraftRadiusNm: radius,
-                      })
-                    }
-                  />
-                ) : null}
-              </div>
-              <div className="map-settings-rail-extension mt-1 space-y-1">
-                <div className="map-settings-note rounded-[calc(var(--atc-radius-card)-2px)] bg-transparent px-1 py-1 text-[10px] leading-snug text-atc-muted shadow-none">
-                  {t("notifications.airport.hint")}
+                <h3 id={`${id}-units`} className={sectionTitleClassName}>
+                  {t("mapSettings.unitsSection")}
+                </h3>
+                <div className={settingsListGroupClassName}>
+                  {UNIT_GROUPS.map((group) => {
+                    const activeUnit = draftUnits[group.key];
+                    return (
+                      <div key={group.key} className="map-settings-unit-row">
+                        <div className="map-settings-row-head">
+                          <span
+                            className="map-settings-row-rail"
+                            aria-hidden="true"
+                          >
+                            <MapControlIcon iconKey={group.iconKey} />
+                          </span>
+                          <span className="map-settings-row-title">
+                            {t(group.titleKey)}
+                          </span>
+                        </div>
+                        <SegmentedControl
+                          label={t(group.titleKey)}
+                          value={activeUnit}
+                          className="w-full"
+                          options={group.options.map((option) => ({
+                            value: option,
+                            label: t(group.labelKey(option)),
+                          }))}
+                          onChange={(option) =>
+                            setDraftUnits((current) => ({
+                              ...current,
+                              [group.key]: option,
+                            }))
+                          }
+                        />
+                      </div>
+                    );
+                  })}
                 </div>
-                {notificationPermission === "default" ? (
-                  <button type="button" className="soft-button" onClick={requestNotificationPermission}>
-                    {t("mapSettings.allowNotifications")}
-                  </button>
-                ) : null}
-                {notificationsUnsupported ? (
-                  <div
-                    className="map-settings-note rounded-[calc(var(--atc-radius-card)-2px)] bg-transparent px-1 py-1 text-[10px] leading-snug text-[var(--atc-interaction-danger)] shadow-none"
-                    role="status"
-                    aria-live="polite"
-                  >
-                    {t("notifications.permissionUnsupported")}
+              </section>
+            ) : null}
+
+            {category === "alerts" ? (
+              <section
+                className="map-settings-section"
+                aria-labelledby={`${id}-notifications`}
+              >
+                <h3
+                  id={`${id}-notifications`}
+                  className={sectionTitleClassName}
+                >
+                  {t("mapSettings.notificationsSection")}
+                </h3>
+                <div className={settingsListGroupClassName}>
+                  <div className="map-settings-alert-item">
+                    <LayerToggleRow
+                      active={draftNotifications.nearbyAirportEnabled}
+                      ariaLabel={t("notifications.airport.label")}
+                      disabled={notificationsUnsupported}
+                      iconKey="towerControl"
+                      label={t("notifications.airport.label")}
+                      subtitle={
+                        draftNotifications.nearbyAirportEnabled
+                          ? t("notifications.airport.subtitleOn")
+                          : t("notifications.airport.subtitleOff")
+                      }
+                      onClick={toggleAirportAlert}
+                    />
+                    {draftNotifications.nearbyAirportEnabled ? (
+                      <RadiusPresetRow
+                        ariaLabel={
+                          t("notifications.airport.label") +
+                          ": " +
+                          t("notifications.radiusLabel")
+                        }
+                        options={NEARBY_AIRPORT_RADIUS_PRESETS_NM}
+                        distanceUnit={draftUnits.distance}
+                        value={draftNotifications.nearbyAirportRadiusNm}
+                        onSelect={(radius: number) =>
+                          updateNotificationDraft({
+                            nearbyAirportRadiusNm: radius,
+                          })
+                        }
+                      />
+                    ) : null}
                   </div>
-                ) : notificationsDenied ? (
-                  <div
-                    className="map-settings-note rounded-[calc(var(--atc-radius-card)-2px)] bg-transparent px-1 py-1 text-[10px] leading-snug text-[var(--atc-interaction-danger)] shadow-none"
-                    role="status"
-                    aria-live="polite"
-                  >
-                    {t("notifications.permissionDenied")}
+
+                  <div className="map-settings-alert-item">
+                    <LayerToggleRow
+                      active={draftNotifications.nearbyAircraftEnabled}
+                      ariaLabel={t("notifications.aircraft.label")}
+                      disabled={notificationsUnsupported}
+                      iconKey="radar"
+                      label={t("notifications.aircraft.label")}
+                      subtitle={
+                        draftNotifications.nearbyAircraftEnabled
+                          ? t("notifications.aircraft.subtitleOn")
+                          : t("notifications.aircraft.subtitleOff")
+                      }
+                      onClick={toggleAircraftAlert}
+                    />
+                    {draftNotifications.nearbyAircraftEnabled ? (
+                      <RadiusPresetRow
+                        ariaLabel={
+                          t("notifications.aircraft.label") +
+                          ": " +
+                          t("notifications.radiusLabel")
+                        }
+                        options={NEARBY_AIRCRAFT_RADIUS_PRESETS_NM}
+                        distanceUnit={draftUnits.distance}
+                        value={draftNotifications.nearbyAircraftRadiusNm}
+                        onSelect={(radius: number) =>
+                          updateNotificationDraft({
+                            nearbyAircraftRadiusNm: radius,
+                          })
+                        }
+                      />
+                    ) : null}
                   </div>
-                ) : null}
-              </div>
-            </section> : null}
+                </div>
+                <div className="map-settings-rail-extension">
+                  <div className="map-settings-note">
+                    {t("notifications.airport.hint")}
+                  </div>
+                  {notificationPermission === "default" ? (
+                    <div>
+                      <Button size="sm" onClick={requestNotificationPermission}>
+                        {t("mapSettings.allowNotifications")}
+                      </Button>
+                    </div>
+                  ) : null}
+                  {notificationsUnsupported ? (
+                    <div
+                      className="map-settings-note map-settings-note--danger"
+                      role="status"
+                      aria-live="polite"
+                    >
+                      {t("notifications.permissionUnsupported")}
+                    </div>
+                  ) : notificationsDenied ? (
+                    <div
+                      className="map-settings-note map-settings-note--danger"
+                      role="status"
+                      aria-live="polite"
+                    >
+                      {t("notifications.permissionDenied")}
+                    </div>
+                  ) : null}
+                </div>
+              </section>
+            ) : null}
           </div>
 
-          <div className="map-settings-footer flex items-center justify-end gap-2">
-            <button
-              type="button"
-              className="map-settings-footer__cancel px-3 py-2 text-[12px] font-semibold text-atc-muted transition-colors hover:bg-[var(--atc-control-surface-hover)] hover:text-atc-text active:scale-[0.98]"
+          <div className="map-settings-footer">
+            <Button
+              size="md"
               disabled={saving}
               onClick={() => handleOpenChange(false)}
             >
               {t("mapSettings.cancel")}
-            </button>
-            <button
-              type="button"
-              className="map-settings-footer__save bg-[var(--atc-signal-secondary-action)] px-3.5 py-2 text-[12px] font-semibold text-[var(--atc-signal-secondary-action-fg)] transition-opacity active:scale-[0.98] disabled:cursor-wait disabled:opacity-60"
-              disabled={saving || !onSaveMapSettings || !dirty}
+            </Button>
+            <Button
+              size="md"
+              variant="filled"
+              loading={saving}
+              disabled={!onSaveMapSettings || !dirty}
               onClick={saveDraft}
             >
               {saving ? t("mapSettings.savingSettings") : t("mapSettings.save")}
-            </button>
+            </Button>
           </div>
-
         </div>
       </SheetContent>
     </Sheet>

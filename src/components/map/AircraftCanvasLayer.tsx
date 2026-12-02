@@ -369,18 +369,15 @@ function resolveAircraftCanvasPalette(
     /* keep fallbacks */
   }
   return {
-    departure: read("--aircraft-departure", dark ? "#2a2a26" : "#dcd9d0"),
-    arrival: read("--aircraft-arrival", dark ? "#2a2a26" : "#dcd9d0"),
-    unknown: read("--aircraft-unknown", dark ? "#2a2a26" : "#dcd9d0"),
-    ground: read("--aircraft-ground", dark ? "#46463f" : "#b7b4ab"),
-    // Focal and selected targets share the sage signal; existing rings and
-    // labels distinguish selection. Fallbacks mirror the authored palette.
-    focal: read("--atc-signal-accent", dark ? "#b5c6a4" : "#4e654d"),
-    selected: read("--atc-signal-secondary", dark ? "#b5c6a4" : "#4e654d"),
-    // Contrast halo replaces the dropped plate disc — light-on-dark / dark-on-light.
-    // A soft aura that separates each glyph from a busy map; bumped alongside the
-    // higher-contrast fills so aircraft carry a clear figure-ground edge.
-    halo: dark ? "rgba(244,242,236,0.62)" : "rgba(24,24,22,0.5)",
+    departure: read("--aircraft-departure", dark ? "#e5e5ea" : "#242426"),
+    arrival: read("--aircraft-arrival", dark ? "#e5e5ea" : "#242426"),
+    unknown: read("--aircraft-unknown", dark ? "#e5e5ea" : "#242426"),
+    ground: read("--aircraft-ground", dark ? "#8e8e93" : "#6e6e73"),
+    // Focal target uses the semantic live/tracking signal; selected stays neutral.
+    focal: read("--aviation-live-signal", dark ? "#30d158" : "#16a34a"),
+    selected: read("--atc-signal-secondary", dark ? "#f5f5f7" : "#111111"),
+    // Contrast halo separates dark glyphs on light maps and light glyphs on dark maps.
+    halo: dark ? "rgba(0,0,0,0.72)" : "rgba(255,255,255,0.86)",
     labelGlow: read(
       "--map-label-glow",
       dark ? "rgba(0,0,0,0.72)" : "rgba(255,255,255,0.82)",

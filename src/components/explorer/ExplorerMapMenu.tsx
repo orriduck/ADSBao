@@ -1,4 +1,7 @@
+import { Button } from "glisse";
 import MapControlBar from "@/components/ui/MapControlBar";
+import { MapControlIcon } from "@/components/map/controls/mapControlIcons";
+import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import MobileMapSourceStatus from "./MobileMapSourceStatus";
 import { useExplorerUi } from "./ExplorerUiContext";
 
@@ -24,8 +27,10 @@ export default function ExplorerMapMenu({
   onRecenter = null,
   zoomDisabled = false,
 }: Record<string, any> = {}) {
+  const { t } = useI18n();
   const {
     isMobile,
+    sidebarOpen,
     mapZoom,
     mapFollowsAircraft,
     mapSettings,
@@ -53,7 +58,8 @@ export default function ExplorerMapMenu({
       onRequestUserLocationPermission={onRequestUserLocationPermission}
       userLocationPositionReady={userLocationPositionReady}
       userLocationCompassHeadingDeg={userLocationCompassHeadingDeg}
-      showSidebarToggle={surface === "map" && isMobile}
+      showSidebarToggle={surface === "map"}
+      sidebarOpen={!isMobile && sidebarOpen}
       showMapButton={surface === "sidebar"}
       wakeLockActive={wakeLockState.active}
       wakeLockSupported={wakeLockState.supported}
@@ -68,22 +74,35 @@ export default function ExplorerMapMenu({
   if (surface === "sidebar") return toolbar;
 
   return (
-    <div
-      className={`airport-map-menu ${
-        isMobile ? "airport-map-menu--mobile" : "airport-map-menu--desktop"
-      }`}
-    >
-      {toolbar}
+    <>
+      {!isMobile && !sidebarOpen ? (
+        <div className="airport-sidebar-reopen-trigger">
+          <Button
+            icon={<MapControlIcon iconKey="panelsTopLeft" />}
+            aria-label={t("map.openDetails")}
+            title={t("map.openDetails")}
+            onClick={toggleSidebar}
+          />
+        </div>
+      ) : null}
 
-      <MobileMapSourceStatus
-        feedSource={feedSource}
-        feedStatus={feedStatus}
-        lastUpdated={lastUpdated}
-        loadingStatus={loadingStatus}
-        realtimeStatus={realtimeStatus}
-        statusLines={userLocationStatusLines}
-        wakeLockActive={wakeLockState.active}
-      />
-    </div>
+      <div
+        className={`airport-map-menu ${
+          isMobile ? "airport-map-menu--mobile" : "airport-map-menu--desktop"
+        }`}
+      >
+        {toolbar}
+
+        <MobileMapSourceStatus
+          feedSource={feedSource}
+          feedStatus={feedStatus}
+          lastUpdated={lastUpdated}
+          loadingStatus={loadingStatus}
+          realtimeStatus={realtimeStatus}
+          statusLines={userLocationStatusLines}
+          wakeLockActive={wakeLockState.active}
+        />
+      </div>
+    </>
   );
 }

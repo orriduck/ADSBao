@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { LocateFixed } from "lucide-react";
+import { Glass } from "glisse";
 import AirportExplorer from "@/components/airport/explorer/AirportExplorer";
 import HereDebugPanel from "@/components/airport/nearby/HereDebugPanel";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
@@ -313,7 +314,7 @@ function NearMePermissionPrompt({
       aria-live="polite"
       className="near-me-permission-screen__content"
     >
-      <section className="map-context-notice">
+      <Glass variant="regular" role="region" aria-label={title} className="map-context-notice">
         <div className="map-context-notice__eyebrow">
           <LocateFixed className="size-3.5" aria-hidden="true" />
           <span>HERE</span>
@@ -341,7 +342,7 @@ function NearMePermissionPrompt({
             {t("nearMe.back")}
           </button>
         </div>
-      </section>
+      </Glass>
     </section>
   );
 }
