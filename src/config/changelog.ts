@@ -53,12 +53,12 @@ export const CHANGELOG_RECENT: ChangelogEntry[] = [
     version: "v3.23.0",
     kind: "feat",
     title: {
-      en: "Mobile secondary sheet and unobstructed map",
-      zh: "移动端次级抽屉与清爽主地图",
+      en: "Mobile secondary sheet, neutral cartography, and tactile Liquid Glass",
+      zh: "移动端次级抽屉、中性单色地图与饱满液态玻璃工具栏",
     },
     summary: {
-      en: "Mobile map views on airports, Here, and flight tracking now keep the live map open and unobstructed, pairing a compact top Liquid Glass context pill with the bottom toolbar. Tapping either opens a two-detent Liquid Glass secondary sheet housing airport or flight overview data, soft-keyboard-aware flight search and top-layer filters, and smooth touch-scrollable traffic lists. Selecting an aircraft, airport, or watching spot automatically dismisses the sheet and centers the map with a bottom-docked preview card.",
-      zh: "机场、当前位置（Here）与航班追踪的移动端主界面默认保持清爽全屏地图，仅呈现顶部紧凑液态玻璃胶囊与底部工具栏。轻触任一入口即可展开双档位液态玻璃次级抽屉，集中承载机场或航班概览、适配软键盘高度的航班搜索与顶层筛选菜单，以及顺滑触控滚动的实时航班列表；点选航班、机场或拍机点后抽屉自动收起，回到聚焦目标的清爽地图并在底部工具栏上方展示预览卡片。",
+      en: "Mobile map views on airports, Here, and flight tracking now keep the live map open and unobstructed, pairing a plump top Liquid Glass context capsule with tactile iOS-scale bottom toolbars, circular buttons, and 16px search fields, while desktop toolbars and search controls scale to spacious 44px proportions. Tapping the top capsule or toolbar opens a two-detent Liquid Glass secondary sheet housing airport or flight overview data, soft-keyboard-aware flight search and top-layer filters, and smooth touch-scrollable traffic lists, automatically dismissing into a bottom-docked preview card when an aircraft, airport, or watching spot is selected. Both Light and Dark vector basemaps and live track overlays are restyled to pure architectural neutral monochrome with zero yellow highways or olive-green land and water.",
+      zh: "机场、当前位置（Here）与航班追踪的移动端主界面默认保持清爽全屏地图，搭配顶部饱满液态玻璃概览胶囊与 iOS 比例的底部工具栏、圆形按钮及 16px 搜索胶囊，桌面端浮动工具栏与搜索控件同步升级为舒展的 44px 比例。轻触顶部胶囊或底部入口即可展开双档位液态玻璃次级抽屉，集中承载机场或航班概览、适配软键盘高度的航班搜索与顶层筛选菜单，以及顺滑触控滚动的实时航班列表；点选航班、机场或拍机点后抽屉自动收起并在底部工具栏上方展示预览卡片。亮暗双模式矢量底图与实时航迹全面重构为纯粹建筑感中性单色灰阶，彻底移除黄绿道路、陆地与水体偏色。",
     },
     highlights: [],
   },

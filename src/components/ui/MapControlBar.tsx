@@ -110,6 +110,7 @@ function MapControlBar({
 
       <MapControlRail
         menuPlacement={menuPlacement}
+        mobileLayout={mobileLayout}
         activeZoom={activeZoom}
         zoomMin={AIRPORT_MAP_ZOOM_MIN}
         zoomMax={AIRPORT_MAP_ZOOM_MAX}

@@ -114,7 +114,7 @@ export default function MobilePreviewCard({
           : placement === "bottom"
             ? [
                 "left-1/2",
-                "bottom-[calc(var(--app-bottom-dock-offset,max(14px,env(safe-area-inset-bottom)))+50px)]",
+                "bottom-[calc(var(--app-bottom-dock-offset,max(14px,env(safe-area-inset-bottom)))+66px)]",
                 "w-[min(358px,calc(100vw-24px))] max-w-[calc(100vw-24px)]",
               ]
             : [

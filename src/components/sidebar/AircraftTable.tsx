@@ -425,7 +425,7 @@ function AircraftTable({
           onClick={() => setFiltersOpen((open) => !open)}
           icon={
             <span className="adsbao-toolbar-icon-wrap">
-              <SlidersHorizontal size={15} strokeWidth={1.9} aria-hidden="true" />
+              <SlidersHorizontal strokeWidth={1.85} aria-hidden="true" />
               {hasCustomFilters ? (
                 <span className="sidebar-filter-toggle__dot" aria-hidden="true" />
               ) : null}

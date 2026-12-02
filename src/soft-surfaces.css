@@ -41,7 +41,7 @@
     --soft-lift: 0 4px 14px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.03);
     --soft-toolbar-lift: 0 10px 28px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.08);
     --soft-inset: inset 0 0 0 1px var(--soft-edge);
-    --aviation-live-signal: #16a34a;
+    --aviation-live-signal: #111111;
 
     /* Genuine Glisse Liquid Glass tokens — 100% unified across Glass, SearchField, Button & Toolbar */
     --lg-corner-shape: round;
@@ -105,7 +105,7 @@
     --soft-lift: 0 8px 22px rgba(0, 0, 0, 0.28), 0 2px 5px rgba(0, 0, 0, 0.18);
     --soft-toolbar-lift: 0 12px 32px rgba(0, 0, 0, 0.52), 0 3px 8px rgba(0, 0, 0, 0.34);
     --soft-inset: inset 0 0 0 1px var(--soft-edge);
-    --aviation-live-signal: #30d158;
+    --aviation-live-signal: #f5f5f7;
 
     --lg-corner-shape: round;
     --lg-glass: rgb(24 24 27 / 0.82);
@@ -147,8 +147,8 @@
     font-family: var(--font-sans);
 }
 
-/* TRUE APPLE CAPSULE & CIRCLE GEOMETRY ON ALL GLISSE CONTROLS
-   (Never overriding Glisse background, border, box-shadow, or backdrop-filter) */
+/* TRUE APPLE iOS 26 / iOS 27 CAPSULE & CIRCLE PROPORTIONS ON ALL GLISSE CONTROLS
+   (Preserving Glisse's <Glass> background, border, box-shadow, refraction & specular rim) */
 .lg-toolbar-group.lg-glass,
 .lg-toolbar-item,
 .lg-button,
@@ -162,20 +162,145 @@
     corner-shape: round;
 }
 
-.lg-toolbar .lg-menu > .lg-button {
-    --lg-control-size: 36px;
-    width: 36px;
+.lg-toolbar {
+    gap: 8px;
+}
+
+.lg-toolbar-group.lg-glass {
+    height: 44px;
+    gap: 4px;
+    padding: 4px 6px;
+    border-radius: 9999px;
+}
+
+.lg-toolbar-item {
+    min-width: 40px;
     height: 36px;
-    min-width: 36px;
+    padding: 0 10px;
+    border-radius: 9999px;
+    cursor: pointer;
+}
+
+.lg-toolbar-item > svg,
+.lg-toolbar-item .adsbao-toolbar-badge-wrap > svg {
+    width: 20px;
+    height: 20px;
+}
+
+.lg-toolbar-item:only-child {
+    min-width: 44px;
+    width: 44px;
+    height: 44px;
+    margin-inline: -6px;
     padding: 0;
     border-radius: 9999px;
 }
 
+.lg-toolbar .lg-menu > .lg-button {
+    --lg-control-size: 44px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    padding: 0;
+    border-radius: 9999px;
+}
+
+.lg-toolbar .lg-menu > .lg-button > svg {
+    width: 20px;
+    height: 20px;
+}
+
 .home-search-bar .lg-input,
 .aircraft-table-search-row .lg-input {
-    --lg-control-size: 36px;
-    height: 36px;
+    --lg-control-size: 44px;
+    --lg-control-pad: 16px;
+    --lg-control-font: 14.5px;
+    flex: 1 1 auto;
+    max-width: none;
+    height: 44px;
     border-radius: 9999px;
+}
+
+:is(.home-search-bar, .aircraft-table-search-row) .lg-input-icon {
+    width: 18px;
+    height: 18px;
+}
+
+@media (max-width: 768px) {
+    .lg-toolbar {
+        gap: 7px;
+    }
+
+    .lg-toolbar-group.lg-glass {
+        height: 52px;
+        gap: 2px;
+        padding: 5px 8px;
+        border-radius: 9999px;
+    }
+
+    .lg-toolbar-item {
+        min-width: 46px;
+        height: 42px;
+        padding: 0 10px;
+        border-radius: 9999px;
+    }
+
+    .lg-toolbar-item > svg,
+    .lg-toolbar-item .adsbao-toolbar-badge-wrap > svg {
+        width: 22px;
+        height: 22px;
+    }
+
+    .lg-toolbar-item:only-child {
+        min-width: 52px;
+        width: 52px;
+        height: 52px;
+        margin-inline: -8px;
+        padding: 0;
+        border-radius: 9999px;
+    }
+
+    .lg-toolbar .lg-menu > .lg-button {
+        --lg-control-size: 52px;
+        width: 52px;
+        height: 52px;
+        min-width: 52px;
+        padding: 0;
+        border-radius: 9999px;
+    }
+
+    .lg-toolbar .lg-menu > .lg-button > svg {
+        width: 22px;
+        height: 22px;
+    }
+
+    .home-search-bar .lg-input,
+    .aircraft-table-search-row .lg-input {
+        --lg-control-size: 50px;
+        --lg-control-pad: 16px;
+        --lg-control-font: 16px;
+        height: 50px;
+        border-radius: 9999px;
+    }
+
+    :is(.home-search-bar, .aircraft-table-search-row) .lg-input input {
+        font-size: 16px;
+    }
+
+    :is(.home-search-bar, .aircraft-table-search-row) .lg-input-icon {
+        width: 20px;
+        height: 20px;
+    }
+
+    :is(.home-search-bar, .aircraft-table-search-row) .lg-input-clear {
+        width: 36px;
+        height: 36px;
+    }
+
+    :is(.home-search-bar, .aircraft-table-search-row) .lg-input-clear svg {
+        width: 16px;
+        height: 16px;
+    }
 }
 
 .lg-menu-card {
@@ -196,7 +321,7 @@
     --atc-signal-secondary: var(--soft-accent);
     --atc-signal-accent-fg: var(--soft-accent-on-inlay);
     --aviation-trace-line: var(--aviation-live-signal);
-    --aviation-trace-glow: color-mix(in srgb, var(--aviation-live-signal) 58%, white);
+    --aviation-trace-glow: color-mix(in srgb, var(--aviation-live-signal) 28%, transparent);
     --aviation-trace-point: var(--aviation-live-signal);
     --aircraft-departure: var(--soft-reading-ink);
     --aircraft-arrival: var(--soft-reading-ink);
@@ -447,12 +572,12 @@
     pointer-events: auto;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    height: 40px;
-    min-height: 40px;
+    gap: 7px;
+    height: 50px;
+    min-height: 50px;
     max-width: min(366px, 100%);
     min-width: 0;
-    padding: 0 6px 0 14px;
+    padding: 0 7px 0 16px;
     border-radius: 9999px;
     corner-shape: round;
     color: var(--soft-reading-ink);
@@ -468,15 +593,15 @@
 
 .mobile-primary-pill__airline-logo {
     flex: none;
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
     border-radius: 4px;
     object-fit: contain;
 }
 
 .mobile-primary-pill__code {
     flex: none;
-    font-size: 13.5px;
+    font-size: 16px;
     font-weight: 600;
     line-height: 1.1;
     letter-spacing: -0.02em;
@@ -485,7 +610,7 @@
 
 .mobile-primary-pill__dot {
     flex: none;
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1;
     color: var(--soft-faint);
     opacity: 0.72;
@@ -496,7 +621,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 12.5px;
+    font-size: 15px;
     font-weight: 500;
     line-height: 1.2;
     color: var(--soft-label);
@@ -507,8 +632,8 @@
     flex: none;
     display: inline-flex;
     align-items: center;
-    gap: 3.5px;
-    font-size: 12.5px;
+    gap: 4px;
+    font-size: 14.5px;
     font-weight: 600;
     line-height: 1.1;
     color: var(--soft-reading-ink);
@@ -523,8 +648,8 @@
     flex: none;
     display: inline-grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
+    width: 36px;
+    height: 36px;
     margin-left: 2px;
     border-radius: 9999px;
     corner-shape: round;
@@ -608,8 +733,13 @@
 }
 
 .mobile-sheet-overview .sidebar-compact-header__collapse {
-    width: 28px;
-    height: 28px;
+    width: 50px;
+    height: 50px;
+}
+
+.mobile-sheet-overview .sidebar-compact-header__collapse svg {
+    width: 22px;
+    height: 22px;
 }
 
 .mobile-sheet-overview .sidebar-telemetry-strip {
@@ -739,7 +869,7 @@
 
     .floating-island--directory-list > .floating-island__scroll {
         max-height: calc(
-            100dvh - max(12px, env(safe-area-inset-top)) - 188px -
+            100dvh - max(12px, env(safe-area-inset-top)) - 220px -
                 max(14px, env(safe-area-inset-bottom))
         );
         -webkit-overflow-scrolling: touch;
@@ -747,7 +877,7 @@
 
     .floating-island--reading > .floating-island__scroll {
         max-height: calc(
-            100dvh - max(12px, env(safe-area-inset-top)) - 156px -
+            100dvh - max(12px, env(safe-area-inset-top)) - 178px -
                 max(14px, env(safe-area-inset-bottom))
         );
         -webkit-overflow-scrolling: touch;
@@ -862,14 +992,28 @@
     position: fixed !important;
     top: max(14px, env(safe-area-inset-top));
     left: max(14px, env(safe-area-inset-left));
-    --lg-control-size: 36px;
-    width: 36px !important;
-    height: 36px !important;
-    min-width: 36px !important;
+    --lg-control-size: 44px;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
     padding: 0 !important;
     border-radius: 9999px !important;
     corner-shape: round;
     z-index: var(--z-index-map-ui-floating);
+}
+
+.airport-sidebar-reopen-trigger > .lg-button {
+    --lg-control-size: 44px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    padding: 0;
+    border-radius: 9999px;
+}
+
+.airport-sidebar-reopen-trigger > .lg-button > svg {
+    width: 20px;
+    height: 20px;
 }
 
 .adsbao-glisse-menu-row {
@@ -1257,14 +1401,33 @@ button.sidebar-telemetry-pill:hover {
 }
 
 .sidebar-filter-toggle {
-    --lg-control-size: 36px;
+    --lg-control-size: 44px;
     flex: none;
-    width: 36px;
-    height: 36px;
-    min-width: 36px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
     padding: 0;
     border-radius: 9999px;
     corner-shape: round;
+}
+
+.sidebar-filter-toggle svg {
+    width: 20px;
+    height: 20px;
+}
+
+@media (max-width: 768px) {
+    .sidebar-filter-toggle {
+        --lg-control-size: 50px;
+        width: 50px;
+        height: 50px;
+        min-width: 50px;
+    }
+
+    .sidebar-filter-toggle svg {
+        width: 22px;
+        height: 22px;
+    }
 }
 
 .sidebar-filter-toggle[data-open="true"] {

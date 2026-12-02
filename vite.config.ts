@@ -5,6 +5,7 @@ import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import {
+  ADSBAO_PWA_CACHE_REVISION,
   ADSBAO_PWA_PUBLIC_ASSET_PATHS,
   shouldPrecacheViteChunk,
 } from "./src/features/app-shell/pwaCachePolicy";
@@ -104,7 +105,10 @@ function adsbaoPwaServiceWorkerPlugin(version: string): Plugin {
 }
 
 function buildAdsbaoPrecacheRevision(precacheUrls: string[]) {
-  const hash = createHash("sha256").update(precacheUrls.join("\n"));
+  const hash = createHash("sha256")
+    .update(ADSBAO_PWA_CACHE_REVISION)
+    .update("\n")
+    .update(precacheUrls.join("\n"));
 
   // Include public bytes as well as their content-addressed URLs in the cache
   // revision, so every icon/manifest change installs a fresh static cache.

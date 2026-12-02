@@ -373,8 +373,8 @@ function resolveAircraftCanvasPalette(
     arrival: read("--aircraft-arrival", dark ? "#e5e5ea" : "#242426"),
     unknown: read("--aircraft-unknown", dark ? "#e5e5ea" : "#242426"),
     ground: read("--aircraft-ground", dark ? "#8e8e93" : "#6e6e73"),
-    // Focal target uses the semantic live/tracking signal; selected stays neutral.
-    focal: read("--aviation-live-signal", dark ? "#30d158" : "#16a34a"),
+    // Focal target uses crisp neutral monochrome signal; selected stays neutral.
+    focal: read("--aviation-live-signal", dark ? "#f5f5f7" : "#111111"),
     selected: read("--atc-signal-secondary", dark ? "#f5f5f7" : "#111111"),
     // Contrast halo separates dark glyphs on light maps and light glyphs on dark maps.
     halo: dark ? "rgba(0,0,0,0.72)" : "rgba(255,255,255,0.86)",

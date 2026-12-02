@@ -166,7 +166,7 @@ function MobilePrimaryContextPill({
             </span>
             <span className="mobile-primary-pill__count tabular-nums">
               <AnimatedNumber value={summary.count} />
-              <Plane size={11.5} strokeWidth={2} aria-hidden="true" />
+              <Plane size={14} strokeWidth={2} aria-hidden="true" />
             </span>
           </>
         ) : summary.trailingMetric ? (
@@ -185,9 +185,9 @@ function MobilePrimaryContextPill({
 
         <span className="mobile-primary-pill__affordance" aria-hidden="true">
           {mode === "flight" ? (
-            <ChevronUp size={13.5} strokeWidth={2.2} />
+            <ChevronUp size={20} strokeWidth={2.1} />
           ) : (
-            <Search size={12.5} strokeWidth={2.1} />
+            <Search size={19} strokeWidth={2.1} />
           )}
         </span>
       </Glass>
