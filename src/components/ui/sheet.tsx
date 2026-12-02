@@ -19,6 +19,8 @@ const forwardRef = React.forwardRef as <
 
 const Sheet = SheetPrimitive.Root
 
+const SheetClose = SheetPrimitive.Close
+
 const SheetPortal = SheetPrimitive.Portal
 
 const SheetOverlay = forwardRef(({ className, ...props }, ref) => (
@@ -33,7 +35,7 @@ const SheetOverlay = forwardRef(({ className, ...props }, ref) => (
 SheetOverlay.displayName = SheetPrimitive.Overlay.displayName
 
 const sheetVariants = cva(
-  "fixed z-50 gap-4 p-6 soft-sheet-motion data-[state=open]:animate-in data-[state=closed]:animate-out motion-reduce:animate-none motion-reduce:transition-none",
+  "fixed z-50 gap-4 p-6 outline-none focus:outline-none soft-sheet-motion data-[state=open]:animate-in data-[state=closed]:animate-out motion-reduce:animate-none motion-reduce:transition-none",
   {
     variants: {
       side: {
@@ -51,7 +53,7 @@ const sheetVariants = cva(
   }
 )
 
-const SheetContent = forwardRef(({ side = "right", className, overlayClassName, children, closeDisabled = false, ...props }, ref) => {
+const SheetContent = forwardRef(({ side = "right", className, overlayClassName, children, closeDisabled = false, hideClose = false, ...props }, ref) => {
   const { t } = useI18n()
 
   return (
@@ -59,12 +61,14 @@ const SheetContent = forwardRef(({ side = "right", className, overlayClassName, 
       <SheetOverlay className={overlayClassName} />
       <SheetPrimitive.Content asChild {...props}>
         <Glass variant="regular" ref={ref} className={cn(sheetVariants({ side }), className)}>
-          <SheetPrimitive.Close
-            disabled={closeDisabled}
-            className="soft-modal-close disabled:pointer-events-none [&>svg]:size-4">
-            <X className="h-4 w-4" />
-            <span className="sr-only">{t("ui.close")}</span>
-          </SheetPrimitive.Close>
+          {!hideClose ? (
+            <SheetPrimitive.Close
+              disabled={closeDisabled}
+              className="soft-modal-close disabled:pointer-events-none [&>svg]:size-4">
+              <X className="h-4 w-4" />
+              <span className="sr-only">{t("ui.close")}</span>
+            </SheetPrimitive.Close>
+          ) : null}
           {children}
         </Glass>
       </SheetPrimitive.Content>
@@ -111,6 +115,7 @@ SheetDescription.displayName = SheetPrimitive.Description.displayName
 
 export {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetHeader,
   SheetTitle,

@@ -1456,6 +1456,9 @@ button.sidebar-telemetry-pill:hover {
 
 .map-settings-sheet {
     position: fixed;
+    display: flex;
+    flex-direction: column;
+    outline: none;
     border-radius: var(--soft-popover-radius);
     corner-shape: round;
 }
@@ -1469,14 +1472,120 @@ button.sidebar-telemetry-pill:hover {
 }
 
 .map-settings-sheet .map-settings-inner {
-    max-height: min(440px, 52dvh);
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+    max-height: min(540px, calc(100dvh - 98px));
+    overflow: hidden;
+    border-radius: inherit;
 }
 
 .map-settings-sheet.map-settings-sheet--mobile .map-settings-inner {
-    max-height: min(480px, 58dvh);
+    max-height: min(560px, 74dvh);
+}
+
+.map-settings-sheet .map-settings-header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 14px 16px 10px;
+    border: 0;
+    text-align: left;
+}
+
+.map-settings-sheet .map-settings-header > * {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+}
+
+.map-settings-sheet .map-settings-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    color: var(--atc-text);
+}
+
+.map-settings-sheet .map-settings-close {
+    flex: 0 0 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 9999px !important;
+    background: var(--soft-icon-surface);
+    color: var(--atc-dim);
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+.map-settings-sheet .map-settings-close:hover {
+    background: var(--soft-row-selected);
+    color: var(--atc-text);
+}
+
+.map-settings-sheet .map-settings-close:focus-visible {
+    outline: 2px solid var(--lg-ring);
+    outline-offset: 2px;
+}
+
+.map-settings-sheet .map-settings-close:disabled {
+    pointer-events: none;
+    opacity: 0.45;
+}
+
+.map-settings-categories {
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 0 16px 10px;
+}
+
+/* Full-width balanced Glisse SegmentedControl inside MapSettingsSheet */
+.map-settings-sheet .adsbao-glisse-segmented.lg-segmented {
+    display: flex;
+    width: 100%;
+    --lg-tab-width: calc(100% / var(--lg-tabs, 3));
+}
+
+.map-settings-sheet .adsbao-glisse-segmented.lg-segmented > .lg-tab-labels:not(.lg-tab-lensed) {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.map-settings-sheet .adsbao-glisse-segmented.lg-segmented > .lg-tab-lensed {
+    right: var(--lg-tab-inset, 0px);
+}
+
+.map-settings-sheet .adsbao-glisse-segmented.lg-segmented :is(.lg-tab, .lg-tab-copy) {
+    flex: 1 1 0%;
+    width: auto;
+    min-width: 0;
+    padding-inline: 6px;
+    font-size: 12.5px;
+    text-align: center;
+    white-space: nowrap;
 }
 
 .map-settings-sheet .map-settings-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    gap: 12px;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    padding: 2px 16px 14px;
     scrollbar-width: none;
 }
 
@@ -1484,44 +1593,40 @@ button.sidebar-telemetry-pill:hover {
     display: none;
 }
 
-.map-settings-sheet .map-settings-header { padding: 10px 14px 4px; border: 0; }
-.map-settings-sheet .map-settings-header__copy { padding-block: 4px !important; }
-.map-settings-sheet .map-settings-header__rail {
-    align-self: center;
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
+.map-settings-sheet .map-settings-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
     padding: 0;
-    border-radius: 9999px;
-    background: var(--soft-icon-surface) !important;
-    color: var(--soft-reading-ink);
-    background-image: none !important;
-    box-shadow: none;
+    border-top: 0;
 }
 
-.map-settings-sheet .map-settings-close,
-.map-settings-sheet .map-settings-header button {
-    border-radius: 9999px !important;
-}
-
-.map-settings-sheet .map-settings-section { border-top: 0; }
 .map-settings-sheet .map-settings-section-title {
-    padding-left: 16px;
+    display: block;
+    min-height: 0;
+    margin: 0;
+    padding: 0 4px;
     letter-spacing: 0;
     text-transform: none;
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 600;
+    line-height: 1.3;
     color: var(--soft-label);
 }
 
 .map-settings-sheet :is(.map-settings-section-title, .map-settings-unit-row, .map-settings-rail-extension)::before,
-.map-settings-sheet .map-settings-list-group > .map-settings-segmented-control::before { display: none; }
+.map-settings-sheet .map-settings-list-group > .map-settings-segmented-control::before {
+    display: none !important;
+}
 
 .map-settings-sheet .map-settings-list-group {
-    margin: 0 12px 10px;
-    padding: 5px;
-    border-radius: var(--soft-group-radius) !important;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 4px;
+    border-radius: 18px !important;
     corner-shape: round;
     overflow: hidden;
     background: var(--soft-icon-surface);
@@ -1529,47 +1634,228 @@ button.sidebar-telemetry-pill:hover {
     box-shadow: none;
 }
 
-.map-settings-sheet .map-settings-list-group > * + * { border-top: 1px solid var(--soft-edge); }
-.map-settings-sheet .map-settings-list-group > .map-settings-segmented-control { padding: 5px 6px; }
+.map-settings-sheet .map-settings-list-group--options {
+    gap: 2px;
+}
 
+.map-settings-sheet .map-settings-list-group--options > * + * {
+    border-top: 0 !important;
+}
+
+.map-settings-sheet .map-settings-list-group:not(.map-settings-list-group--options) > * + * {
+    border-top: 1px solid var(--soft-edge);
+}
+
+/* Strict 20px icon + 1fr copy + right control grid across all 3 tabs */
 .map-settings-sheet .map-settings-row-rail {
-    align-self: center;
-    display: grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    margin-left: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    margin: 0;
     padding: 0;
-    border-radius: 9999px;
+    border-radius: 0;
     background: transparent !important;
-    color: var(--atc-dim);
-    box-shadow: none;
     background-image: none !important;
+    box-shadow: none;
+    color: var(--atc-dim);
+    transition: color 150ms ease;
+}
+
+.map-settings-sheet .map-settings-row-rail > svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+.map-settings-sheet :is(.map-settings-option-row:hover, .map-settings-option-row[data-active="true"], .map-settings-toggle-row:hover, .map-settings-toggle-row[data-active="true"]) .map-settings-row-rail {
+    color: var(--atc-text);
+}
+
+.map-settings-sheet .map-settings-row-copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+}
+
+.map-settings-sheet .map-settings-row-title {
+    display: block;
+    min-width: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--atc-text);
+}
+
+.map-settings-sheet .map-settings-row-subtitle {
+    display: block;
+    margin-top: 2px;
+    font-size: 10.5px;
+    line-height: 1.35;
+    color: var(--atc-dim);
+}
+
+.map-settings-sheet .map-settings-row-control {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-shrink: 0;
+}
+
+.map-settings-sheet .map-settings-row-head {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 12px;
+}
+
+.map-settings-sheet .map-settings-option-row {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) 20px;
+    align-items: center;
+    column-gap: 12px;
+    min-height: 48px;
+    padding: 9px 12px;
+    border-radius: 14px !important;
+    text-align: left;
+    color: var(--atc-text);
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+.map-settings-sheet .map-settings-option-row:hover {
+    background: var(--soft-row-hover);
+}
+
+.map-settings-sheet .map-settings-option-row[data-active="true"] {
+    background: var(--soft-row-selected);
+}
+
+.map-settings-sheet .soft-radio-row__check {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    color: var(--atc-text);
 }
 
 .map-settings-sheet .map-settings-toggle-row {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 12px;
+    min-height: 48px;
+    padding: 9px 12px;
+    border-radius: 14px !important;
     cursor: pointer;
-    border-radius: var(--soft-row-radius) !important;
-    padding-right: 10px;
+    text-align: left;
+    color: var(--atc-text);
+    transition: background-color 150ms ease, opacity 150ms ease;
 }
 
-.map-settings-sheet .map-settings-toggle-row:hover { background: var(--soft-row-hover); }
-.map-settings-sheet :is(.map-settings-unit-row, .map-settings-label-level-row, .map-settings-option-row) {
-    border-radius: var(--soft-row-radius) !important;
+.map-settings-sheet .map-settings-toggle-row:hover {
+    background: var(--soft-row-hover);
 }
-.map-settings-sheet .map-settings-unit-row { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 8px 10px; }
-.map-settings-sheet .map-settings-section > .map-settings-rail-extension { padding-left: 16px; padding-right: 12px; }
-.map-settings-categories { flex: none; margin: 2px 12px 4px; }
-.map-settings-draft-note { flex: none; margin: 2px 16px 4px; min-height: 18px; color: var(--atc-dim); font-size: 10.5px; line-height: 1.35; }
-.map-settings-radius-control { margin: 4px 6px 8px; }
+
+.map-settings-sheet .map-settings-toggle-row[data-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.map-settings-sheet .map-settings-toggle-row[data-disabled="true"]:hover {
+    background: transparent;
+}
+
+.map-settings-sheet .map-settings-label-level-row {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 12px 6px;
+    border-radius: 14px !important;
+}
+
+.map-settings-sheet .map-settings-value-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    background: var(--soft-row-selected);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--atc-dim);
+    white-space: nowrap;
+}
+
+.map-settings-sheet .map-settings-slider-slot {
+    padding: 0 2px;
+    margin-block: -2px;
+}
+
+.map-settings-sheet .map-settings-unit-row {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 14px !important;
+}
+
+.map-settings-sheet .map-settings-alert-item {
+    display: flex;
+    flex-direction: column;
+}
+
+.map-settings-sheet .map-settings-radius-wrap {
+    padding: 2px 12px 10px;
+}
+
+.map-settings-sheet .map-settings-radius-control {
+    margin: 0;
+}
+
+.map-settings-sheet .map-settings-section > .map-settings-rail-extension {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 2px 0 0 !important;
+    padding: 0 4px !important;
+}
+
+.map-settings-sheet .map-settings-note {
+    padding: 0;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--atc-dim);
+}
+
+.map-settings-sheet .map-settings-note--danger {
+    color: var(--atc-interaction-danger);
+}
 
 .map-settings-sheet .map-settings-footer {
-    border-top: 1px solid var(--soft-edge);
-    padding: 8px 12px;
+    flex: 0 0 auto;
+    border-top: 1px solid var(--soft-edge-strong);
+    padding: 10px 16px;
     background: transparent;
     display: flex;
+    align-items: center;
     justify-content: flex-end;
     gap: 8px;
+}
+
+.map-settings-sheet .map-settings-dirty-pill {
+    margin-right: auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--atc-dim);
 }
 
 .map-settings-sheet--mobile .map-settings-footer {
@@ -2027,7 +2313,6 @@ button.sidebar-telemetry-pill:hover {
 }
 
 @media (max-height: 480px) {
-    .map-settings-sheet--mobile .map-settings-header__copy { padding-block: 4px; }
-    .map-settings-sheet--mobile .map-settings-draft-note { min-height: 0; margin-top: 4px; margin-bottom: 4px; }
+    .map-settings-sheet--mobile .map-settings-header { padding-block: 10px 8px; }
     .map-settings-sheet--mobile .map-settings-footer { padding-top: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
 }
