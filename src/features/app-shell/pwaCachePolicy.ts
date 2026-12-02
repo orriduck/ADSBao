@@ -3,7 +3,7 @@ type ChunkLike = {
   moduleIds?: string[];
 };
 
-export const ADSBAO_PWA_CACHE_REVISION = "v3.23-neutral-ios27";
+export const ADSBAO_PWA_CACHE_REVISION = "v3.23-hig-concentric";
 
 export const ADSBAO_OFFLINE_NAVIGATION_PATHS = [
   "/",

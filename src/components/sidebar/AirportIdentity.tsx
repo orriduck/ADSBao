@@ -111,9 +111,9 @@ function AirportIdentity({
             title={onClose ? t("ui.close") : t("map.openDetails")}
           >
             {onClose ? (
-              <X size={14} strokeWidth={2} aria-hidden="true" />
+              <X size={16} strokeWidth={2} aria-hidden="true" />
             ) : (
-              <PanelLeftClose size={14} strokeWidth={1.9} aria-hidden="true" />
+              <PanelLeftClose size={16} strokeWidth={1.9} aria-hidden="true" />
             )}
           </button>
         ) : null}

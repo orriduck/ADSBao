@@ -269,13 +269,13 @@ export default function AircraftPreviewCard({
           {typeof onDismiss === "function" ? (
             <button
               type="button"
-              className="pointer-events-auto absolute right-[14px] top-[14px] z-[5] grid size-6 cursor-pointer place-items-center rounded-full text-atc-dim transition-[background-color,color,transform] duration-[var(--motion-ui-fast)] ease-[var(--motion-ease-out)] hover:bg-[var(--atc-control-surface-muted)] hover:text-atc-text active:scale-[0.92] focus-visible:bg-[var(--atc-control-surface-muted)] focus-visible:text-atc-text focus-visible:outline-2 focus-visible:outline-[var(--atc-action-focus-ring)] focus-visible:outline-offset-2"
+              className="pointer-events-auto absolute right-[14px] top-[14px] z-[5] grid size-8 cursor-pointer place-items-center rounded-full p-0 leading-none text-atc-dim transition-[background-color,color,transform] duration-[var(--motion-ui-fast)] ease-[var(--motion-ease-out)] hover:bg-[var(--atc-control-surface-muted)] hover:text-atc-text active:scale-[0.92] focus-visible:bg-[var(--atc-control-surface-muted)] focus-visible:text-atc-text focus-visible:outline-2 focus-visible:outline-[var(--atc-action-focus-ring)] focus-visible:outline-offset-2"
               aria-label={t("ui.close")}
               title={t("ui.close")}
               onPointerDown={(event) => event.stopPropagation()}
               onClick={onDismiss}
             >
-              <X aria-hidden="true" className="size-[14px]" strokeWidth={1.8} />
+              <X aria-hidden="true" className="block size-4" strokeWidth={2} />
             </button>
           ) : null}
           {!isAirport && !isNavaid && !isReportingPoint && (
@@ -366,7 +366,7 @@ export default function AircraftPreviewCard({
                       aria-label={t("preview.planeHunter")}
                       title={t("preview.planeHunter")}
                     >
-                      <Camera aria-hidden="true" className="size-[16px]" strokeWidth={1.8} />
+                      <Camera aria-hidden="true" className="block size-[18px]" strokeWidth={1.85} />
                     </MobilePreviewIconButton>
                   )}
                 </div>

@@ -104,20 +104,14 @@ export default function FlightSidebar({
       track={track}
       onGround={onGround}
       footer={
-        <FlightRadar24Link
-          identifier={flightRadarCallsign}
-          subject="aircraft"
-          flightAwareHref={
-            flightRadarCallsign
-              ? `https://www.flightaware.com/live/flight/${encodeURIComponent(flightRadarCallsign)}`
-              : ""
-          }
-          flightRadarHref={
-            flightRadarCallsign
-              ? `https://www.flightradar24.com/${encodeURIComponent(flightRadarCallsign)}`
-              : ""
-          }
-        />
+        flightRadarCallsign ? (
+          <FlightRadar24Link
+            identifier={flightRadarCallsign}
+            subject="aircraft"
+            flightAwareHref={`https://www.flightaware.com/live/flight/${encodeURIComponent(flightRadarCallsign)}`}
+            flightRadarHref={`https://www.flightradar24.com/${encodeURIComponent(flightRadarCallsign)}`}
+          />
+        ) : null
       }
     />
   );
@@ -130,20 +124,13 @@ export default function FlightSidebar({
       {flightTelemetryNode}
     </div>
   ) : (
-    <>
-      <Glass
-        variant="regular"
-        className="floating-island sidebar-header-island pointer-events-auto"
-      >
-        {flightIdentityNode}
-      </Glass>
-      <Glass
-        variant="regular"
-        className="floating-island floating-island--telemetry pointer-events-auto"
-      >
-        {flightTelemetryNode}
-      </Glass>
-    </>
+    <Glass
+      variant="regular"
+      className="floating-island sidebar-header-island pointer-events-auto"
+    >
+      {flightIdentityNode}
+      {flightTelemetryNode}
+    </Glass>
   );
 
   return (
@@ -217,7 +204,7 @@ function FlightIdentity({
   const routeLine = [route, phase, positionSourceBadge].filter(Boolean).join(" · ");
 
   return (
-    <div className="sidebar-compact-header sidebar-compact-header--solo">
+    <div className="sidebar-compact-header">
       <div className="sidebar-compact-header__top">
         <div className="flex min-w-0 flex-1 items-baseline gap-2">
           {airlineIconUrl ? (
@@ -255,9 +242,9 @@ function FlightIdentity({
             title={onClose ? t("ui.close") : t("map.openDetails")}
           >
             {onClose ? (
-              <X size={14} strokeWidth={2} aria-hidden="true" />
+              <X size={16} strokeWidth={2} aria-hidden="true" />
             ) : (
-              <PanelLeftClose size={14} strokeWidth={1.9} aria-hidden="true" />
+              <PanelLeftClose size={16} strokeWidth={1.9} aria-hidden="true" />
             )}
           </button>
         ) : null}
@@ -311,12 +298,13 @@ function FlightTelemetryStrip({
         : "";
 
   return (
-    <div className="sidebar-telemetry-strip sidebar-telemetry-strip--solo">
+    <div className="sidebar-telemetry-strip">
       <button
         type="button"
+        data-primary="true"
         data-active={alternateMetrics.speed === true ? "true" : undefined}
         onClick={() => toggleMetric?.("speed")}
-        className="sidebar-telemetry-pill"
+        className="sidebar-telemetry-pill sidebar-telemetry-pill--primary"
         title={t("metrics.speed")}
       >
         <span className="tabular-nums">
@@ -374,7 +362,7 @@ function FlightTelemetryStrip({
         </span>
       </button>
 
-      {footer ? <div className="ml-auto flex shrink-0 items-center">{footer}</div> : null}
+      {footer}
     </div>
   );
 }

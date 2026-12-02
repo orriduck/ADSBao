@@ -59,13 +59,13 @@ export default function AircraftPreviewMobileCard({
   return (
     <div className="mobile-preview-sign">
       <MobilePreviewIdentityBand icon={<Plane />}>
-        <div className="flex min-w-0 items-start gap-2.5">
+        <div className="flex min-w-0 items-center gap-3">
           {showPhoto ? (
             <img
               src={photoSrc}
               alt=""
               draggable="false"
-              className="mobile-preview-photo media-photo-color size-9 flex-none object-cover"
+              className="mobile-preview-photo media-photo-color size-11 flex-none object-cover"
               onError={() => setFailedPhotoSrc(photoSrc)}
             />
           ) : null}

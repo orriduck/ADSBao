@@ -29,10 +29,10 @@ export function SidebarLoadingHeader({
       </div>
 
       <div className="sidebar-telemetry-strip">
-        <Placeholder className="h-5 w-16 rounded-full" />
-        <Placeholder className="h-5 w-10 rounded-full" />
-        <Placeholder className="h-5 w-10 rounded-full" />
-        <Placeholder className="h-5 w-11 rounded-full" />
+        <Placeholder className="h-3.5 w-16 rounded-full" />
+        <Placeholder className="h-3.5 w-10 rounded-full" />
+        <Placeholder className="h-3.5 w-10 rounded-full" />
+        <Placeholder className="h-3.5 w-12 rounded-full" />
       </div>
     </>
   );
@@ -71,8 +71,8 @@ export function SidebarLoadingContent({
         className="sidebar-loading-skeleton sidebar-loading-skeleton--content flex min-h-0 flex-1 flex-col gap-2.5"
       >
         <div className="aircraft-table-search-row pointer-events-auto flex-none">
-          <Placeholder className="h-9 flex-1 rounded-full" />
-          <Placeholder className="size-9 rounded-full" />
+          <Placeholder className="h-[50px] flex-1 rounded-full" />
+          <Placeholder className="size-[50px] rounded-full" />
         </div>
         <div className="mobile-sheet-flight-list pointer-events-auto">
           <LoadingRows />
@@ -87,8 +87,8 @@ export function SidebarLoadingContent({
       className="sidebar-loading-skeleton sidebar-loading-skeleton--content floating-islands-stack"
     >
       <div className="aircraft-table-search-row pointer-events-auto">
-        <Placeholder className="h-9 flex-1 rounded-full" />
-        <Placeholder className="size-9 rounded-full" />
+        <Placeholder className="h-11 flex-1 rounded-full" />
+        <Placeholder className="size-11 rounded-full" />
       </div>
       <Glass
         variant="regular"

@@ -30,10 +30,10 @@
     --soft-icon-surface: rgba(0, 0, 0, 0.06);
     --soft-icon-shadow: none;
     --soft-island-radius: 28px;
-    --soft-island-compact-radius: 24px;
+    --soft-island-compact-radius: 26px;
     --soft-popover-radius: 28px;
     --soft-group-radius: 18px;
-    --soft-row-radius: 14px;
+    --soft-row-radius: 20px;
     --soft-rim: rgba(255, 255, 255, 0.94);
     --soft-edge: rgba(0, 0, 0, 0.075);
     --soft-row-hover: rgba(0, 0, 0, 0.052);
@@ -446,14 +446,14 @@
     backdrop-filter: none !important;
 }
 
-.floating-island--compact,
-.floating-island--filters,
-.floating-island--telemetry {
-    border-radius: var(--soft-island-compact-radius);
+.floating-island--compact {
+    border-radius: 26px;
+    padding: 6px;
 }
 
-.floating-island--compact {
-    padding: 4px 6px;
+.floating-island--filters,
+.floating-island--telemetry {
+    border-radius: 24px;
 }
 
 /* Scroll container lives on an inner wrapper (.floating-island__scroll) so
@@ -686,10 +686,19 @@
         0 -2px 8px var(--lg-drop);
 }
 
+.mobile-secondary-sheet :is(.lg-sheet-scroll, .lg-sheet-body, .sidebar-shell--sheet) {
+    position: static !important;
+}
+
+.mobile-secondary-sheet .lg-sheet-scroll.lg-scroll {
+    mask-image: none !important;
+    -webkit-mask-image: none !important;
+}
+
 .mobile-secondary-sheet .lg-sheet-body,
 .mobile-secondary-sheet .lg-sheet-panel[data-top] .lg-sheet-body {
     max-width: none;
-    padding: 16px 14px 0;
+    padding: 18px 18px 0;
     overflow: hidden !important;
 }
 
@@ -698,7 +707,7 @@
     flex-direction: column;
     min-height: 0;
     width: 100%;
-    height: calc(var(--mobile-sheet-visible-height, 62dvh) - 16px);
+    height: calc(var(--mobile-sheet-visible-height, 62dvh) - 18px);
     padding-bottom: max(12px, env(safe-area-inset-bottom));
     outline: none;
     transition: height 200ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -724,38 +733,45 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
-    padding-bottom: 8px;
+    padding-bottom: 12px;
     border-bottom: 1px solid var(--soft-edge);
 }
 
 .mobile-sheet-overview .sidebar-compact-header {
-    padding: 2px 2px 2px;
+    position: static;
+    padding: 0 46px 4px 0;
 }
 
+/* Concentric inside .lg-sheet-panel (R_outer = 32px): 36x36 button (R_inner = 18px) at top/right 14px -> 18 + 14 = 32 */
 .mobile-sheet-overview .sidebar-compact-header__collapse {
-    width: 50px;
-    height: 50px;
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 3;
+    width: 36px;
+    height: 36px;
 }
 
 .mobile-sheet-overview .sidebar-compact-header__collapse svg {
-    width: 22px;
-    height: 22px;
+    width: 18px;
+    height: 18px;
 }
 
 .mobile-sheet-overview .sidebar-telemetry-strip {
-    padding: 2px 0 0;
-    column-gap: 1.5px;
-    row-gap: 3px;
+    padding: 2px 42px 0 0;
+    column-gap: 6px;
+    row-gap: 4px;
 }
 
-.mobile-sheet-overview .sidebar-telemetry-pill {
-    height: 24px;
-    padding: 0 4.5px;
-    font-size: 10.2px;
+.mobile-sheet-overview .sidebar-telemetry-pill,
+.mobile-sheet-overview .sidebar-telemetry-link {
+    height: auto;
+    padding: 0;
+    font-size: 12.5px;
 }
 
 .sidebar-filter-pills--sheet {
-    padding: 2px 2px 4px;
+    padding: 2px 0 4px;
     gap: 6px;
 }
 
@@ -1121,15 +1137,23 @@
 .adsbao-zoom-popover__action:disabled { opacity: 0.45; cursor: default; }
 
 /* ==========================================================================
-   SEGMENT 1: COMPACT HEADER ISLAND & SINGLE-LINE CAPSULE TELEMETRY STRIP
+   SEGMENT 1: APPLE HIG CONCENTRIC HEADER ISLAND & SINGLE-KEYLINE METADATA
+   Outer island R_outer = 28px; Collapse circle 32x32 (R_inner = 16px) at
+   exact top: 12px, right: 12px (16 + 12 = 28); Single vertical left keyline = 18px.
    ========================================================================== */
 
+.sidebar-header-island {
+    position: relative;
+}
+
 .sidebar-compact-header {
-    padding: 11px 14px 4px;
+    position: relative;
+    padding: 16px 52px 4px 18px;
 }
 
 .sidebar-compact-header--solo {
-    padding: 11px 14px;
+    position: relative;
+    padding: 16px 52px 16px 18px;
 }
 
 .sidebar-compact-header__top {
@@ -1142,7 +1166,7 @@
 
 .sidebar-compact-header__title {
     margin: 0;
-    font-size: 18px;
+    font-size: 19px;
     font-weight: 600;
     line-height: 1.15;
     letter-spacing: -0.03em;
@@ -1151,31 +1175,35 @@
 
 .sidebar-compact-header[data-identity-kind="place"] .sidebar-compact-header__title {
     font-family: var(--font-place);
-    font-size: 17.5px;
-    font-weight: 500;
+    font-size: 18px;
+    font-weight: 600;
     letter-spacing: -0.02em;
 }
 
 .sidebar-compact-header__inline-name {
-    font-size: 12px;
+    font-size: 12.5px;
     line-height: 1.25;
     color: var(--soft-label);
 }
 
 .sidebar-compact-header__subtitle {
-    margin-top: 2px;
-    font-size: 11.5px;
+    margin-top: 3px;
+    font-size: 12px;
     line-height: 1.3;
     color: var(--soft-label);
 }
 
 .sidebar-compact-header__collapse {
-    display: inline-grid;
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: grid;
     place-items: center;
     flex: none;
-    width: 26px;
-    height: 26px;
+    width: 32px;
+    height: 32px;
     padding: 0;
+    line-height: 0;
     border: 0;
     border-radius: 9999px !important;
     corner-shape: round;
@@ -1183,6 +1211,12 @@
     color: var(--soft-label);
     cursor: pointer;
     transition: background-color 140ms ease, color 140ms ease;
+}
+
+.sidebar-compact-header__collapse svg {
+    display: block;
+    width: 16px;
+    height: 16px;
 }
 
 .sidebar-compact-header__collapse:hover {
@@ -1195,81 +1229,128 @@
     outline-offset: -2px;
 }
 
-/* Compact telemetry strip inside Segment 1 (tight pills + clean wrap so FA/FR24 never clip) */
+/* Apple Maps Place Header metadata row: aligned strictly on x = 18px keyline
+   with trailing middle-dot separators (so wrapped lines NEVER start with a leading dot),
+   zero mismatched single-item pill boxes, and >= 16px edge clearance */
 .sidebar-telemetry-strip {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    column-gap: 1.5px;
-    row-gap: 2px;
-    padding: 1px 8px 8px 9px;
+    align-items: baseline;
+    column-gap: 6px;
+    row-gap: 4px;
+    padding: 3px 18px 16px 18px;
     overflow: visible;
 }
 
 .sidebar-telemetry-strip--solo {
-    padding: 6px 9px;
+    padding: 12px 18px;
+}
+
+.sidebar-telemetry-strip > :is(.sidebar-telemetry-pill, .sidebar-telemetry-link):not(:last-child)::after,
+.sidebar-external-links > .sidebar-telemetry-link:not(:last-child)::after {
+    content: "·";
+    margin-left: 3px;
+    color: var(--soft-faint);
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1;
+    opacity: 0.72;
+    text-decoration: none;
+    pointer-events: none;
 }
 
 .sidebar-telemetry-pill {
     display: inline-flex;
     flex: none;
-    align-items: center;
-    gap: 2px;
-    height: 22px;
-    padding: 0 4.2px;
+    align-items: baseline;
+    gap: 3px;
+    height: auto;
+    min-height: 0;
+    padding: 0;
     border: 0;
-    border-radius: 9999px !important;
-    corner-shape: round;
-    background: transparent;
+    border-radius: 0 !important;
+    background: transparent !important;
     color: var(--soft-label);
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 500;
-    line-height: 1;
+    line-height: 1.35;
     white-space: nowrap;
     cursor: pointer;
-    transition: background-color 140ms ease, color 140ms ease;
+    font-variant-numeric: tabular-nums;
+    transition: color 140ms ease;
 }
 
-.sidebar-telemetry-pill--static { cursor: default; }
-
-button.sidebar-telemetry-pill:hover {
-    background: var(--soft-row-hover);
-    color: var(--soft-reading-ink);
+.sidebar-telemetry-pill--static {
+    cursor: default;
 }
 
-.sidebar-telemetry-pill[data-active="true"] {
-    background: var(--soft-row-selected);
+.sidebar-telemetry-pill--primary {
     color: var(--soft-reading-ink);
     font-weight: 600;
 }
 
-.sidebar-telemetry-pill__label {
-    font-weight: 400;
-    opacity: 0.85;
-}
-
-.sidebar-telemetry-pill[data-active="true"] .sidebar-telemetry-pill__label {
-    font-weight: 500;
+.sidebar-telemetry-pill--primary .sidebar-telemetry-pill__label {
+    font-weight: 600;
     opacity: 1;
 }
 
-.sidebar-telemetry-pill:focus-visible {
+button.sidebar-telemetry-pill:hover {
+    background: transparent !important;
+    color: var(--soft-reading-ink);
+}
+
+.sidebar-telemetry-pill:not(.sidebar-telemetry-pill--primary)[data-active="true"] {
+    background: transparent !important;
+    color: var(--soft-reading-ink);
+    font-weight: 600;
+}
+
+.sidebar-telemetry-pill:not(.sidebar-telemetry-pill--primary)[data-active="true"] > span {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.sidebar-telemetry-pill__label {
+    font-weight: 500;
+    opacity: 0.92;
+}
+
+.sidebar-telemetry-pill:focus-visible,
+.sidebar-telemetry-link:focus-visible {
     outline: 2px solid var(--soft-accent);
-    outline-offset: -2px;
+    outline-offset: 2px;
+    border-radius: 4px !important;
 }
 
 .sidebar-external-links {
-    gap: 1px !important;
-    font-size: 9.5px !important;
+    display: contents;
 }
 
-.sidebar-external-links a {
-    border-radius: 9999px !important;
-    padding: 2px 3px !important;
+.sidebar-telemetry-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 1.5px;
+    padding: 0 !important;
+    border: 0;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: var(--soft-label);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.35;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 140ms ease;
+}
+
+.sidebar-telemetry-link:hover {
+    background: transparent !important;
+    color: var(--soft-reading-ink);
 }
 
 /* ==========================================================================
-   SEGMENT 2 & SEGMENT 3: BARE FLOATING SEARCH + SHORT LIST ISLANDS
+   SEGMENT 2 & SEGMENT 3: BARE FLOATING SEARCH + CONCENTRIC LIST ISLANDS
+   Outer list island R_outer = 28px; Inner padding = 8px; Row radius = 20px (20 + 8 = 28)
    ========================================================================== */
 
 /* Bare floating SearchField capsule over the canvas/map (zero outer card!) */
@@ -1282,11 +1363,17 @@ button.sidebar-telemetry-pill:hover {
 }
 
 .floating-island--compact {
-    padding: 4px 6px;
+    border-radius: 26px;
+    padding: 6px;
+}
+
+.floating-island--compact > * {
+    border-radius: 20px !important;
+    corner-shape: round;
 }
 
 .search-screen .dither-content-stack {
-    padding: 6px;
+    padding: 8px;
     gap: 6px;
 }
 
@@ -1444,13 +1531,13 @@ button.sidebar-telemetry-pill:hover {
     background: var(--aviation-live-signal);
 }
 
-/* Detached compact Filter Island when opened */
+/* Detached compact Filter Island when opened (R_outer = 24px: 10px padding + 14px pill radius = 24px) */
 .sidebar-filter-pills {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 5px;
-    padding: 8px 10px;
+    gap: 6px;
+    padding: 10px;
 }
 
 .sidebar-filter-chip {
@@ -1458,15 +1545,15 @@ button.sidebar-telemetry-pill:hover {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    height: 25px;
-    max-width: 136px;
-    padding: 0 9px;
+    height: 28px;
+    max-width: 144px;
+    padding: 0 11px;
     border: 1px solid var(--soft-edge);
     border-radius: 9999px !important;
     corner-shape: round;
     background: transparent;
     color: var(--soft-label);
-    font-size: 11px;
+    font-size: 11.5px;
     font-weight: 500;
     line-height: 1;
     cursor: pointer;
@@ -1488,14 +1575,14 @@ button.sidebar-telemetry-pill:hover {
 .sidebar-filter-reset {
     display: inline-flex;
     align-items: center;
-    height: 25px;
-    padding: 0 9px;
+    height: 28px;
+    padding: 0 10px;
     border: 0;
     border-radius: 9999px !important;
     corner-shape: round;
     background: transparent;
     color: var(--soft-label);
-    font-size: 11px;
+    font-size: 11.5px;
     font-weight: 500;
     cursor: pointer;
 }
@@ -1522,10 +1609,10 @@ button.sidebar-telemetry-pill:hover {
     outline-offset: -2px;
 }
 
-/* Segment 3: Short Flight List Island — crisp, 100% opaque row legibility */
+/* Segment 3: Short Flight List Island — concentric R_outer = 28px = 8px inset + 20px row radius */
 .airport-map-kit .aircraft-table-list-card {
     margin: 0 !important;
-    padding: 5px 6px !important;
+    padding: 8px !important;
     background: transparent !important;
 }
 
@@ -1541,7 +1628,7 @@ button.sidebar-telemetry-pill:hover {
     position: relative;
     height: var(--wayfinding-traffic-row-height) !important;
     min-height: var(--wayfinding-traffic-row-height) !important;
-    padding: 0 10px 0 8px !important;
+    padding: 0 12px 0 10px !important;
     border-bottom: 0 !important;
     border-radius: var(--soft-row-radius) !important;
     corner-shape: round;
@@ -1881,10 +1968,11 @@ button.sidebar-telemetry-pill:hover {
 }
 
 .map-settings-sheet.map-settings-sheet--mobile {
-    border-radius: var(--soft-popover-radius) var(--soft-popover-radius) 0 0;
+    border-radius: 32px 32px 0 0;
 }
 
 .map-settings-sheet .map-settings-inner {
+    position: relative;
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;
@@ -1907,7 +1995,7 @@ button.sidebar-telemetry-pill:hover {
     gap: 12px;
     flex: 0 0 auto;
     margin: 0;
-    padding: 14px 16px 10px;
+    padding: 16px 52px 12px 18px;
     border: 0;
     text-align: left;
 }
@@ -1926,20 +2014,30 @@ button.sidebar-telemetry-pill:hover {
     color: var(--atc-text);
 }
 
+/* Concentric inside MapSettingsSheet (R_outer = 28px): 32x32 button (R_inner = 16px) at top/right 12px -> 16 + 12 = 28 */
 .map-settings-sheet .map-settings-close {
-    flex: 0 0 30px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 30px;
-    height: 30px;
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
     padding: 0;
+    line-height: 0;
     border: 0;
     border-radius: 9999px !important;
     background: var(--soft-icon-surface);
     color: var(--atc-dim);
     cursor: pointer;
     transition: background-color 150ms ease, color 150ms ease;
+}
+
+.map-settings-sheet--mobile .map-settings-close {
+    top: 14px;
+    right: 14px;
+    width: 36px;
+    height: 36px;
 }
 
 .map-settings-sheet .map-settings-close:hover {
@@ -1960,7 +2058,7 @@ button.sidebar-telemetry-pill:hover {
 .map-settings-categories {
     flex: 0 0 auto;
     margin: 0;
-    padding: 0 16px 10px;
+    padding: 0 18px 10px;
 }
 
 /* Full-width balanced Glisse SegmentedControl inside MapSettingsSheet */
@@ -1998,7 +2096,7 @@ button.sidebar-telemetry-pill:hover {
     overflow-y: auto;
     overflow-x: hidden;
     overscroll-behavior: contain;
-    padding: 2px 16px 14px;
+    padding: 2px 18px 14px;
     scrollbar-width: none;
 }
 
@@ -2252,7 +2350,7 @@ button.sidebar-telemetry-pill:hover {
 .map-settings-sheet .map-settings-footer {
     flex: 0 0 auto;
     border-top: 1px solid var(--soft-edge-strong);
-    padding: 10px 16px;
+    padding: 12px;
     background: transparent;
     display: flex;
     align-items: center;
@@ -2301,12 +2399,15 @@ button.sidebar-telemetry-pill:hover {
 }
 
 /* Focused Preview Cards — Desktop & Mobile (`[data-ui="mobile-preview-card"]` & `.aircraft-preview-card`)
-   Genuine <Glass variant="regular"> — unlayered position: fixed so Glisse's unlayered
-   .lg-glass { position: relative } never overrides Tailwind @layer utilities `fixed`! */
+   Apple HIG Concentric Geometry (R_outer = 30px):
+   - Close circle: 32x32 (R_inner = 16px) at top: 14px, right: 14px -> 16 + 14 = 30px
+   - Photo banner: margin: 8px 8px 0 + border-radius: 22px -> 22 + 8 = 30px
+   - Action row: padding: 10px + 40px Track capsule / 40x40 Camera circle (R_inner = 20px) -> 20 + 10 = 30px
+   - Single vertical left keyline: x = 18px across header, route, and telemetry! */
 [data-ui="mobile-preview-card"],
 .aircraft-preview-card {
     position: fixed;
-    border-radius: var(--soft-island-radius);
+    border-radius: 30px !important;
     corner-shape: round;
 }
 
@@ -2326,6 +2427,10 @@ button.sidebar-telemetry-pill:hover {
     color: var(--atc-text) !important;
 }
 
+:root .aircraft-preview-metadata-card:not(.aircraft-preview-metadata-card--airport):not(.aircraft-preview-metadata-card--airspace):not(.aircraft-preview-metadata-card--sign) {
+    padding: 16px 18px !important;
+}
+
 .aircraft-preview-detail-band,
 .airspace-preview-detail-band,
 .airspace-preview-description-band,
@@ -2335,54 +2440,91 @@ button.sidebar-telemetry-pill:hover {
     border-top: 1px solid var(--soft-edge) !important;
 }
 
-/* Circular 28x28 Apple icon badge inside focused preview cards */
+/* Eliminate off-axis floating gray rail circles so callsign, route, and telemetry share one x = 18px keyline */
 .mobile-preview-identity-rail,
 .aircraft-preview-identity-band > .aircraft-preview-wayfinding-rail,
 .aircraft-preview-wayfinding-rail {
-    align-self: center !important;
-    align-items: center !important;
-    justify-content: center !important;
-    height: 28px !important;
-    width: 28px !important;
-    margin-left: 10px !important;
-    padding: 0 !important;
-    border-radius: 9999px !important;
-    corner-shape: round;
-    background: var(--soft-icon-surface) !important;
-    color: var(--soft-reading-ink) !important;
-    box-shadow: none !important;
+    display: none !important;
 }
 
-.aircraft-preview-metadata-card:not(.aircraft-preview-metadata-card--airport):not(.aircraft-preview-metadata-card--airspace):not(.aircraft-preview-metadata-card--sign) > .aircraft-preview-wayfinding-rail {
-    top: 14px !important;
-    bottom: auto !important;
-    left: 2px !important;
+.mobile-preview-identity-band,
+.aircraft-preview-identity-band {
+    display: block !important;
 }
 
-.mobile-preview-identity-content {
-    padding: 11px 40px 10px 10px !important;
+.mobile-preview-identity-content,
+.aircraft-preview-identity-content {
+    padding: 16px 52px 12px 18px !important;
 }
 
-/* Framed top aircraft photo inside desktop bottom-right focused card (concentric 28 - 6 = 22px radius) */
+.mobile-preview-meta-line {
+    padding: 10px 18px !important;
+}
+
+.mobile-preview-selector-row,
+.airspace-preview-selector-band,
+.aircraft-preview-detail-band,
+.airspace-preview-detail-band,
+.airspace-preview-description-band {
+    padding-left: 18px !important;
+    padding-right: 18px !important;
+}
+
+/* Framed top aircraft photo inside desktop bottom-right focused card (concentric 30 - 8 = 22px radius) */
 [data-ui="mobile-preview-card"][data-placement="bottom-right"][data-has-top-media="true"]
-    .aircraft-preview-media-card {
-    height: 136px;
-    margin: 6px 6px 0;
+    .aircraft-preview-media-card,
+.aircraft-preview-card__media-slot > .aircraft-preview-media-card {
+    width: auto !important;
+    max-width: none !important;
+    height: 144px;
+    margin: 8px 8px 0 !important;
     border: 1px solid var(--soft-edge);
-    border-radius: 22px;
+    border-radius: 22px !important;
     overflow: hidden;
     box-shadow: none;
 }
 
-/* Circular 1:1 dismiss button on focused preview cards */
+.aircraft-preview-photo__credit {
+    right: 10px !important;
+    bottom: 8px !important;
+    padding: 2px 7px !important;
+    border-radius: 9999px !important;
+    background: rgba(15, 20, 26, 0.52) !important;
+    color: rgba(255, 255, 255, 0.92) !important;
+    font-size: 9px !important;
+    line-height: 1.3 !important;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+[data-ui="mobile-preview-card"][data-placement="bottom-right"][data-has-top-media="true"]
+    .mobile-preview-identity-content {
+    padding-top: 12px !important;
+    padding-right: 18px !important;
+}
+
+/* Concentric 32x32 (R_inner = 16px) 1:1 dismiss button at exact top: 14px, right: 14px (16 + 14 = 30px) */
 [data-ui="mobile-preview-card"] > button[aria-label],
 .aircraft-preview-card > button[aria-label] {
-    width: 26px !important;
-    height: 26px !important;
+    top: 14px !important;
+    right: 14px !important;
+    display: grid !important;
+    place-items: center !important;
+    width: 32px !important;
+    height: 32px !important;
+    padding: 0 !important;
+    line-height: 0 !important;
     border-radius: 9999px !important;
     corner-shape: round;
     background: var(--soft-icon-surface) !important;
     color: var(--soft-label) !important;
+}
+
+[data-ui="mobile-preview-card"] > button[aria-label] svg,
+.aircraft-preview-card > button[aria-label] svg {
+    display: block;
+    width: 16px !important;
+    height: 16px !important;
 }
 
 [data-ui="mobile-preview-card"] > button[aria-label]:hover,
@@ -2393,13 +2535,13 @@ button.sidebar-telemetry-pill:hover {
 
 [data-ui="mobile-preview-card"][data-placement="bottom-right"][data-has-top-media="true"]
     > button[aria-label] {
-    top: 14px;
-    right: 14px;
+    top: 14px !important;
+    right: 14px !important;
     background: rgba(20, 20, 22, 0.56) !important;
     color: #ffffff !important;
 }
 
-/* Full-capsule Track CTA + 1:1 circular Plane Hunter button */
+/* Concentric Bottom Action Row: padding: 10px + 40px Track capsule / 40x40 1:1 Camera circle (20 + 10 = 30px) */
 .aircraft-preview-card__track-btn,
 .aircraft-preview-card__track-btn:visited,
 :root[data-theme="dark"] .aircraft-preview-card__track-btn,
@@ -2408,13 +2550,15 @@ button.sidebar-telemetry-pill:hover {
     display: inline-flex !important;
     align-items: center;
     justify-content: center;
-    min-height: 36px;
+    height: 40px;
+    min-height: 40px;
     background: var(--soft-icon-surface) !important;
     color: var(--atc-text) !important;
     border: 1px solid var(--soft-edge) !important;
     border-radius: 9999px !important;
     corner-shape: round;
     box-shadow: none !important;
+    font-size: 13px !important;
     font-weight: 600;
     text-transform: none;
 }
@@ -2442,8 +2586,9 @@ button.sidebar-telemetry-pill:hover {
 .aircraft-preview-card__divider { background: none; }
 .mobile-preview-actions,
 .aircraft-preview-metadata-card--airport > .aircraft-preview-card__actions {
-    padding: 8px 10px 10px;
+    padding: 10px;
     border: 0;
+    border-top: 1px solid var(--soft-edge);
     background: transparent !important;
     gap: 8px;
 }
@@ -2452,22 +2597,29 @@ button.sidebar-telemetry-pill:hover {
     border-radius: 9999px !important;
 }
 
-.mobile-preview-action-row { gap: 8px; }
-.mobile-preview-track-button { min-height: 38px; }
+.mobile-preview-action-row { gap: 8px; align-items: center; }
+.mobile-preview-track-button { height: 40px; min-height: 40px; }
 .mobile-preview-icon-button {
-    width: 38px;
-    height: 38px;
-    min-height: 38px;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0;
+    line-height: 0;
     border: 1px solid var(--soft-edge);
     border-radius: 9999px !important;
     corner-shape: round;
     background: var(--soft-icon-surface) !important;
+    color: var(--soft-reading-ink) !important;
     box-shadow: none;
 }
 .mobile-preview-icon-button:hover { background: var(--soft-row-selected) !important; }
 .mobile-preview-icon-button:focus-visible { outline: 2px solid var(--soft-accent); outline-offset: -3px; }
+/* Mobile thumbnail at 18px inset inside 30px card -> border-radius: 12px (12 + 18 = 30px) */
 .mobile-preview-photo { border-radius: 12px; }
-.aircraft-preview-media-card { border: 0; border-radius: 20px; box-shadow: var(--soft-inset), var(--soft-lift); }
+.aircraft-preview-media-card { border: 0; border-radius: 22px; box-shadow: var(--soft-inset), var(--soft-lift); }
 
 /* Map airport / navaid / spot callout pills — sleek 9999px Apple Maps capsules
    (intentionally zero backdrop-filter per badge so 50+ map badges stay 120fps) */
