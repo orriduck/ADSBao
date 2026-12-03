@@ -174,7 +174,7 @@ export default function AirportMap({
     exiting: false,
   });
   const [currentTheme, setCurrentTheme] = useState(() => resolveCurrentTheme());
-  const compactRunwayAnnotations = Number(zoom) <= AIRPORT_MAP_ZOOM.approach;
+  const compactRunwayAnnotations = Number(leafletZoom) <= AIRPORT_MAP_ZOOM.approach;
   const mapInteraction = useMemo(
     () => resolveAirportMapInteraction(mapInteractionMode),
     [mapInteractionMode],
@@ -234,21 +234,25 @@ export default function AirportMap({
 
   useEffect(() => {
     if (!mapEl.current || mapRef.current || !initialCenter) return undefined;
+    const gestureZoomMode = mapInteraction.allowsDragging ? true : "center";
     const map = L.map(mapEl.current, {
       center: [initialCenter.lat, initialCenter.lon],
       zoom,
       minZoom: AIRPORT_MAP_FIT_ZOOM_MIN,
-      maxZoom: AIRPORT_MAP_ZOOM_MAX,
-      zoomSnap: 0.25,
-      zoomDelta: 0.5,
+      maxZoom: Math.max(AIRPORT_MAP_ZOOM_MAX, 16),
+      zoomSnap: 0.1,
+      zoomDelta: 0.75,
+      wheelPxPerZoomLevel: 90,
       zoomControl: false,
       attributionControl: false,
-      // Zoom stays on the map-range control. Each route explicitly selects
-      // whether its real-time map view permits dragging.
-      scrollWheelZoom: false,
+      // Native gesture-driven zoom & pan: two-finger pinch/spread, drag,
+      // trackpad pinch, scroll wheel, and double-tap/double-click.
+      scrollWheelZoom: gestureZoomMode,
       dragging: mapInteraction.allowsDragging,
-      touchZoom: false,
-      doubleClickZoom: false,
+      touchZoom: gestureZoomMode,
+      doubleClickZoom: gestureZoomMode,
+      bounceAtZoomLimits: true,
+      inertia: true,
       boxZoom: false,
       keyboard: false,
       tap: false,
@@ -274,11 +278,16 @@ export default function AirportMap({
   }, [canInitializeMap]);
 
   useEffect(() => {
-    if (!mapInstance) return;
+    const map = mapRef.current;
+    if (!map) return;
+    const gestureZoomMode = mapInteraction.allowsDragging ? true : "center";
+    map.options.scrollWheelZoom = gestureZoomMode;
+    map.options.touchZoom = gestureZoomMode;
+    map.options.doubleClickZoom = gestureZoomMode;
     if (mapInteraction.allowsDragging) {
-      mapInstance.dragging.enable();
+      map.dragging.enable();
     } else {
-      mapInstance.dragging.disable();
+      map.dragging.disable();
       mapDragRef.current = false;
     }
   }, [mapInstance, mapInteraction.allowsDragging]);
@@ -368,12 +377,18 @@ export default function AirportMap({
     const lockedOcclusionWidth = floatingSidebarAwareRef.current
       ? getFloatingSidebarOcclusionWidth(map)
       : 0;
-    const resolveOffsetAwareView = (position = focalCenter) => {
+    const resolveOffsetAwareView = (position = focalCenter, targetZoom?: number) => {
+      const activeZoom =
+        typeof targetZoom === "number" && Number.isFinite(targetZoom)
+          ? targetZoom
+          : Number.isFinite(map.getZoom?.())
+            ? map.getZoom()
+            : zoom;
       const targetCenter =
         lockedOcclusionWidth > 0
-          ? getOffsetMapCenter(map, position, zoom, lockedOcclusionWidth)
+          ? getOffsetMapCenter(map, position, activeZoom, lockedOcclusionWidth)
           : ([position.lat, position.lon] as any);
-      return targetCenter;
+      return { targetCenter, activeZoom };
     };
     const resolveCurrentFocalPosition = () => {
       const lat = Number(focalVisualPositionRef?.current?.lat);
@@ -383,9 +398,11 @@ export default function AirportMap({
         : focalCenter;
     };
     const setOffsetAwareView = () => {
-      const targetCenter = resolveOffsetAwareView(resolveCurrentFocalPosition());
+      const { targetCenter, activeZoom } = resolveOffsetAwareView(
+        resolveCurrentFocalPosition(),
+      );
       map.invalidateSize();
-      map.setView(targetCenter, zoom, {
+      map.setView(targetCenter, activeZoom, {
         animate: false,
       });
     };
@@ -428,7 +445,7 @@ export default function AirportMap({
             return keepsAnimating();
           }
           lastVisualPosition = { lat, lon };
-          const targetCenter = resolveOffsetAwareView({ lat, lon });
+          const { targetCenter } = resolveOffsetAwareView({ lat, lon });
           const targetPoint = map.latLngToContainerPoint(targetCenter);
           const centerPoint = map.getSize().divideBy(2);
           const offset = targetPoint.subtract(centerPoint);
@@ -812,13 +829,13 @@ export default function AirportMap({
             runwayMap={runwayMap}
             surfaceMap={surfaceMap}
             theme={currentTheme}
-            zoom={zoom}
+            zoom={leafletZoom}
           />
           <AirportGroundLightingLayer
             runwayMap={runwayMap}
             surfaceMap={surfaceMap}
             theme={currentTheme}
-            zoom={zoom}
+            zoom={leafletZoom}
           />
           {icao && (
             <AirportMarker
@@ -827,14 +844,14 @@ export default function AirportMap({
               icao={icao}
               airport={airport}
               aircraft={aircraft}
-              zoom={zoom}
+              zoom={leafletZoom}
               groundRadiusNm={groundRadiusNm}
             />
           )}
           <NearbyAirportLayer
             airports={nearbyAirportLayerDisplay.airports}
             theme={currentTheme}
-            zoom={zoom}
+            zoom={leafletZoom}
             selectedIcao={selectedAirportIcao}
             onSelectAirport={onSelectAirport}
             showAirportBadges={nearbyAirportLayerDisplay.showAirportBadges}
@@ -885,7 +902,7 @@ export default function AirportMap({
             runwayMap={runwayMap}
             surfaceMap={surfaceMap}
             theme={currentTheme}
-            zoom={zoom}
+            zoom={leafletZoom}
             compact={compactRunwayAnnotations}
             showBeams={runwayAnnotationVisibility.showBeams}
             showBadges={false}
@@ -894,7 +911,7 @@ export default function AirportMap({
           <CandidateWatchingSpotsLayer
             enabled={showCandidateWatchingSpots}
             spots={candidateWatchingSpots}
-            zoom={zoom}
+            zoom={leafletZoom}
             selectedSpotId={selectedCandidateWatchingSpotId}
             onSelectSpot={onSelectCandidateWatchingSpot}
           />

@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, ChevronRight, Home } from "lucide-react";
-import { Glass, Slider, Toolbar, type ToolbarItem } from "glisse";
+import { Glass, Toolbar, type ToolbarItem } from "glisse";
 import { getThemeIconKey } from "@/features/app-shell/themePreference";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { buildPageNavigationHref } from "@/features/app-shell/navigationModel";
@@ -15,12 +15,6 @@ const SETTINGS_ICON_KEY = "slidersHorizontal";
 function MapControlRail({
   menuPlacement = "bottom",
   mobileLayout = false,
-  activeZoom = 10,
-  zoomMin = 10,
-  zoomMax = 15,
-  zoomDisabled = false,
-  zoomAdjustmentDisabled = false,
-  onZoom,
   traceItems = [],
   currentTheme,
   themeTitle,
@@ -43,11 +37,13 @@ function MapControlRail({
   const railRef = useRef<HTMLDivElement>(null);
   const refreshItem = useAppRefreshToolbarItem();
 
-  const currentZoom = Math.max(
-    zoomMin,
-    Math.min(zoomMax, Math.round(Number(activeZoom)) || zoomMin),
+  const hasMapMenuItems = Boolean(
+    onRecenter ||
+      showSettings ||
+      traceItems.length > 0 ||
+      (mobileLayout && !refreshItem.hasUpdate),
   );
-  const zoomTitle = t("map.viewMenuTitle", { label: `${currentZoom}x` });
+  const mapMenuTitle = t("map.viewMenu");
 
   useEffect(() => {
     if (!zoomOpen) return undefined;
@@ -108,11 +104,10 @@ function MapControlRail({
 
   const toolsGroup = useMemo<ToolbarItem[]>(() => {
     const group: ToolbarItem[] = [];
-    if (showZoom) {
+    if (showZoom && hasMapMenuItems) {
       group.push({
-        label: zoomTitle,
+        label: mapMenuTitle,
         icon: <MapControlIcon iconKey="map" />,
-        disabled: Boolean(zoomDisabled) && !showSettings && !onRecenter,
         pressed: zoomOpen || Boolean(settingsOpen),
         onSelect: handleToggleZoom,
       });
@@ -131,16 +126,15 @@ function MapControlRail({
   }, [
     handleOpenSettings,
     handleToggleZoom,
+    hasMapMenuItems,
+    mapMenuTitle,
     mobileLayout,
-    onRecenter,
     refreshItem,
     settingsOpen,
     showSettings,
     showZoom,
     t,
-    zoomDisabled,
     zoomOpen,
-    zoomTitle,
   ]);
 
   const toolbarItems = useMemo(
@@ -168,7 +162,7 @@ function MapControlRail({
 
   return (
     <div ref={railRef} className="map-control-rail-wrap relative inline-flex items-center pointer-events-auto">
-      {showZoom && zoomOpen ? (
+      {showZoom && hasMapMenuItems && zoomOpen ? (
         <Glass
           variant="regular"
           role="group"
@@ -176,32 +170,6 @@ function MapControlRail({
           data-placement={menuPlacement}
           className={`adsbao-zoom-popover absolute z-dropdown ${popoverPlacementClass}`}
         >
-          <div className="adsbao-zoom-popover__zoom-block">
-            <div className="adsbao-zoom-popover__header">
-              <span className="adsbao-zoom-popover__title">{t("map.viewMenu")}</span>
-              <span className="adsbao-zoom-popover__value">{currentZoom}x</span>
-            </div>
-            <div className="adsbao-zoom-popover__slider-row">
-              <span className="adsbao-zoom-popover__tick">{zoomMin}x</span>
-              <div className="min-w-0 flex-1">
-                <Slider
-                  aria-label={t("map.viewMenu")}
-                  min={zoomMin}
-                  max={zoomMax}
-                  step={1}
-                  value={currentZoom}
-                  disabled={Boolean(zoomDisabled || zoomAdjustmentDisabled)}
-                  onValueChange={(nextValue) => {
-                    if (!zoomAdjustmentDisabled) {
-                      onZoom?.(Number(nextValue));
-                    }
-                  }}
-                />
-              </div>
-              <span className="adsbao-zoom-popover__tick">{zoomMax}x</span>
-            </div>
-          </div>
-
           {(onRecenter || showSettings || (mobileLayout && !refreshItem.hasUpdate)) ? (
             <div className="adsbao-zoom-popover__section">
               {onRecenter ? (
