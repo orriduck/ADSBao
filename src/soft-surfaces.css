@@ -979,12 +979,22 @@
     flex-shrink: 0;
 }
 
+.mobile-secondary-sheet .airport-time-status-bar {
+    padding: 0 2px 8px;
+}
+
+.mobile-secondary-sheet .mobile-sheet-compact-header {
+    padding: 2px 0 10px;
+}
+
 .mobile-sheet-tabs {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     flex: 1 1 auto;
     min-width: 0;
+    padding: 3px 0;
     overflow-x: auto;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
@@ -992,6 +1002,49 @@
 
 .mobile-sheet-tabs::-webkit-scrollbar {
     display: none;
+}
+
+.mobile-sheet-tabs__indicator {
+    position: absolute;
+    top: 3px;
+    left: 0;
+    height: 38px;
+    border-radius: 9999px;
+    corner-shape: round;
+    pointer-events: none;
+    z-index: 0;
+    background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.78) 0%,
+        rgba(255, 255, 255, 0.56) 100%
+    );
+    -webkit-backdrop-filter: blur(14px) saturate(1.8);
+    backdrop-filter: blur(14px) saturate(1.8);
+    box-shadow:
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.92),
+        inset 0 -0.5px 0 rgba(15, 23, 34, 0.08),
+        0 0 0 0.5px rgba(15, 23, 34, 0.08),
+        0 2px 8px rgba(15, 23, 34, 0.07);
+    will-change: transform, width;
+}
+
+.mobile-sheet-tabs__indicator[data-ready="true"] {
+    transition:
+        transform 340ms cubic-bezier(0.32, 0.72, 0, 1),
+        width 340ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+:root[data-theme="dark"] .mobile-sheet-tabs__indicator {
+    background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.22) 0%,
+        rgba(255, 255, 255, 0.12) 100%
+    );
+    box-shadow:
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.28),
+        inset 0 -0.5px 0 rgba(0, 0, 0, 0.28),
+        0 0 0 0.5px rgba(255, 255, 255, 0.14),
+        0 2px 10px rgba(0, 0, 0, 0.28);
 }
 
 /* Universal horizontal scroll edge-fade cue */
@@ -1043,11 +1096,14 @@
 }
 
 .mobile-sheet-tab {
+    position: relative;
+    z-index: 1;
     flex: none;
     height: 38px;
     padding: 0 15px;
     border: 0;
     border-radius: 9999px;
+    corner-shape: round;
     background: transparent;
     color: var(--soft-label);
     font-size: 13.5px;
@@ -1055,26 +1111,113 @@
     letter-spacing: -0.01em;
     white-space: nowrap;
     cursor: pointer;
-    transition: background-color 140ms ease, color 140ms ease;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+        color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mobile-sheet-tab:active {
+    transform: scale(0.96);
 }
 
 .mobile-sheet-tab[data-active="true"] {
-    background: var(--soft-icon-surface);
+    background: transparent;
     color: var(--soft-reading-ink);
     font-weight: 600;
+}
+
+.mobile-sheet-tab--solo[data-active="true"] {
+    background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.78) 0%,
+        rgba(255, 255, 255, 0.56) 100%
+    );
+    -webkit-backdrop-filter: blur(14px) saturate(1.8);
+    backdrop-filter: blur(14px) saturate(1.8);
+    box-shadow:
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.92),
+        0 0 0 0.5px rgba(15, 23, 34, 0.08),
+        0 2px 8px rgba(15, 23, 34, 0.07);
+}
+
+:root[data-theme="dark"] .mobile-sheet-tab--solo[data-active="true"] {
+    background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.22) 0%,
+        rgba(255, 255, 255, 0.12) 100%
+    );
+    box-shadow:
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.28),
+        0 0 0 0.5px rgba(255, 255, 255, 0.14),
+        0 2px 10px rgba(0, 0, 0, 0.28);
 }
 
 .mobile-sheet-compact-close {
     flex: none;
     display: grid;
     place-items: center;
-    width: 36px;
-    height: 36px;
+    width: 38px;
+    height: 38px;
     border: 0;
     border-radius: 9999px;
-    background: var(--soft-icon-surface);
+    corner-shape: round;
+    background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.68) 0%,
+        rgba(255, 255, 255, 0.46) 100%
+    );
+    -webkit-backdrop-filter: blur(14px) saturate(1.8);
+    backdrop-filter: blur(14px) saturate(1.8);
+    box-shadow:
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.88),
+        0 0 0 0.5px rgba(15, 23, 34, 0.08),
+        0 1px 4px rgba(15, 23, 34, 0.06);
     color: var(--soft-label);
     cursor: pointer;
+    transition:
+        background-color 180ms ease,
+        color 180ms ease,
+        transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mobile-sheet-compact-close:active {
+    transform: scale(0.94);
+}
+
+:root[data-theme="dark"] .mobile-sheet-compact-close {
+    background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.18) 0%,
+        rgba(255, 255, 255, 0.1) 100%
+    );
+    box-shadow:
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.24),
+        0 0 0 0.5px rgba(255, 255, 255, 0.12),
+        0 1px 5px rgba(0, 0, 0, 0.24);
+}
+
+@keyframes sheetPaneEnter {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 5px, 0);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+.mobile-sheet-secondary-scroll {
+    animation: sheetPaneEnter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mobile-sheet-tabs__indicator[data-ready="true"],
+    .mobile-sheet-secondary-scroll {
+        transition: none;
+        animation: none;
+    }
 }
 
 .mobile-secondary-sheet {
@@ -1214,6 +1357,23 @@
 .mobile-secondary-sheet .mobile-sheet-flight-list {
     margin: 0 !important;
     padding: 2px 0 6px !important;
+}
+
+.mobile-secondary-sheet .aircraft-table-scroll-shell {
+    padding: 0 !important;
+}
+
+.mobile-secondary-sheet .aircraft-table-card {
+    padding: 0 4px !important;
+}
+
+.mobile-secondary-sheet .aircraft-table-row-values {
+    padding-right: 0 !important;
+}
+
+.mobile-secondary-sheet .aircraft-table-card::after {
+    left: 30px;
+    right: 4px;
 }
 
 /* Legacy mobile open sidebar fallback */
@@ -3403,22 +3563,37 @@ button.sidebar-telemetry-pill:hover {
     color: var(--soft-faint);
 }
 
-/* Quick-Jump Pills */
+/* Quick-Jump Pills — Liquid Glass capsules */
 .home-quick-jump-pill {
     display: inline-flex;
     align-items: center;
     gap: 7px;
     height: 36px;
     padding: 0 14px;
-    border: 1px solid rgba(15, 23, 34, 0.1);
+    border: 0;
     border-radius: 9999px;
     corner-shape: round;
-    background: rgba(255, 255, 255, 0.78);
+    background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.72) 0%,
+        rgba(255, 255, 255, 0.5) 100%
+    );
+    -webkit-backdrop-filter: blur(18px) saturate(1.85);
+    backdrop-filter: blur(18px) saturate(1.85);
+    box-shadow:
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.92),
+        inset 0 -0.5px 0 rgba(15, 23, 34, 0.06),
+        0 0 0 0.5px rgba(15, 23, 34, 0.085),
+        0 2px 8px rgba(15, 23, 34, 0.06);
     color: var(--soft-reading-ink);
     font-size: 13px;
     line-height: 1;
     cursor: pointer;
-    transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+        background 200ms cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 200ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @media (max-width: 768px), (pointer: coarse) {
@@ -3430,14 +3605,45 @@ button.sidebar-telemetry-pill:hover {
 }
 
 :root[data-theme="dark"] .home-quick-jump-pill {
-    border-color: rgba(255, 255, 255, 0.085);
-    background: rgba(255, 255, 255, 0.045);
+    background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.14) 0%,
+        rgba(255, 255, 255, 0.07) 100%
+    );
+    box-shadow:
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.22),
+        inset 0 -0.5px 0 rgba(0, 0, 0, 0.3),
+        0 0 0 0.5px rgba(255, 255, 255, 0.12),
+        0 2px 10px rgba(0, 0, 0, 0.28);
 }
 
 .home-quick-jump-pill:hover {
-    background: var(--soft-row-selected);
-    border-color: var(--soft-accent-rim);
+    background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.86) 0%,
+        rgba(255, 255, 255, 0.64) 100%
+    );
+    box-shadow:
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.98),
+        0 0 0 0.5px rgba(15, 23, 34, 0.13),
+        0 4px 12px rgba(15, 23, 34, 0.09);
     transform: translateY(-1px);
+}
+
+:root[data-theme="dark"] .home-quick-jump-pill:hover {
+    background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.2) 0%,
+        rgba(255, 255, 255, 0.11) 100%
+    );
+    box-shadow:
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.28),
+        0 0 0 0.5px rgba(255, 255, 255, 0.18),
+        0 4px 14px rgba(0, 0, 0, 0.34);
+}
+
+.home-quick-jump-pill:active {
+    transform: scale(0.965);
 }
 
 .home-quick-jump-pill__code {
@@ -4886,34 +5092,153 @@ button.sidebar-telemetry-pill:hover {
     padding: 2px 20px 14px;
 }
 
-/* Full-width balanced Glisse SegmentedControl inside MapSettingsSheet */
+/* Full-width balanced Liquid Glass SegmentedControl inside MapSettingsSheet
+   Selected thumb sits UNDER the outer Liquid Glass specular glaze (::after) */
 .map-settings-sheet .adsbao-glisse-segmented.lg-segmented {
     display: flex;
     width: 100%;
+    isolation: isolate;
+    --lg-control-size: 42px;
+    --lg-tab-height: 42px;
+    --lg-thumb-inset: 3px;
     --lg-tab-width: calc(100% / var(--lg-tabs, 3));
 }
 
+.map-settings-sheet .adsbao-glisse-segmented.lg-segmented > .lg-tab-bar-glass {
+    z-index: 0;
+    background-color: rgba(118, 118, 128, 0.11) !important;
+    background-image: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.42) 0%,
+        rgba(255, 255, 255, 0.18) 100%
+    ) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(1.85) !important;
+    backdrop-filter: blur(16px) saturate(1.85) !important;
+    box-shadow:
+        inset 0 1px 2px rgba(15, 23, 34, 0.06),
+        0 0 0 0.5px rgba(15, 23, 34, 0.08) !important;
+}
+
+:root[data-theme="dark"] .map-settings-sheet .adsbao-glisse-segmented.lg-segmented > .lg-tab-bar-glass {
+    background-color: rgba(255, 255, 255, 0.06) !important;
+    background-image: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.1) 0%,
+        rgba(255, 255, 255, 0.03) 100%
+    ) !important;
+    box-shadow:
+        inset 0 1px 2px rgba(0, 0, 0, 0.34),
+        0 0 0 0.5px rgba(255, 255, 255, 0.12) !important;
+}
+
+/* Selected background sits inside the track, glazed by the outer glass overlay */
+.map-settings-sheet .adsbao-glisse-segmented.lg-segmented > .lg-segmented-thumb {
+    z-index: 1;
+    background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.78) 0%,
+        rgba(255, 255, 255, 0.58) 100%
+    );
+    box-shadow:
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.9),
+        0 2px 8px rgba(15, 23, 34, 0.08),
+        0 0 0 0.5px rgba(15, 23, 34, 0.06);
+}
+
+:root[data-theme="dark"] .map-settings-sheet .adsbao-glisse-segmented.lg-segmented > .lg-segmented-thumb {
+    background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.24) 0%,
+        rgba(255, 255, 255, 0.14) 100%
+    );
+    box-shadow:
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.26),
+        0 2px 10px rgba(0, 0, 0, 0.32),
+        0 0 0 0.5px rgba(255, 255, 255, 0.14);
+}
+
+/* Outer Liquid Glass specular glaze enveloping the entire capsule + selected thumb */
+.map-settings-sheet .adsbao-glisse-segmented.lg-segmented::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.34) 0%,
+        rgba(255, 255, 255, 0.06) 44%,
+        rgba(255, 255, 255, 0) 60%,
+        rgba(255, 255, 255, 0.16) 100%
+    );
+    box-shadow:
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.78),
+        inset 0 -0.75px 0.5px rgba(255, 255, 255, 0.32),
+        inset 0 0 0 0.5px rgba(15, 23, 34, 0.06);
+}
+
+:root[data-theme="dark"] .map-settings-sheet .adsbao-glisse-segmented.lg-segmented::after {
+    background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.14) 0%,
+        rgba(255, 255, 255, 0.02) 44%,
+        rgba(255, 255, 255, 0) 60%,
+        rgba(255, 255, 255, 0.06) 100%
+    );
+    box-shadow:
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.24),
+        inset 0 -0.75px 0.5px rgba(255, 255, 255, 0.08),
+        inset 0 0 0 0.5px rgba(255, 255, 255, 0.1);
+}
+
 .map-settings-sheet .adsbao-glisse-segmented.lg-segmented > .lg-tab-labels:not(.lg-tab-lensed) {
+    z-index: 3;
     flex: 1 1 auto;
     min-width: 0;
 }
 
 .map-settings-sheet .adsbao-glisse-segmented.lg-segmented > .lg-tab-lensed {
+    z-index: 3;
     right: var(--lg-tab-inset, 0px);
+}
+
+.map-settings-sheet .adsbao-glisse-segmented.lg-segmented > .lg-tab-lens {
+    z-index: 4;
 }
 
 .map-settings-sheet .adsbao-glisse-segmented.lg-segmented :is(.lg-tab, .lg-tab-copy) {
     flex: 1 1 0%;
     width: auto;
     min-width: 0;
-    min-height: 36px;
-    padding-inline: 8px;
-    font-size: 13px;
+    height: var(--lg-tab-height);
+    padding-inline: 10px;
+    font-size: 13.5px;
+    font-weight: 500;
     text-align: center;
     white-space: nowrap;
+    transition:
+        color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.map-settings-sheet .adsbao-glisse-segmented.lg-segmented .lg-tab:active {
+    transform: scale(0.97);
+}
+
+@keyframes mapSettingsBodyEnter {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 6px, 0);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
 }
 
 .map-settings-sheet .map-settings-body {
+    animation: mapSettingsBodyEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;
@@ -5073,7 +5398,14 @@ button.sidebar-telemetry-pill:hover {
     border-radius: 14px !important;
     text-align: left;
     color: var(--atc-text);
-    transition: background-color 150ms ease, color 150ms ease;
+    transition:
+        background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+        color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.map-settings-sheet .map-settings-option-row:active {
+    transform: scale(0.985);
 }
 
 .map-settings-sheet .map-settings-option-row:hover {
@@ -5197,6 +5529,39 @@ button.sidebar-telemetry-pill:hover {
     align-items: center;
     justify-content: flex-end;
     gap: 10px;
+}
+
+.map-settings-sheet .map-settings-footer .lg-button:not([data-variant="filled"]) {
+    background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.72) 0%,
+        rgba(255, 255, 255, 0.48) 100%
+    );
+    -webkit-backdrop-filter: blur(16px) saturate(1.8);
+    backdrop-filter: blur(16px) saturate(1.8);
+    box-shadow:
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.9),
+        0 0 0 0.5px rgba(15, 23, 34, 0.09),
+        0 2px 8px rgba(15, 23, 34, 0.06);
+    transition:
+        background 200ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root[data-theme="dark"] .map-settings-sheet .map-settings-footer .lg-button:not([data-variant="filled"]) {
+    background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.16) 0%,
+        rgba(255, 255, 255, 0.08) 100%
+    );
+    box-shadow:
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.24),
+        0 0 0 0.5px rgba(255, 255, 255, 0.14),
+        0 2px 10px rgba(0, 0, 0, 0.28);
+}
+
+.map-settings-sheet .map-settings-footer .lg-button:active:not(:disabled) {
+    transform: scale(0.965);
 }
 
 .map-settings-sheet--mobile .map-settings-footer {

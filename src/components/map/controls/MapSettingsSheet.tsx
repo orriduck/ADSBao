@@ -807,14 +807,14 @@ export default function MapSettingsSheet({
 
           <div className="map-settings-footer">
             <Button
-              size="md"
+              size="lg"
               disabled={saving}
               onClick={() => handleOpenChange(false)}
             >
               {t("mapSettings.cancel")}
             </Button>
             <Button
-              size="md"
+              size="lg"
               variant="filled"
               loading={saving}
               disabled={!onSaveMapSettings || !dirty}

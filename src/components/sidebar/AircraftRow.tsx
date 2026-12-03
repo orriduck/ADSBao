@@ -94,7 +94,7 @@ function AircraftRow({
             </span>
           ) : null}
         </span>
-        <span className="flex items-baseline gap-0.5 text-[calc(11px*var(--sb-body-scale))] text-atc-text">
+        <span className="flex min-w-[74px] items-baseline justify-end gap-0.5 text-[calc(11px*var(--sb-body-scale))] text-atc-text">
           {cue ? (
             <span
               aria-hidden="true"
