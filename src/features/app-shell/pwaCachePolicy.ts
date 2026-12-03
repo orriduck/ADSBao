@@ -12,12 +12,12 @@ export const ADSBAO_OFFLINE_NAVIGATION_PATHS = [
 ] as const;
 
 export const ADSBAO_PWA_PUBLIC_ASSET_PATHS = [
-  "/manifest.a956dc2876.webmanifest",
-  "/icon.77be1d6192.png",
-  "/icon-192.6c267132a0.png",
-  "/favicon-32.3a0ae552d1.png",
-  "/apple-icon.a228283872.png",
-  "/brand/adsbao-logo.208ed0cdef.png",
+  "/manifest.85fe33367a.webmanifest",
+  "/icon.bd9017ca4f.png",
+  "/icon-192.2c77204985.png",
+  "/favicon-32.b5de8813b8.png",
+  "/apple-icon.7558751716.png",
+  "/brand/adsbao-logo.5b4bc5dfad.png",
 ] as const;
 
 export const ADSBAO_NETWORK_ONLY_PATHS = [
