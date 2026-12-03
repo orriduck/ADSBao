@@ -56,15 +56,15 @@ const ATTITUDE_TAU_S = 0.2; // frame-rate-independent attitude damping constant
 const AIRCRAFT_3D_BASE_PX = 26;
 const MOUSEMOVE_THROTTLE_MS = 60;
 
-// Per-layer motion cadence — smooth 60fps at airport/detail zoom and 30fps at
-// regional zoom so airborne aircraft glide continuously without stepping.
-const MAP_MOTION_MIN_INTERVAL_MS = 1000 / 60;
+// Per-layer motion cadence — native display rAF (0ms throttle = 60/120fps) at
+// airport/approach zoom or when tracking a focal plane so aircraft glide with
+// zero integer-ms frame skips.
 function resolveMotionIntervalMs(map: any, isFocal: boolean) {
-  if (isFocal) return MAP_MOTION_MIN_INTERVAL_MS;
+  if (isFocal) return 0;
   const zoom = typeof map?.getZoom === "function" ? map.getZoom() : 12;
-  if (zoom >= 12) return 1000 / 60;
-  if (zoom >= 9) return 1000 / 30;
-  return 1000 / 15;
+  if (zoom >= 11) return 0;
+  if (zoom >= 9) return 28;
+  return 55;
 }
 
 function latLngFinite(lat: any, lon: any) {
@@ -402,6 +402,7 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
     this._hitPoints = hitPoints;
     this._anyAnimating = anyAnimating;
     this._lastDraw = now;
+    if (anyAnimating) this._startLoop();
     recordAircraftCanvasFrame({
       drawMs:
         (typeof performance !== "undefined" ? performance.now() : Date.now()) -
@@ -448,6 +449,7 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
     for (const id of Array.from(this._attitude.keys()) as string[]) {
       if (!liveIds.has(id)) this._attitude.delete(id);
     }
+    this._anyAnimating = nextMotion.size > 0;
     this._startLoop();
     this._requestRender();
   },

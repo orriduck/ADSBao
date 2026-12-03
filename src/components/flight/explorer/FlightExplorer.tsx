@@ -975,6 +975,30 @@ function FlightExplorerContent({ callsign }) {
     : focalAltitudeMetric
       ? `${focalAltitudeMetric.value}${focalAltitudeMetric.suffix || ""}`
       : "";
+  const focalSpeedMetric = formatFlightTelemetryMetric({
+    metric: "speed",
+    value: toFiniteCoordinate(enrichedTrackedAircraft?.velocity),
+    alternate: telemetryAlternates.speed === true,
+  });
+  const focalSpeedLabel = focalSpeedMetric
+    ? `${focalSpeedMetric.value}${focalSpeedMetric.suffix || ""}`
+    : "";
+  const focalVsMetric = formatFlightTelemetryMetric({
+    metric: "vs",
+    value: toFiniteCoordinate(enrichedTrackedAircraft?.baroRate),
+    alternate: telemetryAlternates.vs === true,
+  });
+  const focalVerticalSpeedLabel = focalVsMetric
+    ? `${focalVsMetric.value}${focalVsMetric.suffix || ""}`
+    : "";
+  const focalTrackVal = toFiniteCoordinate(enrichedTrackedAircraft?.track);
+  const focalHeadingLabel =
+    focalTrackVal != null ? `${Math.round(focalTrackVal)}°` : "";
+  const focalPhaseLabel = enrichedTrackedAircraft?.onGround
+    ? t("aircraft.ground")
+    : focalAltitudeLabel
+      ? t("aircraft.airborne")
+      : "";
   const focalTypeDisplay = resolveAircraftDisplayModel(
     enrichedTrackedAircraft || {},
   );
@@ -1105,6 +1129,12 @@ function FlightExplorerContent({ callsign }) {
               routeLabel={enrichedTrackedAircraft?.flightRouteLabel || ""}
               typeLabel={focalTypeLabel}
               altitudeLabel={focalAltitudeLabel}
+              speedLabel={focalSpeedLabel}
+              verticalSpeedLabel={focalVerticalSpeedLabel}
+              headingLabel={focalHeadingLabel}
+              phaseLabel={focalPhaseLabel}
+              registration={enrichedTrackedAircraft?.registration || ""}
+              icao24={enrichedTrackedAircraft?.icao24 || ""}
               airlineIconUrl={focalAirlineIconUrl}
             />
           ) : null}
