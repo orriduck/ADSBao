@@ -522,8 +522,58 @@
     z-index: var(--z-index-map-panel);
 }
 
+.airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"] {
+    --app-sidebar-width: min(368px, calc(44vw - var(--app-safe-area-left, 0px)));
+}
+
 .airport-map-kit[data-client-horizontal-obstruction="true"][data-client-orientation="landscape"] .airport-desktop-sidebar {
     left: calc(14px + var(--app-safe-area-left, 0px));
+}
+
+.sidebar-landscape-card {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 28px);
+    max-height: calc(100dvh - 28px);
+    padding: 10px 12px 10px;
+    border-radius: 26px !important;
+    overflow: hidden;
+    contain: layout style paint;
+}
+
+.sidebar-landscape-card .sidebar-shell--sheet {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0%;
+    min-height: 0;
+    height: 100% !important;
+    overflow: hidden;
+}
+
+.sidebar-landscape-card .sidebar-shell-body,
+.sidebar-landscape-card .sidebar-shell-main {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.sidebar-landscape-card .mobile-sheet-compact-header {
+    padding: 2px 4px 8px;
+}
+
+.sidebar-landscape-card .airport-time-status-bar {
+    padding: 2px 4px 8px;
+}
+
+.mobile-sheet-compact-close[data-active="true"] {
+    background: var(--soft-reading-ink);
+    color: var(--soft-column);
+}
+
+.airport-map-kit--sidebar-open[data-client-mobile-device="true"][data-client-orientation="landscape"] .z-map-legend {
+    left: calc(var(--app-sidebar-width) + var(--app-safe-area-left, 0px) + 26px) !important;
 }
 
 .airport-map-kit .airport-desktop-sidebar[data-open="false"] {

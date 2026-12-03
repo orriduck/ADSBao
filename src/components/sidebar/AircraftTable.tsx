@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { memo, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Check,
@@ -68,6 +68,7 @@ function AircraftTable({
   fill = true,
   aircraftLoading = false,
   surface = "islands",
+  hideSearch = false,
 }: Record<string, any>) {
   const { t } = useI18n();
   const {
@@ -85,6 +86,13 @@ function AircraftTable({
   const [listScrollElement, setListScrollElement] =
     useState<HTMLDivElement | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const prevHideSearchRef = useRef(hideSearch);
+  useEffect(() => {
+    if (prevHideSearchRef.current && !hideSearch) {
+      searchRef.current?.focus({ preventScroll: true });
+    }
+    prevHideSearchRef.current = hideSearch;
+  }, [hideSearch]);
 
   const selectedTypes = useMemo(
     () => (Array.isArray(typeFilter) ? typeFilter : []),
@@ -397,44 +405,46 @@ function AircraftTable({
       data-empty-results={hasEmptyResults ? "true" : undefined}
       data-aircraft-loading={showAircraftListLoading ? "true" : undefined}
     >
-      <div className="aircraft-table-search-row pointer-events-auto flex-none">
-        <SearchField
-          ref={searchRef}
-          size="md"
-          autoComplete="off"
-          spellCheck={false}
-          value={query}
-          onValueChange={setQuery}
-          onKeyDown={(event) => {
-            if (event.key === "Escape" && !event.nativeEvent.isComposing) {
-              event.preventDefault();
-              setQuery("");
+      {!hideSearch ? (
+        <div className="aircraft-table-search-row pointer-events-auto flex-none">
+          <SearchField
+            ref={searchRef}
+            size="md"
+            autoComplete="off"
+            spellCheck={false}
+            value={query}
+            onValueChange={setQuery}
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                setQuery("");
+              }
+            }}
+            placeholder={t("sidebar.searchPlaceholder")}
+            aria-label={t("sidebar.searchAria")}
+            style={{ flex: 1, maxWidth: "none" }}
+          />
+          <Button
+            className="sidebar-filter-toggle"
+            data-open={filtersOpen ? "true" : undefined}
+            data-filtered={hasCustomFilters ? "true" : undefined}
+            aria-expanded={filtersOpen}
+            aria-label={t("sidebar.filtersAria")}
+            title={t("sidebar.filtersAria")}
+            onClick={() => setFiltersOpen((open) => !open)}
+            icon={
+              <span className="adsbao-toolbar-icon-wrap">
+                <SlidersHorizontal strokeWidth={1.85} aria-hidden="true" />
+                {hasCustomFilters ? (
+                  <span className="sidebar-filter-toggle__dot" aria-hidden="true" />
+                ) : null}
+              </span>
             }
-          }}
-          placeholder={t("sidebar.searchPlaceholder")}
-          aria-label={t("sidebar.searchAria")}
-          style={{ flex: 1, maxWidth: "none" }}
-        />
-        <Button
-          className="sidebar-filter-toggle"
-          data-open={filtersOpen ? "true" : undefined}
-          data-filtered={hasCustomFilters ? "true" : undefined}
-          aria-expanded={filtersOpen}
-          aria-label={t("sidebar.filtersAria")}
-          title={t("sidebar.filtersAria")}
-          onClick={() => setFiltersOpen((open) => !open)}
-          icon={
-            <span className="adsbao-toolbar-icon-wrap">
-              <SlidersHorizontal strokeWidth={1.85} aria-hidden="true" />
-              {hasCustomFilters ? (
-                <span className="sidebar-filter-toggle__dot" aria-hidden="true" />
-              ) : null}
-            </span>
-          }
-        />
-      </div>
+          />
+        </div>
+      ) : null}
 
-      {filtersOpen ? (
+      {!hideSearch && filtersOpen ? (
         isSheetSurface ? (
           <div
             className="sidebar-filter-pills sidebar-filter-pills--sheet pointer-events-auto flex-none"

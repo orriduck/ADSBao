@@ -745,6 +745,7 @@ function AirportExplorerContent({
           <AirportExplorerDesktopSidebar
             open={sidebarOpen}
             width={desktopSidebarWidth}
+            compactLandscape={clientDeviceLayout.useDesktopMobileLandscapeLayout}
             sidebarProps={sidebarProps}
           />
         )}
