@@ -15,9 +15,11 @@ import { useMapInstance } from "./MapContext";
 import { subscribeAircraftMotionFrame } from "./aircraftMotionFrameLoop";
 import {
   beginAircraftMotionState,
+  calculateAircraftAttitude,
   calculateAircraftVisualPosition,
   peekAircraftDisplayedPosition,
   shouldAnimateAircraftVisualPosition,
+  type AircraftAttitude,
 } from "../../utils/aircraftMotion";
 import { getAircraftIdentity } from "../../features/airport/context/airportContextUiModel";
 import { ensureAirportMapPane } from "../../features/airport/map/mapPane";
@@ -28,6 +30,7 @@ import {
   type AircraftDrawDescriptor,
 } from "../../features/aircraft/canvas/aircraftCanvasModel";
 import {
+  colorFor,
   drawAircraftGlyph,
   drawAircraftLabel,
   type AircraftCanvasPalette,
@@ -38,23 +41,30 @@ import {
 } from "../../features/aircraft/canvas/aircraftSpriteCache";
 import { recordAircraftCanvasFrame } from "../../features/aircraft/canvas/aircraftCanvasPerfMonitor";
 import { resolveAircraftCanvasDpr } from "../../features/aircraft/canvas/aircraftCanvasResolution";
+import {
+  getAircraft3DMesh,
+  getHelicopterRotorMounts,
+  setAircraft3DMeshReadyCallback,
+} from "../../features/aircraft/webgl/aircraft3DMeshStore";
+import {
+  Aircraft3DRenderer,
+  type Aircraft3DRenderItem,
+} from "../../features/aircraft/webgl/aircraft3DRenderer";
 
 const HIT_RADIUS_PX = 17; // matches the old 34px invisible hit target
-const HEADING_EASE = 0.25; // per-draw catch-up toward target heading
+const ATTITUDE_TAU_S = 0.2; // frame-rate-independent attitude damping constant
+const AIRCRAFT_3D_BASE_PX = 22;
 const MOUSEMOVE_THROTTLE_MS = 60;
 
-// Per-layer motion cadence (moved here from the old per-marker AircraftPosition).
-// Cap at 30fps and coarsen as you zoom out — far planes barely move on screen —
-// while a focal / selected "main target" keeps the full 30fps.
-const MAP_MOTION_MIN_INTERVAL_MS = 1000 / 30;
+// Per-layer motion cadence — smooth 60fps at airport/detail zoom and 30fps at
+// regional zoom so airborne aircraft glide continuously without stepping.
+const MAP_MOTION_MIN_INTERVAL_MS = 1000 / 60;
 function resolveMotionIntervalMs(map: any, isFocal: boolean) {
   if (isFocal) return MAP_MOTION_MIN_INTERVAL_MS;
   const zoom = typeof map?.getZoom === "function" ? map.getZoom() : 12;
-  let interval;
-  if (zoom >= 13) interval = 100;
-  else if (zoom >= 9) interval = 500;
-  else interval = 1000;
-  return Math.max(MAP_MOTION_MIN_INTERVAL_MS, interval);
+  if (zoom >= 12) return 1000 / 60;
+  if (zoom >= 9) return 1000 / 30;
+  return 1000 / 15;
 }
 
 function latLngFinite(lat: any, lon: any) {
@@ -79,17 +89,39 @@ interface AircraftCanvasSetData {
 
 const AircraftCanvasRenderer = (L as any).Renderer.extend({
   _initContainer() {
-    const canvas = document.createElement("canvas");
-    canvas.classList.add("aircraft-canvas-layer");
-    canvas.style.pointerEvents = "none";
-    this._container = canvas;
-    this._ctx = canvas.getContext("2d");
+    const wrap = document.createElement("div");
+    wrap.classList.add("aircraft-canvas-layer-wrap");
+    wrap.style.pointerEvents = "none";
+    wrap.style.position = "absolute";
+
+    const glCanvas = document.createElement("canvas");
+    glCanvas.classList.add("aircraft-canvas-layer", "aircraft-3d-canvas-layer");
+    glCanvas.style.position = "absolute";
+    glCanvas.style.left = "0";
+    glCanvas.style.top = "0";
+    glCanvas.style.pointerEvents = "none";
+
+    const canvas2d = document.createElement("canvas");
+    canvas2d.classList.add("aircraft-canvas-layer");
+    canvas2d.style.position = "absolute";
+    canvas2d.style.left = "0";
+    canvas2d.style.top = "0";
+    canvas2d.style.pointerEvents = "none";
+
+    wrap.appendChild(glCanvas);
+    wrap.appendChild(canvas2d);
+
+    this._container = wrap;
+    this._glCanvas = glCanvas;
+    this._canvas2d = canvas2d;
+    this._ctx = canvas2d.getContext("2d");
+    this._renderer3D = new Aircraft3DRenderer(glCanvas);
     this._dpr = resolveAircraftCanvasDpr(
       typeof window !== "undefined" ? window.devicePixelRatio : 1,
     );
     this._drawList = [] as AircraftDrawDescriptor[];
     this._motion = new Map();
-    this._heading = new Map();
+    this._attitude = new Map();
     this._hitPoints = [];
     this._lastDraw = 0;
     this._anyAnimating = false;
@@ -98,21 +130,27 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
 
   _destroyContainer() {
     if (this._renderRAF) (L as any).Util.cancelAnimFrame(this._renderRAF);
+    this._renderer3D?.dispose();
+    this._renderer3D = null;
     if (this._container?.parentNode) {
       this._container.parentNode.removeChild(this._container);
     }
     this._ctx = null;
+    this._canvas2d = null;
+    this._glCanvas = null;
     this._container = null;
   },
 
   onAdd() {
     (L as any).Renderer.prototype.onAdd.call(this);
+    setAircraft3DMeshReadyCallback(() => this._requestRender());
     this._startLoop();
   },
 
   onRemove() {
     this._stopLoop();
     setSpriteRedrawCallback(null);
+    setAircraft3DMeshReadyCallback(null);
     this._destroyContainer();
   },
 
@@ -123,8 +161,8 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
     this._update();
   },
 
-  // Size the canvas to the padded view and translate the context so we can draw
-  // in layer-pixel coordinates. (Mirrors L.Canvas._update.)
+  // Size the canvases to the padded view and translate the 2D context so we can
+  // draw in layer-pixel coordinates. (Mirrors L.Canvas._update.)
   _update() {
     // Guard against a map that is mid-teardown / not yet laid out: a remount
     // race (e.g. the explorer-context split + realtime resubscribe churn) can
@@ -145,12 +183,27 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
       typeof window !== "undefined" ? window.devicePixelRatio : 1,
     );
     this._dpr = dpr;
-    const canvas = this._container;
-    (L as any).DomUtil.setPosition(canvas, b.min);
-    canvas.width = Math.round(dpr * size.x);
-    canvas.height = Math.round(dpr * size.y);
-    canvas.style.width = `${size.x}px`;
-    canvas.style.height = `${size.y}px`;
+    const wrap = this._container;
+    const canvas2d = this._canvas2d;
+    const glCanvas = this._glCanvas;
+    (L as any).DomUtil.setPosition(wrap, b.min);
+    wrap.style.width = `${size.x}px`;
+    wrap.style.height = `${size.y}px`;
+
+    const pxW = Math.round(dpr * size.x);
+    const pxH = Math.round(dpr * size.y);
+    canvas2d.width = pxW;
+    canvas2d.height = pxH;
+    canvas2d.style.width = `${size.x}px`;
+    canvas2d.style.height = `${size.y}px`;
+
+    if (glCanvas) {
+      glCanvas.width = pxW;
+      glCanvas.height = pxH;
+      glCanvas.style.width = `${size.x}px`;
+      glCanvas.style.height = `${size.y}px`;
+    }
+
     const ctx = this._ctx;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.translate(-b.min.x, -b.min.y);
@@ -196,19 +249,42 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
     });
   },
 
-  _ease(id: string, target: number, reducedMotion: boolean) {
-    const prev = this._heading.get(id);
-    if (prev === undefined || reducedMotion) {
-      this._heading.set(id, target);
-      return target;
+  _easeAttitude(
+    id: string,
+    target: AircraftAttitude,
+    now: number,
+    reducedMotion: boolean,
+  ): AircraftAttitude {
+    const prev = this._attitude.get(id);
+    if (!prev || reducedMotion) {
+      const next = {
+        headingDeg: target.headingDeg,
+        bankDeg: reducedMotion ? 0 : target.bankDeg,
+        pitchDeg: reducedMotion ? 0 : target.pitchDeg,
+        lastMs: now,
+      };
+      this._attitude.set(id, next);
+      return next;
     }
-    const delta = ((target - prev + 540) % 360) - 180;
-    if (Math.abs(delta) < 0.5) {
-      this._heading.set(id, target);
-      return target;
-    }
-    const next = prev + delta * HEADING_EASE;
-    this._heading.set(id, next);
+    const dtS = Math.min(0.25, Math.max(0, (now - prev.lastMs) / 1000));
+    const alpha = dtS > 0 ? 1 - Math.exp(-dtS / ATTITUDE_TAU_S) : 0;
+
+    const dHeading = ((target.headingDeg - prev.headingDeg + 540) % 360) - 180;
+    const headingDeg =
+      Math.abs(dHeading) < 0.25
+        ? target.headingDeg
+        : (prev.headingDeg + dHeading * alpha + 360) % 360;
+
+    const dBank = target.bankDeg - prev.bankDeg;
+    const bankDeg =
+      Math.abs(dBank) < 0.2 ? target.bankDeg : prev.bankDeg + dBank * alpha;
+
+    const dPitch = target.pitchDeg - prev.pitchDeg;
+    const pitchDeg =
+      Math.abs(dPitch) < 0.15 ? target.pitchDeg : prev.pitchDeg + dPitch * alpha;
+
+    const next = { headingDeg, bankDeg, pitchDeg, lastMs: now };
+    this._attitude.set(id, next);
     return next;
   },
 
@@ -226,6 +302,9 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
     const palette: AircraftCanvasPalette = this._palette;
     const reducedMotion = Boolean(this._reducedMotion);
     const dpr = this._dpr;
+    const renderer3D: Aircraft3DRenderer | null = this._renderer3D;
+    const use3D = Boolean(renderer3D?.available);
+    const items3D: Aircraft3DRenderItem[] = [];
     const hitPoints: { id: string; x: number; y: number }[] = [];
     let anyAnimating = false;
     let drawn = 0;
@@ -254,21 +333,70 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
         if (animating) anyAnimating = true;
         continue;
       }
-      const heading = this._ease(d.id, d.headingDeg, reducedMotion);
-      drawAircraftGlyph(
-        ctx,
-        d,
-        lp.x,
-        lp.y,
-        heading,
-        palette,
-        dpr,
+
+      const targetAttitude = calculateAircraftAttitude(motion, now);
+      const attitude = this._easeAttitude(
+        d.id,
+        {
+          headingDeg: Number.isFinite(targetAttitude.headingDeg)
+            ? targetAttitude.headingDeg
+            : d.headingDeg,
+          bankDeg: targetAttitude.bankDeg,
+          pitchDeg: targetAttitude.pitchDeg,
+        },
+        now,
+        reducedMotion,
       );
+
+      let renderedIn3D = false;
+      if (use3D && d.kind === "silhouette") {
+        const iconName = d.iconName || "unidentified";
+        const mesh = getAircraft3DMesh(iconName);
+        if (mesh) {
+          const onGround = Boolean(motion?.onGround);
+          items3D.push({
+            iconName,
+            mesh,
+            x: lp.x - b.min.x,
+            y: lp.y - b.min.y,
+            sizePx: AIRCRAFT_3D_BASE_PX * (d.sizeScale || 1),
+            headingDeg: attitude.headingDeg,
+            bankDeg: attitude.bankDeg,
+            pitchDeg: attitude.pitchDeg,
+            color: colorFor(d, palette),
+            opacity: d.opacity,
+            onGround,
+            altitudeFt: Number(motion?.altitude ?? 0) || 0,
+            selected: Boolean(d.selected || d.focal),
+          });
+          renderedIn3D = true;
+          // Keep helicopter rotors spinning smoothly even while hovering
+          if (!reducedMotion && !onGround && getHelicopterRotorMounts(iconName)) {
+            anyAnimating = true;
+          }
+        }
+      }
+
+      if (!renderedIn3D) {
+        drawAircraftGlyph(
+          ctx,
+          d,
+          lp.x,
+          lp.y,
+          attitude.headingDeg,
+          palette,
+          dpr,
+        );
+      }
       if (d.showLabel) drawAircraftLabel(ctx, d, lp.x, lp.y, palette);
       drawn += 1;
       if (animating) anyAnimating = true;
       const cp = map.layerPointToContainerPoint(lp);
       hitPoints.push({ id: d.id, x: cp.x, y: cp.y });
+    }
+
+    if (use3D && renderer3D) {
+      renderer3D.render(items3D, size.x, size.y, now);
     }
 
     this._hitPoints = hitPoints;
@@ -317,8 +445,8 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
       nextMotion.set(id, beginAircraftMotionState(ac, now, prevState));
     }
     this._motion = nextMotion;
-    for (const id of Array.from(this._heading.keys()) as string[]) {
-      if (!liveIds.has(id)) this._heading.delete(id);
+    for (const id of Array.from(this._attitude.keys()) as string[]) {
+      if (!liveIds.has(id)) this._attitude.delete(id);
     }
     this._startLoop();
     this._requestRender();

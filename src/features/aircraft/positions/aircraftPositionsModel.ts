@@ -20,6 +20,13 @@ type RawAdsbAircraft = {
   gnd?: boolean;
   gs?: unknown;
   track?: unknown;
+  track_rate?: unknown;
+  roll?: unknown;
+  true_heading?: unknown;
+  mag_heading?: unknown;
+  seen_pos?: unknown;
+  seen?: unknown;
+  fixAt?: unknown;
   t?: string;
   desc?: string;
   category?: string;
@@ -44,6 +51,9 @@ type NormalizedAircraftPosition = {
   onGround: boolean;
   velocity: unknown;
   track: unknown;
+  trackRate: unknown;
+  roll: unknown;
+  trueHeading: unknown;
   type: string;
   desc: string;
   category: string;
@@ -121,6 +131,9 @@ export function normalizeAdsbAircraft(
     onGround: aircraft.gnd ?? false,
     velocity: aircraft.gs ?? null,
     track: aircraft.track ?? 0,
+    trackRate: aircraft.track_rate ?? null,
+    roll: aircraft.roll ?? null,
+    trueHeading: aircraft.true_heading ?? aircraft.mag_heading ?? null,
     type: typeof aircraft.t === "string" ? aircraft.t.trim().toUpperCase() : "",
     desc: typeof aircraft.desc === "string" ? aircraft.desc.trim() : "",
     category:
