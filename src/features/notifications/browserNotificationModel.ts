@@ -42,7 +42,7 @@ export function showBrowserNotification({
   title,
   body,
   tag,
-  icon = "/icon.77be1d6192.png",
+  icon = "/icon.bd9017ca4f.png",
 }: ShowNotificationOptions) {
   if (getNotificationPermission() !== "granted") return null;
   try {
