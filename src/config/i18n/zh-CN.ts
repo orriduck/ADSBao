@@ -25,7 +25,6 @@ const zhCN = {
     map: "地图",
     about: "关于",
     mechanism: "Backroom",
-    changelog: "更新日志",
   },
   about: {
     meta: {
@@ -1024,14 +1023,6 @@ const zhCN = {
     },
   },
   panels: {
-    wikiKicker: "机场百科",
-    wikiLoading: "正在加载机场介绍…",
-    wikiLoaded: "机场介绍已加载",
-    wikiLoadError: "机场介绍加载失败",
-    wikiMissing: "未找到该机场的 Wikipedia 摘要,仪表盘其他数据仍保持实时。",
-    wikiSource: "来源:Wikipedia 摘要 API",
-    wiki: "百科",
-    openWikipedia: "打开 Wikipedia",
     trafficKicker: "机场交通",
     nearbyAircraft: "附近飞机",
     total: "总计",
@@ -1039,17 +1030,6 @@ const zhCN = {
     arrivals: "进场",
     unknown: "未知",
     traffic: "交通",
-  },
-  changelog: {
-    title: "更新日志",
-    description: "当前版本 {version}。",
-    descriptionFallback: "",
-    releases: "发布记录",
-    total: "共 {count} 条",
-    current: "当前",
-    kindFeat: "功能",
-    kindPatch: "修复",
-    kindBreaking: "破坏性",
   },
   weatherCopy: {
     panel: {

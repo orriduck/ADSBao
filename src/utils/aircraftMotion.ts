@@ -85,7 +85,7 @@ const normalizeEpochMs = (value: unknown) => {
   return number < 10_000_000_000 ? Math.round(number * 1000) : Math.round(number)
 }
 
-export const shortestSignedAngleDeg = (fromDeg: number, toDeg: number) =>
+const shortestSignedAngleDeg = (fromDeg: number, toDeg: number) =>
   ((((toDeg - fromDeg) % 360) + 540) % 360) - 180
 
 const normalizeHeadingDeg = (deg: number) => ((deg % 360) + 360) % 360
