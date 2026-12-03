@@ -71,7 +71,7 @@ export default function SidebarViewSwitch({
     ],
   );
 
-  const renderPill = (stat: SidebarStat, showShortLabel = false) => {
+  const renderPill = (stat: SidebarStat) => {
     const { id, labelKey, value, unit, prefix, interaction } = stat;
     if (value == null && (id === "atc" || id === "spotting")) return null;
     let active = false;
@@ -100,8 +100,8 @@ export default function SidebarViewSwitch({
     if (!onClick) {
       return (
         <span key={id} className="sidebar-telemetry-pill sidebar-telemetry-pill--static">
-          {showShortLabel ? <span className="sidebar-telemetry-pill__label">{label}</span> : null}
-          <span className="tabular-nums">{displayText}</span>
+          <span className="sidebar-telemetry-pill__label">{label}</span>
+          <span className="sidebar-telemetry-pill__value tabular-nums">{displayText}</span>
         </span>
       );
     }
@@ -116,8 +116,8 @@ export default function SidebarViewSwitch({
         onClick={onClick}
         className="sidebar-telemetry-pill"
       >
-        {showShortLabel ? <span className="sidebar-telemetry-pill__label">{label}</span> : null}
-        <span className="tabular-nums">{displayText}</span>
+        <span className="sidebar-telemetry-pill__label">{label}</span>
+        <span className="sidebar-telemetry-pill__value tabular-nums">{displayText}</span>
       </button>
     );
   };
@@ -136,33 +136,12 @@ export default function SidebarViewSwitch({
     (stat) => stat.id === "selfAltitude",
   );
 
-  const items: Array<{ key: string; node: ReactNode }> = [
-    {
-      key: "traffic",
-      node: (
-        <button
-          type="button"
-          data-primary="true"
-          data-active={isTraffic ? "true" : undefined}
-          aria-pressed={isTraffic}
-          onClick={() => onViewChange?.("traffic")}
-          className="sidebar-telemetry-pill sidebar-telemetry-pill--primary"
-        >
-          <span className="tabular-nums">
-            <AnimatedNumber value={aircraft.length} />
-          </span>
-          <span className="sidebar-telemetry-pill__label">
-            {nearMe ? t("sidebar.nearby") : t("sidebar.flights")}
-          </span>
-        </button>
-      ),
-    },
-  ];
+  const secondaryItems: Array<{ key: string; node: ReactNode }> = [];
 
-  const pushStat = (stat: SidebarStat | undefined, showShortLabel = false) => {
+  const pushStat = (stat: SidebarStat | undefined) => {
     if (!stat) return;
-    const node = renderPill(stat, showShortLabel);
-    if (node) items.push({ key: stat.id, node });
+    const node = renderPill(stat);
+    if (node) secondaryItems.push({ key: stat.id, node });
   };
 
   if (nearMe) {
@@ -171,12 +150,12 @@ export default function SidebarViewSwitch({
     pushStat(altitudeStat);
     pushStat(headingStat);
     if (nearbyAirportCount > 0) {
-      items.push({
+      secondaryItems.push({
         key: "nearbyAirports",
         node: (
           <span className="sidebar-telemetry-pill sidebar-telemetry-pill--static">
-            <span className="tabular-nums">{nearbyAirportCount}</span>
             <span className="sidebar-telemetry-pill__label">{t("sidebar.nearby")}</span>
+            <span className="sidebar-telemetry-pill__value tabular-nums">{nearbyAirportCount}</span>
           </span>
         ),
       });
@@ -187,7 +166,7 @@ export default function SidebarViewSwitch({
       pushStat(flightRulesStat);
     }
     if (airportLocalTime.value) {
-      items.push({
+      secondaryItems.push({
         key: "localTime",
         node: (
           <button
@@ -198,24 +177,41 @@ export default function SidebarViewSwitch({
             onClick={() => onViewChange?.("localTime")}
             className="sidebar-telemetry-pill"
           >
-            <span className="tabular-nums">{airportLocalTime.value}</span>
+            <span className="sidebar-telemetry-pill__label">{t("sidebar.localTime")}</span>
+            <span className="sidebar-telemetry-pill__value tabular-nums">{airportLocalTime.value}</span>
           </button>
         ),
       });
     }
-    if (atcStat && atcCount > 0) pushStat(atcStat, true);
-    if (spottingStat && spottingCount > 0) pushStat(spottingStat, true);
+    if (atcStat && atcCount > 0) pushStat(atcStat);
+    if (spottingStat && spottingCount > 0) pushStat(spottingStat);
   }
 
-  if (footer) {
-    items.push({ key: "externalLinks", node: footer });
-  }
+  const totalStatCount = 1 + secondaryItems.length;
+  const primarySpansFull = totalStatCount % 2 === 1;
 
   return (
     <div className="sidebar-telemetry-strip">
-      {items.map((item) => (
+      <button
+        type="button"
+        data-primary="true"
+        data-span={primarySpansFull ? "full" : undefined}
+        data-active={isTraffic ? "true" : undefined}
+        aria-pressed={isTraffic}
+        onClick={() => onViewChange?.("traffic")}
+        className="sidebar-telemetry-pill sidebar-telemetry-pill--primary"
+      >
+        <span className="sidebar-telemetry-pill__label">
+          {nearMe ? t("sidebar.nearby") : t("sidebar.flights")}
+        </span>
+        <span className="sidebar-telemetry-pill__value tabular-nums">
+          <AnimatedNumber value={aircraft.length} />
+        </span>
+      </button>
+      {secondaryItems.map((item) => (
         <Fragment key={item.key}>{item.node}</Fragment>
       ))}
+      {footer}
     </div>
   );
 }

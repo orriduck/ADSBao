@@ -32,10 +32,10 @@ export function SidebarLoadingHeader({
       </div>
 
       <div className="sidebar-telemetry-strip">
-        <Placeholder className="h-3 w-14" />
-        <Placeholder className="h-3 w-10" />
-        <Placeholder className="h-3 w-11" />
-        <Placeholder className="h-3 w-12" />
+        <Placeholder className="h-8 w-full rounded-[10px]" />
+        <Placeholder className="h-8 w-full rounded-[10px]" />
+        <Placeholder className="h-8 w-full rounded-[10px]" />
+        <Placeholder className="h-8 w-full rounded-[10px]" />
       </div>
     </>
   );
