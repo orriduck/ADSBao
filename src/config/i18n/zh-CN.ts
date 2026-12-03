@@ -62,38 +62,40 @@ const zhCN = {
       aircraftShapes: {
         title: "AircraftShapesSVG",
         description:
-          "地图上的俯视飞机轮廓。图标来自 RexKramer1,按 GPL-3.0 授权并保留署名。",
+          "地图上的俯视飞机轮廓，图标由 RexKramer1 制作并保留署名。",
+      },
+      planespotters: {
+        title: "Planespotters.net",
+        description:
+          "按 ICAO hex 匹配的社区飞机实拍照片，用于预览卡片。",
       },
       openMeteo: {
         title: "Open-Meteo 实时天气",
-        description: "机场区域的本地温度、风和天气状况。",
+        description: "机场区域的本地温度、风与天气状况。",
       },
       openAip: {
         title: "OpenAIP",
-        description:
-          "为搜索和地图提供机场、跑道、频率、导航台、空域、报告点和障碍物资料。许可协议为 CC BY-NC 4.0。",
+        description: "机场、跑道、频率、导航台与空域资料。",
       },
       ourAirportsRunways: {
         title: "OurAirports 静态设施",
-        description: "用于跑道端点坐标、ATC 频率和导航台资料补充。",
+        description: "跑道端点坐标、ATC 频率与导航台补充资料。",
       },
       spotterGuide: {
         title: "spotterguide.net",
-        description:
-          "看客模式里的一部分公共拍机点数据来自 spotterguide.net 的机场指南。",
+        description: "看客模式的精选机场公共拍机点位。",
       },
       wikipedia: {
         title: "Wikipedia 摘要",
-        description: "为机场信息卡片提供首段摘要。",
+        description: "机场信息卡的简短百科摘要。",
       },
       mapTiles: {
-        title: "OpenStreetMap · CartoDB",
-        description: "亮色和暗色底图瓦片及参考标签。",
+        title: "OpenFreeMap · OpenStreetMap",
+        description: "基于 OpenMapTiles 与 OpenStreetMap 的浅色/深色矢量底图。",
       },
       brandingVideo: {
         title: "Mixkit 库存视频",
-        description:
-          "品牌点阵视频由 Mixkit 机场与飞机免费库存视频素材二次处理生成，遵循 Mixkit Stock Video Free License。",
+        description: "机场与飞机展示视频素材，遵循 Mixkit Free License。",
       },
     },
   },
@@ -110,143 +112,75 @@ const zhCN = {
     },
     items: {
       realtimeBackbone: {
-        title: "新鲜位置 + SSE 上下文",
-        signal: "新的坐标绝不从缓存重放",
+        title: "边缘实时流与多源容灾",
+        signal: "新鲜首帧，自动切换备源",
         body:
-          "追踪飞机先进行一次同源、no-store 的位置查询；随后 nearby Server-Sent Events 流把焦点飞机、附近交通和中性状态作为独立的归一化更新持续送达。",
+          "Cloudflare Workers 与 Durable Objects 协调 adsb.lol 和 adsb.fi 主源轮询，并以 FlyItalyADSB 作为第三顺位备源，通过同源 Server-Sent Events 推送归一化更新。",
         flow: {
-          browser: "打开航班",
-          socket: "新鲜首帧",
-          scheduler: "SSE 附近上下文",
-          payload: "归一化 payload",
+          providers: "ADS-B 源",
+          edge: "Workers + DO",
+          stream: "同源 SSE",
+          map: "实时地图",
         },
         details: {
-          connect:
-            "机场和 here 页面使用两位小数坐标 key。飞机追踪先解析新的呼号位置，再用一条呼号流接收附近上下文。",
-          share:
-            "相同 nearby key 在一个浏览器 tab 内共享一条 EventSource；服务端也为相同 key 共享数据源工作。",
-          resume:
-            "PENDING 或重连中的流没有可重放的位置：它只会唤醒一次真实的数据源轮询。具名 SSE 事件仍可在 Network 检查，地图则保持最后一个有效的可视状态。",
+          failover:
+            "相同机场或航班频道共享边缘轮询队列；双主源同时冷却或失败时自动切到 FlyItalyADSB 兜底，主源恢复后再切回。",
+          lifecycle:
+            "打开航班会先请求一帧 no-store 新鲜定位、绝不回放旧缓存，随后进入实时追踪或明确的无信号/已结束状态。",
         },
       },
       parallelPipelines: {
-        title: "并行数据管线",
-        signal: "独立工作,协同绘制",
+        title: "并行上下文管线",
+        signal: "慢源不阻塞实时飞机",
         body:
-          "位置、航路标签、本地上下文、天气和图层独立加载。UI 只在每块数据带着自己的新鲜度和加载状态后合并展示。",
+          "飞机位置、航路提示、METAR 天气与空域图层围绕当前焦点锚点各自并行拉取，互不阻塞地图刷新。",
         flow: {
-          positions: "位置",
-          routes: "航路标签",
-          context: "本地上下文",
-          ui: "视图模型",
+          anchor: "焦点锚点",
+          positions: "实时位置",
+          context: "天气与空域",
+          ui: "统一视图",
         },
         details: {
           independent:
-            "一个数据块变慢时不会阻塞其他块。地图可以先画位置,再补齐航路、天气和图层上下文。",
-          batch:
-            "模型层把密集更新批量合并后再交给 React,减少附近列表和地图 marker 的重复渲染。",
-          boundary:
-            "组件只读取归一化后的视图模型,不直接依赖后端轮询、缓存或上游 payload 形状。",
-        },
-      },
-      trackingTargets: {
-        title: "飞机与机场追踪",
-        signal: "稳定焦点锚点",
-        body:
-          "追踪飞机或机场时先确定焦点锚点。附近交通、航路提示、航迹几何和侧栏行都从这个锚点派生,不会互相抢地图焦点。",
-        flow: {
-          select: "选择目标",
-          anchor: "焦点锚点",
-          context: "附近上下文",
-          render: "地图与侧栏",
-        },
-        details: {
-          aircraft:
-            "飞机追踪只接受新鲜且位置时间单调递增的焦点位置，供地图、侧栏、预览卡和航迹头共用；附近列表刷新不会用旧坐标替换它。",
-          airport:
-            "机场追踪以机场坐标和视图半径为核心,附近飞机、跑道、空域和天气围绕同一锚点刷新。",
-          fit:
-            "地图适配只响应目标、航迹范围或用户显式操作,不会因为侧栏列表重新排序就自动抢视角。",
-        },
-      },
-      hereMode: {
-        title: "here 模式",
-        signal: "独立请求权限,阈值刷新侧栏",
-        body:
-          "here 模式总是为自己的设备中心视图请求位置和罗盘,不读取也不保存地图设置。详情页会先看这个设置,再决定是否请求我的位置。",
-        flow: {
-          device: "设备 GPS",
-          map: "地图视角",
-          sidebar: "区域与距离",
-          status: "状态文字",
-        },
-        details: {
-          device:
-            "坐标、GPS 精度和罗盘朝向都来自浏览器设备 API,任何可见定位点都会立即更新。",
-          sidebar:
-            "here 模式里的所在区域和附近飞机距离按移动阈值重新确定,避免轻微 GPS 抖动让侧栏持续重算。",
-          status:
-            "机场和飞机详情页会等待地图设置加载完成;打开我的位置后才开始请求定位和罗盘。",
-        },
-      },
-      nearbyListRendering: {
-        title: "附近列表渲染",
-        signal: "距离派生行",
-        body:
-          "附近列表把飞机和机场 payload 转成稳定行,包含计算距离、筛选状态、选中状态和动效 key。",
-        flow: {
-          payload: "实时 payload",
-          derive: "距离与排序",
-          memo: "稳定行 key",
-          paint: "列表渲染",
-        },
-        details: {
-          distance:
-            "距离是从当前焦点锚点派生的展示字段。距离变化才会让对应状态文案进入动画队列。",
-          virtual:
-            "筛选、排序和可见行先在模型层稳定下来,列表组件只渲染当前窗口需要的行。",
-          motion:
-            "行级动效绑定距离和进入/离开状态,不会因为地图视角或 heading 微调反复重播。",
+            "航路查询或天气刷新变慢时，实时飞机移动与交互依然流畅。",
+          anchor:
+            "机场锁定坐标中心，航班锁定时间单调递增的焦点定位，列表刷新不会抢夺地图视角。",
         },
       },
       canvasAircraftRendering: {
-        title: "Canvas 飞机渲染",
-        signal: "一块 canvas 画全部飞机",
+        title: "单层 Canvas 飞机渲染",
+        signal: "一块画布绘制全部飞机",
         body:
-          "全部飞机在一个绘制循环里画进同一块 <canvas> 叠加层,而不是每架一个 DOM marker——再密的地图也只是一个合成层,没有逐架的 React 或强制布局。",
+          "视口内所有飞机在一个绘制循环里画进同一块 <canvas> 叠加层，避免逐架 DOM 节点开销，高密度空域也能保持流畅。",
         flow: {
-          motion: "外推位置",
+          motion: "航迹外推",
           project: "经纬度→像素",
-          sprite: "着色 sprite",
+          sprite: "旋转剪影",
           paint: "Canvas 绘制",
         },
         details: {
           singleLayer:
-            "所有飞机共用一块独立地图 pane 里的 canvas,把约 80 个合成 DOM marker 收敛为一个图层,去掉逐 marker 的 React 子树和强制布局。",
-          projection:
-            "每帧把视口内每架飞机的外推经纬度投影成图层像素(纯计算、不触发重排),画出按航向旋转、已着色并烘焙投影阴影的剪影 sprite。",
+            "每帧纯计算投影外推坐标，不触发页面重排，直接绘制按航向旋转的机型剪影。",
           throttle:
-            "整层共用一套随缩放自适应的节流(焦点目标 30fps,越远越粗),把 GPU 留给平滑的平移和侧栏滚动。",
+            "按缩放级别自适应帧率，焦点目标保持 30fps，远景适当降频，为平移和滚动留出 GPU 余量。",
         },
       },
-      flightTrackingLifecycle: {
-        title: "飞行追踪生命周期",
-        signal: "新鲜首帧，随后持续上下文",
+      hereMode: {
+        title: "定位与周边模式",
+        signal: "以设备为中心，防抖动排序",
         body:
-          "打开一个航班会建立干净页面，并在实时流更新前先请求一帧新的、no-store 的焦点位置。地图随后收敛到获取中、实时位置或明确的无信号/已结束卡片，绝不会用旧缓存坐标代替。",
+          "Here 模式读取设备 GPS 与指南针朝向，以你为中心展示周边空域，同时通过移动阈值保持侧栏距离与虚拟列表稳定。",
         flow: {
-          open: "打开航班",
-          reload: "干净页面状态",
-          acquire: "新鲜首帧",
-          resolve: "实时上下文或卡片",
+          device: "GPS + 指南针",
+          threshold: "防抖阈值",
+          distance: "距离排序",
+          list: "虚拟列表",
         },
         details: {
-          reload:
-            "在详情页之间跳转会干净地加载新 URL：上一个地图状态和实时连接都会被丢弃，再由新飞机建立自己的焦点实时位置。",
-          states:
-            "飞行地图处于获取中、已定位或终态。数据源 PENDING 时不会拿此前坐标顶替；确认没有实时位置后才显示静态的「暂无实时位置 / 信号丢失 / 航班已结束」卡片，而不是无尽转圈或不相干的兜底地图。",
-          trace:
-            "当前页面的飞机始终保留从主动追踪开始记录的新鲜采样点，即使点选了其他飞机也不会消失。历史航迹可以独立留存，但实时坐标不会被复用为航迹头。「完整航迹」适配起点到目的地的完整航路；「全部记录点」只适配本次主动追踪记录的点。两种视图都保留通往目的地的虚线，长航迹会压缩为有上限的渲染集合。",
+          device:
+            "实时坐标与罗盘朝向立即更新地图定位点，且不覆盖机场详情页的地图设置。",
+          nearby:
+            "逆地理编码与距离排序超过位移阈值才重算，大批周边飞机通过虚拟窗口控制 DOM 规模。",
         },
       },
     },

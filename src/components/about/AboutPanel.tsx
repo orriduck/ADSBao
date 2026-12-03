@@ -33,6 +33,7 @@ const resolveCopy = (entry, t) => {
 const SOURCE_CATEGORY: Record<string, string> = {
   "ADS-B": "traffic",
   ICONS: "traffic",
+  PHOTO: "traffic",
   ROUTE: "traffic",
   METAR: "weather",
   WX: "weather",
@@ -54,6 +55,7 @@ const CATEGORY_LABEL: Record<string, { en: string; zh: string }> = {
 const SOURCE_ICON = {
   "ADS-B": RadioTower,
   ICONS: Plane,
+  PHOTO: Camera,
   ROUTE: Map,
   METAR: CloudSun,
   WX: CloudSun,
