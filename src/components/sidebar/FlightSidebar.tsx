@@ -307,7 +307,8 @@ function FlightTelemetryStrip({
         className="sidebar-telemetry-pill sidebar-telemetry-pill--primary"
         title={t("metrics.speed")}
       >
-        <span className="tabular-nums">
+        <span className="sidebar-telemetry-pill__label">{t("metrics.speed")}</span>
+        <span className="sidebar-telemetry-pill__value tabular-nums">
           {speedDisplay ? `${speedDisplay.value}${speedDisplay.suffix || ""}` : "—"}
         </span>
       </button>
@@ -319,7 +320,8 @@ function FlightTelemetryStrip({
         className="sidebar-telemetry-pill"
         title={t("metrics.altitude")}
       >
-        <span className="tabular-nums">
+        <span className="sidebar-telemetry-pill__label">{t("metrics.altitude")}</span>
+        <span className="sidebar-telemetry-pill__value tabular-nums">
           {onGround
             ? t("aircraft.gnd")
             : altitudeDisplay
@@ -339,7 +341,8 @@ function FlightTelemetryStrip({
         }
         className="sidebar-telemetry-pill"
       >
-        <span className="tabular-nums">
+        <span className="sidebar-telemetry-pill__label">{t("metrics.verticalSpeed")}</span>
+        <span className="sidebar-telemetry-pill__value tabular-nums">
           {verticalSpeedDisplay
             ? `${vsCue}${Math.abs(verticalSpeedDisplay.value)}${verticalSpeedDisplay.suffix || ""}`
             : "—"}
@@ -353,7 +356,8 @@ function FlightTelemetryStrip({
         className="sidebar-telemetry-pill"
         title={t("metrics.track")}
       >
-        <span className="tabular-nums">
+        <span className="sidebar-telemetry-pill__label">{t("metrics.track")}</span>
+        <span className="sidebar-telemetry-pill__value tabular-nums">
           {alternateMetrics.track === true && trackDirectionKey
             ? t(trackDirectionKey)
             : track == null
