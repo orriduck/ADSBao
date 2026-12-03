@@ -21,7 +21,12 @@ import { clamp, toFiniteNumber } from './math'
 //    marker never teleports.
 
 const KT_TO_MPS = 0.514444
+const FPM_TO_MPS = 0.00508
+const GRAVITY_MPS2 = 9.80665
 const METERS_PER_DEGREE_LAT = 111_320
+const MAX_TURN_RATE_DEG_PER_S = 4.5
+const MIN_CTRV_TURN_RATE_DEG_PER_S = 0.12
+const MAX_CTRV_TURN_RAD = Math.PI / 2
 
 // Slow/fast boundary used by the canvas model (heading arrow visibility). Kept
 // as the historical 30kt so unrelated UI is unchanged.
@@ -71,14 +76,24 @@ export const tauForZoom = (zoom: unknown) => {
 }
 
 const normalizeEpochMs = (value: unknown) => {
+  if (typeof value === 'string' && value.trim()) {
+    const parsedIso = Date.parse(value)
+    if (Number.isFinite(parsedIso)) return Math.round(parsedIso)
+  }
   const number = toFiniteNumber(value)
   if (number == null) return null
   return number < 10_000_000_000 ? Math.round(number * 1000) : Math.round(number)
 }
 
+export const shortestSignedAngleDeg = (fromDeg: number, toDeg: number) =>
+  ((((toDeg - fromDeg) % 360) + 540) % 360) - 180
+
+const normalizeHeadingDeg = (deg: number) => ((deg % 360) + 360) % 360
+
 // Fix timestamp comes from the source's position-age field (`seen_pos`, falling
-// back to `seen`). Documented fallback: if neither is present, use the server/
-// receive time so a source without a position-age field is treated as fresh.
+// back to `seen`, then ISO `fixAt`). Documented fallback: if none is present,
+// use the server/receive time so a source without a position-age field is
+// treated as fresh.
 export const parseAdsbPositionTime = (
   aircraft: any,
   responseNow?: unknown,
@@ -87,12 +102,24 @@ export const parseAdsbPositionTime = (
   const serverNow =
     normalizeEpochMs(responseNow) ?? normalizeEpochMs(receiveTime) ?? Date.now()
   const ageSeconds = toFiniteNumber(aircraft?.seen_pos ?? aircraft?.seen)
-  if (ageSeconds == null) return serverNow
-  return serverNow - Math.max(0, ageSeconds) * 1000
+  if (ageSeconds != null) {
+    return serverNow - Math.max(0, ageSeconds) * 1000
+  }
+  const fixAtMs = normalizeEpochMs(aircraft?.fixAt)
+  if (fixAtMs != null) return fixAtMs
+  return serverNow
 }
 
-// Project an anchor forward along its track by `velocity * elapsed`. The caller
-// folds the smoothstep gate `k` into `elapsedMs` (distance = mps * dt * k).
+const resolveEffectiveTurnRateDegPerS = (aircraft: any) => {
+  if (aircraft?.onGround) return 0
+  const raw = toFiniteNumber(aircraft?.trackRate ?? aircraft?.estimatedTrackRate)
+  if (raw == null) return 0
+  return clamp(raw, -MAX_TURN_RATE_DEG_PER_S, MAX_TURN_RATE_DEG_PER_S)
+}
+
+// Project an anchor forward using exact CTRV (Constant Turn Rate & Velocity)
+// arc integration when turning, falling back to straight-line dead-reckoning
+// when |turnRate| < MIN_CTRV_TURN_RATE_DEG_PER_S.
 const projectAircraftPosition = (aircraft: any, elapsedMs: number) => {
   const lat = toFiniteNumber(aircraft?.lat) ?? 0
   const lon = toFiniteNumber(aircraft?.lon) ?? 0
@@ -105,12 +132,91 @@ const projectAircraftPosition = (aircraft: any, elapsedMs: number) => {
   const mps = velocity * KT_TO_MPS
   const trackRad = (track * Math.PI) / 180
   const latRad = (lat * Math.PI) / 180
-  const dLat = (mps * Math.cos(trackRad) * elapsedSeconds) / METERS_PER_DEGREE_LAT
+  const turnRateDeg = resolveEffectiveTurnRateDegPerS(aircraft)
+
+  let northM: number
+  let eastM: number
+  if (Math.abs(turnRateDeg) >= MIN_CTRV_TURN_RATE_DEG_PER_S) {
+    const omega = (turnRateDeg * Math.PI) / 180
+    const dTheta = clamp(omega * elapsedSeconds, -MAX_CTRV_TURN_RAD, MAX_CTRV_TURN_RAD)
+    // Integrate v*[cos(theta), sin(theta)] along the circular turn arc
+    northM = (mps / omega) * (Math.sin(trackRad + dTheta) - Math.sin(trackRad))
+    eastM = (mps / omega) * (Math.cos(trackRad) - Math.cos(trackRad + dTheta))
+  } else {
+    northM = mps * Math.cos(trackRad) * elapsedSeconds
+    eastM = mps * Math.sin(trackRad) * elapsedSeconds
+  }
+
+  const dLat = northM / METERS_PER_DEGREE_LAT
   const lonDivisor = METERS_PER_DEGREE_LAT * Math.cos(latRad)
-  const dLon =
-    lonDivisor === 0 ? 0 : (mps * Math.sin(trackRad) * elapsedSeconds) / lonDivisor
+  const dLon = lonDivisor === 0 ? 0 : eastM / lonDivisor
 
   return { lat: lat + dLat, lon: lon + dLon }
+}
+
+export type AircraftAttitude = {
+  headingDeg: number
+  bankDeg: number
+  pitchDeg: number
+}
+
+// Derive continuous 6-DOF attitude (heading, bank/roll, pitch) for both 2D
+// orientation and 3D WebGL aircraft rendering. Uses real ADS-B `roll` and
+// `trackRate` when available, falling back to coordinated-turn physics
+// `atan(v * omega / g)` and climb-rate glide slope.
+export const calculateAircraftAttitude = (
+  state: any,
+  nowMs = Date.now(),
+): AircraftAttitude => {
+  const baseHeading =
+    toFiniteNumber(state?.trueHeading ?? state?.track) ?? 0
+  if (!state || state.onGround) {
+    return {
+      headingDeg: normalizeHeadingDeg(baseHeading),
+      bankDeg: 0,
+      pitchDeg: 0,
+    }
+  }
+
+  const positionTime = toFiniteNumber(state.positionTime) ?? nowMs
+  const ageS = clamp(
+    (nowMs - positionTime) / 1000,
+    0,
+    POSITION_SMOOTHING.MAX_EXTRAP_S,
+  )
+  const gain = extrapolationGain(state)
+  const turnRateDeg = resolveEffectiveTurnRateDegPerS(state)
+  const turnRad = clamp(
+    ((turnRateDeg * Math.PI) / 180) * ageS * gain,
+    -MAX_CTRV_TURN_RAD,
+    MAX_CTRV_TURN_RAD,
+  )
+  const headingDeg = normalizeHeadingDeg(baseHeading + (turnRad * 180) / Math.PI)
+
+  const velocityKt = Math.max(0, toFiniteNumber(state.velocity) ?? 0)
+  const mps = velocityKt * KT_TO_MPS
+
+  const rawRoll = toFiniteNumber(state.roll)
+  let bankDeg = 0
+  if (rawRoll != null) {
+    bankDeg = clamp(rawRoll, -42, 42)
+  } else if (mps > 15 && Math.abs(turnRateDeg) >= MIN_CTRV_TURN_RATE_DEG_PER_S) {
+    const omega = (turnRateDeg * Math.PI) / 180
+    bankDeg = clamp(
+      (Math.atan2(mps * omega, GRAVITY_MPS2) * 180) / Math.PI,
+      -35,
+      35,
+    )
+  }
+
+  const baroRateFpm = toFiniteNumber(state.baroRate ?? state.geomRate) ?? 0
+  const climbMps = baroRateFpm * FPM_TO_MPS
+  const pitchDeg =
+    mps > 12 && Math.abs(baroRateFpm) > 60
+      ? clamp((Math.atan2(climbMps, Math.max(mps, 30)) * 180 / Math.PI) * 1.6, -18, 18)
+      : 0
+
+  return { headingDeg, bankDeg, pitchDeg }
 }
 
 const approxMetersBetween = (a: any, b: any) => {
@@ -261,8 +367,45 @@ export const beginAircraftMotionState = (
     : computeTargetPosition(motionAircraft, nowMs)
   // Carry the easing clock when we have one; otherwise start it now.
   const prevStep = toFiniteNumber(prev?.lastStepMs)
+  let estimatedTrackRate = toFiniteNumber(prev?.estimatedTrackRate) ?? 0
+  if (
+    !motionAircraft?.onGround &&
+    toFiniteNumber(motionAircraft?.trackRate) == null &&
+    prev &&
+    !prev.onGround
+  ) {
+    const prevTime = toFiniteNumber(prev.positionTime)
+    const nextTime = toFiniteNumber(motionAircraft.positionTime)
+    const prevTrack = toFiniteNumber(prev.track)
+    const nextTrack = toFiniteNumber(motionAircraft.track)
+    const speedKt = toFiniteNumber(motionAircraft.velocity) ?? 0
+    if (
+      prevTime != null &&
+      nextTime != null &&
+      prevTrack != null &&
+      nextTrack != null &&
+      speedKt >= POSITION_SMOOTHING.HIGH_KT
+    ) {
+      const dtS = (nextTime - prevTime) / 1000
+      if (dtS >= 0.5 && dtS <= 10) {
+        const measuredRate = shortestSignedAngleDeg(prevTrack, nextTrack) / dtS
+        if (Math.abs(measuredRate) <= 9) {
+          estimatedTrackRate = clamp(
+            estimatedTrackRate * 0.45 + measuredRate * 0.55,
+            -MAX_TURN_RATE_DEG_PER_S,
+            MAX_TURN_RATE_DEG_PER_S,
+          )
+        }
+      } else if (dtS > 10) {
+        estimatedTrackRate = 0
+      }
+    }
+  } else if (motionAircraft?.onGround) {
+    estimatedTrackRate = 0
+  }
   return {
     ...motionAircraft,
+    estimatedTrackRate,
     dispLat: seed.lat,
     dispLon: seed.lon,
     lastStepMs: prevStep ?? nowMs,
