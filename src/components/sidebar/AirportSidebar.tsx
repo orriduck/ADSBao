@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Camera, ExternalLink, RadioTower } from "lucide-react";
+import { Camera, ExternalLink, RadioTower, X } from "lucide-react";
 import { Glass } from "glisse";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
 import AircraftTable from "./AircraftTable";
@@ -144,10 +144,63 @@ export default function AirportSidebar({
     </>
   );
 
+  const isZh = locale.startsWith("zh");
+  const mobileSheetTabs = nearMe
+    ? [
+        { id: "traffic", label: isZh ? `航班 (${aircraft.length})` : `Flights (${aircraft.length})` },
+        { id: "weather", label: isZh ? "天气" : "Weather" },
+        ...(spottingSpots.length > 0
+          ? [{ id: "spotting", label: isZh ? "机位" : "Spots" }]
+          : []),
+      ]
+    : [
+        { id: "traffic", label: isZh ? `航班 (${aircraft.length})` : `Flights (${aircraft.length})` },
+        { id: "weather", label: isZh ? "天气" : "Weather" },
+        { id: "flightRules", label: "METAR" },
+        { id: "atc", label: "ATC" },
+        { id: "spotting", label: isZh ? "机位" : "Spots" },
+        { id: "localTime", label: isZh ? "时间" : "Time" },
+      ];
+
   const header = loading ? (
     <SidebarLoadingHeader variant="airport" surface={surface} />
   ) : isSheetSurface ? (
-    <div className="mobile-sheet-overview pointer-events-auto">{headerBody}</div>
+    <div className="mobile-sheet-compact-header pointer-events-auto">
+      <div className="mobile-sheet-tabs" role="tablist">
+        {mobileSheetTabs.map((tab) => {
+          const active = activeView === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              data-active={active ? "true" : undefined}
+              className="mobile-sheet-tab"
+              onClick={() => {
+                if (tab.id === "spotting") {
+                  handleSpottingView();
+                } else {
+                  setActiveView(tab.id);
+                }
+              }}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+      {onClose ? (
+        <button
+          type="button"
+          className="mobile-sheet-compact-close"
+          aria-label={t("app.close")}
+          onClick={onClose}
+        >
+          <X size={16} strokeWidth={2.2} aria-hidden="true" />
+        </button>
+      ) : null}
+    </div>
   ) : (
     <Glass
       variant="regular"

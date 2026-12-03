@@ -772,11 +772,18 @@ function AirportExplorerContent({
               name={airportProfile.name}
               localizedName={airportProfile.localizedName}
               city={airportProfile.city}
+              country={airportProfile.country}
+              elevationFt={airportProfile.elevationFt}
               lat={airportProfile.lat}
               lon={airportProfile.lon}
               placeLat={nearMe ? sidebarFocusLat : undefined}
               placeLon={nearMe ? sidebarFocusLon : undefined}
               aircraftCount={traffic.aircraft.length}
+              metar={weather.metar}
+              metarRaw={weather.metarRaw}
+              frequenciesCount={nearMe ? 0 : (airport?.frequencies || []).length}
+              spotsCount={candidateWatchingSpots.spots.length}
+              feedStatus={traffic.feedStatus}
             />
           ) : null}
 

@@ -9,7 +9,7 @@ import {
   resolveMobileSheetSelectionTransition,
 } from "./mobileSecondaryViewModel";
 
-assert.deepEqual(MOBILE_SECONDARY_SHEET_SNAP_POINTS, [0.62, 0.92]);
+assert.deepEqual(MOBILE_SECONDARY_SHEET_SNAP_POINTS, [0.48, 0.82]);
 
 {
   const sfo = resolveMobilePrimaryPillSummary({
@@ -86,8 +86,8 @@ assert.deepEqual(MOBILE_SECONDARY_SHEET_SNAP_POINTS, [0.62, 0.92]);
   });
   assert.equal(resting.keyboardOpen, false);
   assert.equal(resting.keyboardInsetPx, 0);
-  assert.equal(resting.effectiveSnapPoint, 0.62);
-  assert.equal(resting.visibleSheetHeightPx, 523);
+  assert.equal(resting.effectiveSnapPoint, 0.48);
+  assert.equal(resting.visibleSheetHeightPx, 405);
 }
 
 {
@@ -103,7 +103,7 @@ assert.deepEqual(MOBILE_SECONDARY_SHEET_SNAP_POINTS, [0.62, 0.92]);
     keyboardActive.effectiveSnapPoint,
     MOBILE_SECONDARY_SHEET_EXPANDED_SNAP,
   );
-  assert.equal(keyboardActive.visibleSheetHeightPx, 440);
+  assert.equal(keyboardActive.visibleSheetHeightPx, 356);
 }
 
 {
