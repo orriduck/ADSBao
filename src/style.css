@@ -4361,11 +4361,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
         width: 100% !important;
     }
 
-.airport-map-kit[data-client-horizontal-obstruction="true"][data-client-orientation="landscape"] .airport-desktop-sidebar .sidebar-shell {
-        box-sizing: border-box;
-        padding-left: var(--app-safe-area-left, 0px);
-    }
-
 .airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"] [data-ui="metric-grid"] {
         margin-bottom: 5px;
     }
