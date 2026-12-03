@@ -41,6 +41,7 @@ const assetResponse = await handleRequest(
   env,
 );
 assert.equal(await assetResponse.text(), "asset");
+assert.equal(assetResponse.headers.get("x-robots-tag"), "noindex, nofollow");
 assert.ok(assetRequest instanceof Request);
 
 let proxiedRequest: Request | null = null;
@@ -70,7 +71,8 @@ assert.equal(
   "https://preview.example/events/nearby/callsign/DAL1576?locale=en",
 );
 assert.equal(proxiedRequest?.headers.get("accept"), "text/event-stream");
-assert.equal(proxiedResponse, upstreamResponse);
+assert.equal(proxiedResponse.headers.get("content-type"), "text/event-stream");
+assert.equal(proxiedResponse.headers.get("x-robots-tag"), "noindex, nofollow");
 assert.equal(await proxiedResponse.text(), "stream");
 
 const unavailableResponse = await handleRequest(
@@ -79,11 +81,27 @@ const unavailableResponse = await handleRequest(
 );
 assert.equal(unavailableResponse.status, 502);
 assert.equal(unavailableResponse.headers.get("cache-control"), "no-store");
+assert.equal(unavailableResponse.headers.get("x-robots-tag"), "noindex, nofollow");
 
 const retiredResponse = await handleRequest(
   new Request("https://preview.example/ws"),
   env,
 );
 assert.equal(retiredResponse.status, 404);
+assert.equal(retiredResponse.headers.get("x-robots-tag"), "noindex, nofollow");
+
+const sitemapResponse = await handleRequest(
+  new Request("https://preview.example/sitemap.xml"),
+  env,
+);
+assert.equal(sitemapResponse.status, 404);
+assert.equal(sitemapResponse.headers.get("x-robots-tag"), "noindex, nofollow");
+
+const runtimeEnvResponse = await handleRequest(
+  new Request("https://preview.example/runtime-env.js"),
+  env,
+);
+assert.equal(runtimeEnvResponse.status, 200);
+assert.equal(runtimeEnvResponse.headers.get("x-robots-tag"), "noindex, nofollow");
 
 console.log("cloudflare/worker.test.ts ok");

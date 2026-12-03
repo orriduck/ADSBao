@@ -26,7 +26,43 @@ export const ABOUT_BUILD_META = {
   ],
 };
 
-export const ABOUT_DATA_SOURCES = [
+export type AboutDataSource = {
+  glyph: string;
+  titleKey: string;
+  title: string;
+  descriptionKey: string;
+  description: string;
+  host: string;
+  href: string;
+  licenseLabel?: string;
+  licenseHref?: string;
+};
+
+export const ABOUT_DATA_SOURCES: AboutDataSource[] = [
+  {
+    glyph: "ADS-B",
+    titleKey: "about.sources.adsbLol.title",
+    title: "adsb.lol Aircraft Feed",
+    descriptionKey: "about.sources.adsbLol.description",
+    description:
+      "Crowdsourced ADS-B positions for nearby traffic and recent flight traces for selected aircraft. Data from adsb.lol, available under the Open Database License (ODbL) 1.0.",
+    host: "adsb.lol",
+    href: "https://www.adsb.lol/",
+    licenseLabel: "ODbL 1.0",
+    licenseHref: "https://opendatacommons.org/licenses/odbl/1-0/",
+  },
+  {
+    glyph: "ADS-B",
+    titleKey: "about.sources.adsbFi.title",
+    title: "adsb.fi Aircraft Feed",
+    descriptionKey: "about.sources.adsbFi.description",
+    description:
+      "Crowdsourced ADS-B positions feed for personal, non-commercial use. Cited with link to adsb.fi per the adsb.fi open data terms.",
+    host: "adsb.fi",
+    href: "https://adsb.fi/",
+    licenseLabel: "Open Data Terms",
+    licenseHref: "https://github.com/adsbfi/opendata#terms",
+  },
   {
     glyph: "METAR",
     titleKey: "about.sources.aviationWeather.title",

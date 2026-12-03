@@ -365,6 +365,7 @@ function AnimatedStatusLines({ lines }: { lines: StatusLineInput[] }) {
 
 export default function MapSourceStatusDisplay({
   feedSource = "",
+  feedSourceHref = "",
   feedStatus = "live",
   cachedLabel = "",
   updatedLabel = "",
@@ -469,7 +470,19 @@ export default function MapSourceStatusDisplay({
                 className={cn("flex-none notranslate", isInfer && "text-atc-faint")}
                 animationKey={feedSource}
               >
-                {feedSource}
+                {feedSourceHref ? (
+                  <a
+                    href={feedSourceHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Live aircraft data from ${feedSource}`}
+                    className="pointer-events-auto text-inherit no-underline hover:underline focus-visible:outline-none focus-visible:underline"
+                  >
+                    {feedSource}
+                  </a>
+                ) : (
+                  feedSource
+                )}
               </StatusSpan>
             </>
           ) : null}

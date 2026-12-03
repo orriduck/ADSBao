@@ -184,13 +184,17 @@ export default function AboutPanel() {
               const SourceIcon = SOURCE_ICON[source.glyph];
               const categoryKey = SOURCE_CATEGORY[source.glyph] || "context";
               return (
-                <a
+                <article
                   key={source.host || source.title || source.glyph}
-                  {...getExternalLinkOpenTarget(source.href)}
-                  onClick={(event) => openExternalLink(event, source.href)}
-                  className="about-source-tile apple-surface-card group"
+                  className="about-source-tile apple-surface-card group relative"
                 >
-                  <div className="about-source-tile__top">
+                  <a
+                    {...getExternalLinkOpenTarget(source.href)}
+                    onClick={(event) => openExternalLink(event, source.href)}
+                    aria-label={`${source.titleKey ? t(source.titleKey) : source.title} (${source.host})`}
+                    className="absolute inset-0 z-0 rounded-[inherit]"
+                  />
+                  <div className="about-source-tile__top relative z-10 pointer-events-none">
                     <span
                       className="about-source-tile__icon"
                       aria-hidden="true"
@@ -206,7 +210,7 @@ export default function AboutPanel() {
                     />
                   </div>
 
-                  <div className="about-source-tile__body">
+                  <div className="about-source-tile__body relative z-10 pointer-events-none">
                     <strong className="about-source-tile__title">
                       {source.titleKey ? t(source.titleKey) : source.title}
                     </strong>
@@ -217,9 +221,23 @@ export default function AboutPanel() {
                     </p>
                   </div>
 
-                  <div className="about-source-tile__footer">
-                    <span>
-                      {CATEGORY_LABEL[categoryKey][isZh ? "zh" : "en"]}
+                  <div className="about-source-tile__footer relative z-10 pointer-events-none">
+                    <span className="inline-flex items-center gap-2">
+                      <span>
+                        {CATEGORY_LABEL[categoryKey][isZh ? "zh" : "en"]}
+                      </span>
+                      {source.licenseHref && source.licenseLabel ? (
+                        <a
+                          {...getExternalLinkOpenTarget(source.licenseHref)}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            openExternalLink(event, source.licenseHref);
+                          }}
+                          className="pointer-events-auto underline decoration-current/40 underline-offset-2 hover:decoration-current"
+                        >
+                          {source.licenseLabel}
+                        </a>
+                      ) : null}
                     </span>
                     {source.host ? (
                       <span className="about-source-tile__host">
@@ -227,7 +245,7 @@ export default function AboutPanel() {
                       </span>
                     ) : null}
                   </div>
-                </a>
+                </article>
               );
             })}
           </div>

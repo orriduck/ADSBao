@@ -23,6 +23,7 @@ export default function MobileMapSourceStatus({
   return (
     <MapSourceStatusDisplay
       feedSource={status.feedSource}
+      feedSourceHref={status.feedSourceHref}
       feedStatus={feedStatus}
       cachedLabel={status.cachedLabel}
       updatedLabel={updatedLabel}

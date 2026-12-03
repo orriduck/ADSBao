@@ -26,6 +26,8 @@
       "/events/*",
       "/health",
       "/runtime-env.js",
+      "/sitemap.xml",
+      "/sitemap_index.xml",
       "/ws"
     ]
   },

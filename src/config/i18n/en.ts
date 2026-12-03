@@ -50,7 +50,7 @@ const en = {
       adsbLol: {
         title: "adsb.lol Aircraft Feed",
         description:
-          "Primary crowdsourced ADS-B positions used to render nearby traffic, plus recent flight traces for the selected aircraft.",
+          "Crowdsourced ADS-B positions for nearby traffic and recent flight traces for selected aircraft. Data from adsb.lol, available under the Open Database License (ODbL) 1.0.",
       },
       airplanesLive: {
         title: "airplanes.live Aircraft Feed",
@@ -60,7 +60,7 @@ const en = {
       adsbFi: {
         title: "adsb.fi Aircraft Feed",
         description:
-          "Peer ADS-B positions feed. It participates in the same cold-start race and sticky failover path as the other aircraft position providers.",
+          "Crowdsourced ADS-B positions feed for personal, non-commercial use. Cited with link to adsb.fi per the adsb.fi open data terms.",
       },
       aircraftShapes: {
         title: "AircraftShapesSVG",

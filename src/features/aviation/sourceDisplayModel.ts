@@ -33,14 +33,34 @@ export function buildMapSourceStatusDisplay({
   cachedLabel = "Cached",
   liveLabel = "Live feed",
 }: Record<string, any> = {}) {
-  const source = normalizeKey(feedSource) === "live"
+  const isGenericLive = normalizeKey(feedSource) === "live";
+  const source = isGenericLive
     ? liveLabel
     : formatAircraftFeedProvider(feedSource);
-  if (!source) return { feedSource: "", cachedLabel: "" };
+  if (!source) return { feedSource: "", feedSourceHref: "", cachedLabel: "" };
   return {
     feedSource: source,
+    feedSourceHref: isGenericLive ? "" : getAircraftFeedProviderHref(feedSource),
     cachedLabel: feedStatus === "infer" ? cachedLabel : "",
   };
+}
+
+export function getAircraftFeedProviderHref(value: unknown) {
+  switch (normalizeKey(value)) {
+    case "adsb.lol":
+      return "https://www.adsb.lol/";
+    case "adsb.fi":
+      return "https://adsb.fi/";
+    case "airplanes.live":
+      return "https://airplanes.live/";
+    case "opensky":
+      return "https://opensky-network.org/";
+    case "fr24":
+    case "flightradar24":
+      return "https://www.flightradar24.com/";
+    default:
+      return "";
+  }
 }
 
 export function formatAircraftFeedProvider(value: unknown) {
