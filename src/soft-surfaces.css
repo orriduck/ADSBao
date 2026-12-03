@@ -542,11 +542,16 @@
     left: calc(14px + var(--app-safe-area-left, 0px));
 }
 
+.sidebar-landscape-deck {
+    height: calc(100dvh - 28px);
+    max-height: calc(100dvh - 28px);
+}
+
 .sidebar-landscape-card {
     display: flex;
     flex-direction: column;
-    height: calc(100dvh - 28px);
-    max-height: calc(100dvh - 28px);
+    flex: 1 1 0%;
+    min-height: 0;
     padding: 10px 12px 10px;
     border-radius: 26px !important;
     overflow: hidden;
@@ -563,13 +568,31 @@
     overflow: hidden;
 }
 
-.sidebar-landscape-card .sidebar-shell-body,
-.sidebar-landscape-card .sidebar-shell-main {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 0%;
-    min-height: 0;
-    overflow: hidden;
+.airport-desktop-sidebar .sidebar-landscape-card .sidebar-shell--sheet > .sidebar-shell-body,
+.airport-desktop-sidebar .sidebar-landscape-card .sidebar-shell-main,
+.airport-desktop-sidebar .sidebar-landscape-card .airport-sidebar-content,
+.airport-desktop-sidebar .sidebar-landscape-card .aircraft-table-shell--sheet {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+}
+
+.airport-desktop-sidebar .sidebar-landscape-card .mobile-sheet-flight-list,
+.airport-desktop-sidebar .sidebar-landscape-card .mobile-sheet-secondary-scroll {
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    touch-action: pan-y;
+}
+
+.airport-desktop-sidebar .sidebar-landscape-card .mobile-sheet-flight-list .sidebar-shell-body {
+    flex: none !important;
+    overflow: visible !important;
 }
 
 .sidebar-landscape-card .mobile-sheet-compact-header {
