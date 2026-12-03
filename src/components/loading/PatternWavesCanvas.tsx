@@ -60,7 +60,11 @@ void main() {
   float crest = smoothstep(-0.65, 0.85, hC);
   float specular = pow(clamp(dot(normal, normalize(keyDir + vec3(0.0, 0.0, 1.0))), 0.0, 1.0), 6.0);
 
-  float lit = clamp(0.16 + diff * 0.52 + crest * 0.24 + rim + specular * 0.36, 0.0, 1.0);
+  // Keep most of the surface close to the theme background (mostly obsidian in
+  // dark mode, mostly light alabaster in light mode) and let only the sculpted
+  // silk wave crests catch soft directional light.
+  float lit = clamp(diff * 0.46 + crest * 0.34 + rim * 0.65 + specular * 0.42, 0.0, 1.0);
+  float ribbon = pow(smoothstep(0.28, 0.96, lit), 2.05);
 
   // Halftone lattice cell warped gently by the silk wave displacement
   float cellPx = clamp(min(u_resolution.x, u_resolution.y) / 62.0, 9.0, 14.0);
@@ -69,29 +73,29 @@ void main() {
   vec2 cellFract = fract(cellCoord) - 0.5;
   float dist = length(cellFract);
 
-  // Dot radius breathes with the lit silk wave surface
-  float radius = mix(0.11, 0.45, smoothstep(0.12, 0.94, lit));
+  // Delicate background dots in troughs, opening up cleanly only along crests
+  float radius = mix(0.06, 0.36, ribbon);
   float aa = max(1.1 / cellPx, 0.045);
   float dotMask = 1.0 - smoothstep(radius - aa, radius + aa, dist);
 
   // Subtle center breathing vignette so status label reads cleanly
   float radial = length((uv - 0.5) * vec2(1.15, 1.0));
-  float centerEase = mix(0.76, 1.0, smoothstep(0.08, 0.52, radial));
-  float edgeFade = 1.0 - smoothstep(0.55, 0.98, radial) * 0.28;
+  float centerEase = mix(0.68, 1.0, smoothstep(0.08, 0.52, radial));
+  float edgeFade = 1.0 - smoothstep(0.55, 0.98, radial) * 0.35;
 
-  // Theme-adaptive pure neutral monochrome palette
-  vec3 bgDark = vec3(0.032, 0.035, 0.042);
-  vec3 dotDark = mix(vec3(0.32, 0.34, 0.38), vec3(0.92, 0.94, 0.98), pow(lit, 1.25));
-  float alphaDark = mix(0.12, 0.68, smoothstep(0.14, 0.92, lit)) * centerEase * edgeFade;
+  // Theme-adaptive pure neutral monochrome palette (background-dominant)
+  vec3 bgDark = vec3(0.028, 0.030, 0.036);
+  vec3 dotDark = mix(vec3(0.18, 0.19, 0.22), vec3(0.76, 0.78, 0.84), ribbon);
+  float alphaDark = mix(0.05, 0.44, ribbon) * centerEase * edgeFade;
   vec3 colDark = mix(bgDark, dotDark, dotMask * alphaDark);
 
-  vec3 bgLight = vec3(0.953, 0.957, 0.965);
-  vec3 dotLight = mix(vec3(0.56, 0.58, 0.62), vec3(0.11, 0.13, 0.16), pow(lit, 1.15));
-  float alphaLight = mix(0.09, 0.42, smoothstep(0.14, 0.92, lit)) * centerEase * edgeFade;
+  vec3 bgLight = vec3(0.961, 0.965, 0.972);
+  vec3 dotLight = mix(vec3(0.72, 0.74, 0.78), vec3(0.22, 0.24, 0.28), ribbon);
+  float alphaLight = mix(0.04, 0.28, ribbon) * centerEase * edgeFade;
   vec3 colLight = mix(bgLight, dotLight, dotMask * alphaLight);
 
   vec3 finalColor = mix(colLight, colDark, u_dark);
-  gl_FragColor = vec4(finalColor, 0.94);
+  gl_FragColor = vec4(finalColor, 0.96);
 }
 `;
 
