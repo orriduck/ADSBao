@@ -268,37 +268,6 @@ export function mergeRecentTracePoints(
   return [...kept, ...freshPoints].slice(-RECENT_TRACE_UNION_MAX_POINTS);
 }
 
-export function dedupeTracePointsByMinuteLatest(points = []) {
-  const buckets = new Map();
-  if (!Array.isArray(points)) return [];
-
-  for (const point of points) {
-    const timestampMs = Number(point?.timestampMs ?? point?.time);
-    if (
-      !isFiniteNumber(point?.lat) ||
-      !isFiniteNumber(point?.lon) ||
-      !Number.isFinite(timestampMs)
-    ) {
-      continue;
-    }
-    const normalizedPoint = {
-      ...point,
-      timestampMs,
-      lat: Number(point.lat),
-      lon: Number(point.lon),
-    };
-    const bucket = traceMinuteBucket(timestampMs);
-    const existing = buckets.get(bucket);
-    if (!existing || existing.timestampMs <= timestampMs) {
-      buckets.set(bucket, normalizedPoint);
-    }
-  }
-
-  return Array.from(buckets.values()).sort(
-    (a, b) => a.timestampMs - b.timestampMs,
-  );
-}
-
 // Geometry must retain the 15-second live buckets and inferred head produced
 // by composeAircraftTrace. Minute-level dedupe belongs to historical source
 // reconciliation, not the final render path: applying it there can reduce a
