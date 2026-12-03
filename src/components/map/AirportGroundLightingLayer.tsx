@@ -49,25 +49,25 @@ const RUNWAY_LIGHT_LINE_STYLE: Record<string, Record<string, any>> = {
     lineCap: "butt",
   },
   endbar: {
-    color: "var(--atc-runway-light-white)",
-    weight: 2.4,
-    opacity: 0.92,
+    color: "var(--atc-runway-light-green)",
+    weight: 2.6,
+    opacity: 0.96,
     lineCap: "round",
   },
 };
 
 const TAXIWAY_BLUE_STYLE = {
   color: "var(--atc-runway-light-blue)",
-  weight: 1.3,
-  opacity: 0.5,
+  weight: 1.4,
+  opacity: 0.62,
   lineCap: "round" as const,
   fill: false,
 };
 
 const TAXIWAY_GREEN_STYLE = {
   color: "var(--atc-runway-light-green)",
-  weight: 1.2,
-  opacity: 0.82,
+  weight: 1.25,
+  opacity: 0.88,
   dashArray: "1.5 4",
   lineCap: "round" as const,
   fill: false,
