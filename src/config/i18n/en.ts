@@ -65,7 +65,12 @@ const en = {
       aircraftShapes: {
         title: "AircraftShapesSVG",
         description:
-          "Top-view aircraft silhouettes on the map. Icons by RexKramer1, licensed GPL-3.0, used with attribution.",
+          "Top-view aircraft silhouettes by RexKramer1, used with attribution.",
+      },
+      planespotters: {
+        title: "Planespotters.net",
+        description:
+          "Community aircraft photography matched by ICAO hex for preview cards.",
       },
       openMeteo: {
         title: "Open-Meteo Current Weather",
@@ -75,30 +80,31 @@ const en = {
       openAip: {
         title: "OpenAIP",
         description:
-          "Airport, runway, frequency, navaid, airspace, reporting point, and obstacle context for search and maps. Licensed CC BY-NC 4.0.",
+          "Airports, runways, frequencies, navaids, and airspace context.",
       },
       ourAirportsRunways: {
         title: "OurAirports Static Facilities",
         description:
-          "Runway threshold coordinates plus ATC frequency and navaid augmentation data.",
+          "Runway thresholds, ATC frequencies, and navaid augmentation.",
       },
       spotterGuide: {
         title: "spotterguide.net",
         description:
-          "Some curated public photo location data for Watcher Mode comes from airport guides on spotterguide.net.",
+          "Curated airport spotting locations for Watcher Mode.",
       },
       wikipedia: {
         title: "Wikipedia Summary",
-        description: "First-paragraph summaries for airport context cards.",
+        description: "Short airport summaries for context cards.",
       },
       mapTiles: {
-        title: "OpenStreetMap · CartoDB",
-        description: "Light and dark base map tiles plus reference labels.",
+        title: "OpenFreeMap · OpenStreetMap",
+        description:
+          "Light and dark vector base maps built from OpenMapTiles and OpenStreetMap.",
       },
       brandingVideo: {
         title: "Mixkit Stock Video",
         description:
-          "Aircraft branding footage processed from Mixkit airport and airplane stock video clips under the Mixkit Stock Video Free License.",
+          "Airport and aircraft stock clips under the Mixkit Free License.",
       },
     },
   },
@@ -115,143 +121,75 @@ const en = {
     },
     items: {
       realtimeBackbone: {
-        title: "Fresh positions + SSE context",
-        signal: "A new coordinate is never replayed from cache",
+        title: "Edge SSE & multi-source failover",
+        signal: "Fresh first fix, automatic backup",
         body:
-          "A tracked flight begins with one same-origin, no-store position lookup. Its nearby Server-Sent Events stream then carries the focal aircraft, nearby traffic, and neutral status events as separate normalized updates.",
+          "Cloudflare Workers and Durable Objects coordinate live ADS-B polling across adsb.lol and adsb.fi, with FlyItalyADSB as a third-priority backup, streaming normalized updates over same-origin Server-Sent Events.",
         flow: {
-          browser: "Open flight",
-          socket: "Fresh first fix",
-          scheduler: "SSE nearby context",
-          payload: "Normalized payload",
+          providers: "ADS-B feeds",
+          edge: "Workers + DO",
+          stream: "Same-origin SSE",
+          map: "Live map",
         },
         details: {
-          connect:
-            "Airport and here pages use a two-decimal coordinate key. Flight tracking first resolves a new callsign fix, then opens one callsign stream for its nearby context.",
-          share:
-            "Matching nearby keys share one EventSource per browser tab, while the service shares its source work for matching keys.",
-          resume:
-            "A pending or reconnecting stream has no position to replay: it wakes a real source poll. Named SSE events remain inspectable while the map keeps its last valid visual state.",
+          failover:
+            "Matching airport or flight channels share one edge poll lane. When both primary feeds cool down or fail, traffic automatically falls back to FlyItalyADSB and returns once primaries recover.",
+          lifecycle:
+            "Opening a flight requests a fresh, no-store fix first—never replaying stale cached coordinates—then settles into live updates or an explicit no-signal / ended state.",
         },
       },
       parallelPipelines: {
-        title: "Parallel data pipelines",
-        signal: "Independent work, coordinated paint",
+        title: "Parallel context pipelines",
+        signal: "Slow sources never block live traffic",
         body:
-          "Positions, route labels, local context, weather, and overlays load independently. The UI combines them only after each piece has its own freshness and loading state.",
+          "Aircraft positions, route hints, METAR weather, and airspace overlays load independently around the active focal anchor, so each layer updates at its own pace.",
         flow: {
-          positions: "Positions",
-          routes: "Route labels",
-          context: "Context data",
-          ui: "View model",
+          anchor: "Focal anchor",
+          positions: "Live positions",
+          context: "Weather & airspace",
+          ui: "Unified view",
         },
         details: {
           independent:
-            "A slow route label does not block live aircraft movement, and slow weather does not block nearby traffic.",
-          batch:
-            "Expensive list and route repaints are batched behind version keys, while primary position updates can stay immediate.",
-          boundary:
-            "Components receive normalized view models, not raw provider payloads or persistence details.",
-        },
-      },
-      trackingTargets: {
-        title: "Aircraft and airport tracking",
-        signal: "Stable focal anchors",
-        body:
-          "Tracking a plane or an airport starts by choosing a focal anchor. Nearby traffic, route hints, trace geometry, and sidebar rows derive from that anchor without competing for map focus.",
-        flow: {
-          select: "Select target",
-          anchor: "Resolve anchor",
-          context: "Load context",
-          render: "Render map + sidebar",
-        },
-        details: {
-          aircraft:
-            "Aircraft tracking accepts a fresh, time-monotonic focal fix for the map, sidebar, preview card, and trace head. A nearby-list refresh cannot replace it with an older coordinate.",
-          airport:
-            "Airport tracking uses the airport center as the stable anchor for traffic, nearby airports, navaids, airspaces, and weather context.",
-          fit:
-            "Map follow, trace fit, and sidebar-aware centering are separate decisions so a route or list update does not unexpectedly recenter the view.",
-        },
-      },
-      hereMode: {
-        title: "Here mode",
-        signal: "Own permissions, thresholded sidebar",
-        body:
-          "Here mode always requests location and compass for its device-centered view without reading or saving the map setting. Detail pages use that setting before they request my location.",
-        flow: {
-          device: "Device sample",
-          map: "Map + marker",
-          sidebar: "Sidebar anchor",
-          status: "Status text",
-        },
-        details: {
-          device:
-            "Coordinates, GPS accuracy, and compass heading come from the browser's device APIs and update any visible marker immediately.",
-          sidebar:
-            "Here-mode reverse geocoding and nearby-distance anchors use a separate thresholded location so small GPS drift does not churn the sidebar.",
-          status:
-            "Airport and flight detail pages wait for hydrated map settings; turning my location on starts the location and compass request.",
-        },
-      },
-      nearbyListRendering: {
-        title: "Nearby list rendering",
-        signal: "Distance-derived rows",
-        body:
-          "The nearby list turns aircraft and airport payloads into stable rows with computed distances, filtering state, selection state, and motion keys.",
-        flow: {
-          payload: "Payload",
-          derive: "Derived distance",
-          memo: "Row memo",
-          paint: "Virtual paint",
-        },
-        details: {
-          distance:
-            "Distances are recomputed against the active focal anchor, so the same aircraft payload can be reused on airport, tracking, and here pages.",
-          virtual:
-            "Large nearby sets render through a virtual list, keeping DOM size bounded while preserving keyboard and selection state.",
-          motion:
-            "Rows compare rendered fields by value and use stable keys, so live updates change the right cells without replaying every row animation.",
+            "A slow route lookup or weather refresh never stalls live aircraft motion on the map.",
+          anchor:
+            "Airports lock to their coordinates while tracked flights lock to time-monotonic fixes, preventing list refreshes from stealing map focus.",
         },
       },
       canvasAircraftRendering: {
-        title: "Canvas aircraft rendering",
+        title: "Single-canvas aircraft layer",
         signal: "One canvas, every plane",
         body:
-          "Every aircraft draws into a single <canvas> overlay in one loop instead of one DOM marker each, so a busy map stays a single composited layer with no per-plane React or forced layout.",
+          "Every visible aircraft draws onto a single <canvas> overlay in one loop instead of individual DOM markers, keeping busy airspace smooth at a single composited layer.",
         flow: {
-          motion: "Extrapolated position",
+          motion: "Extrapolated fix",
           project: "Lat/lon → pixels",
-          sprite: "Tinted sprite",
+          sprite: "Rotated sprite",
           paint: "Canvas paint",
         },
         details: {
           singleLayer:
-            "All planes share one canvas in a dedicated map pane, collapsing ~80 composited DOM markers to one layer and removing per-marker React subtrees and forced layout.",
-          projection:
-            "Each frame projects every visible plane's extrapolated lat/lon to layer pixels — pure math, no reflow — and draws a tinted, shadow-baked silhouette sprite rotated to heading.",
+            "Each frame projects extrapolated positions to pixels with zero layout reflow and draws tinted, heading-rotated aircraft silhouettes.",
           throttle:
-            "The whole layer shares one zoom-aware cadence (the focal target at 30fps, coarser as you zoom out), keeping the GPU free for smooth panning and sidebar scrolling.",
+            "Zoom-aware cadence keeps the focal target at 30fps while scaling back distant traffic so panning and scrolling stay fluid.",
         },
       },
-      flightTrackingLifecycle: {
-        title: "Flight tracking lifecycle",
-        signal: "Fresh first fix, then continuous context",
+      hereMode: {
+        title: "Here mode & nearby ranking",
+        signal: "Device-centered, drift-resistant",
         body:
-          "Opening a flight creates a clean page and requests one new, no-store focal fix before the live stream can update it. The map then settles into acquiring, live position, or a clear no-signal/ended card — never an older cached coordinate.",
+          "Here mode uses browser GPS and compass heading to center the map on you, while thresholded anchors keep nearby distances and virtualized lists steady.",
         flow: {
-          open: "Open a flight",
-          reload: "Clean page state",
-          acquire: "Fresh first fix",
-          resolve: "Live context or card",
+          device: "GPS + compass",
+          threshold: "Drift threshold",
+          distance: "Distance sort",
+          list: "Virtual list",
         },
         details: {
-          reload:
-            "Navigating between detail pages loads the new URL cleanly. The prior map state and realtime connection are discarded, then the new flight establishes its own fresh focal position.",
-          states:
-            "The flight map is acquiring, positioned, or terminal. While a source is pending, the UI never substitutes a prior coordinate; after a real no-position result it shows a static 'no live position / signal lost / flight ended' card instead of an unrelated fallback map.",
-          trace:
-            "The page flight keeps fresh samples captured since active tracking began, even when another aircraft is selected. Historical trace may be retained separately, but live coordinates are not reused as trace heads. Full trace frames the complete origin→destination route; All recorded points frames only that active run. Both views keep a dashed remaining path to the destination, and long trails are reduced to a bounded render set.",
+          device:
+            "Live GPS coordinates and compass bearing update your map marker immediately without writing to airport map settings.",
+          nearby:
+            "Reverse geocoding and distance sorting only re-anchor past a movement threshold, and large traffic lists render through a bounded virtual window.",
         },
       },
     },
