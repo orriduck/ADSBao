@@ -148,7 +148,7 @@ export default function AirportDiscoveryPanel({
               <div className="home-bento-matrix">
                 {hubsTopic ? (
                   <section
-                    className="home-bento-panel apple-surface-card home-bento-panel--hubs"
+                    className="home-bento-panel apple-surface-card airport-discovery-topic home-bento-panel--hubs"
                     aria-labelledby={`airport-discovery-${hubsTopic.id}`}
                   >
                     <div className="home-bento-panel__header">
@@ -177,6 +177,18 @@ export default function AirportDiscoveryPanel({
                         />
                       ))}
                     </div>
+
+                    <ul className="dither-list home-hubs-mobile-list flex flex-col">
+                      {hubsTopic.airports.slice(0, 6).map((airport) => (
+                        <DirectoryAirportRow
+                          key={airport.icao || airport.code || airport.name}
+                          airport={airport}
+                          locale={locale}
+                          onOpen={onOpen}
+                          onPrefetch={onPrefetch}
+                        />
+                      ))}
+                    </ul>
                   </section>
                 ) : null}
 
