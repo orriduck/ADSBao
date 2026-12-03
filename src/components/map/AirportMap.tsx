@@ -240,9 +240,12 @@ export default function AirportMap({
       zoom,
       minZoom: AIRPORT_MAP_FIT_ZOOM_MIN,
       maxZoom: Math.max(AIRPORT_MAP_ZOOM_MAX, 16),
-      zoomSnap: 0.1,
+      // Continuous fractional zoom so two-finger pinch/spread scales 1:1 with
+      // finger distance instead of stepping in discrete increments.
+      zoomSnap: 0,
       zoomDelta: 0.75,
-      wheelPxPerZoomLevel: 90,
+      wheelDebounceTime: 16,
+      wheelPxPerZoomLevel: 60,
       zoomControl: false,
       attributionControl: false,
       // Native gesture-driven zoom & pan: two-finger pinch/spread, drag,
@@ -262,12 +265,122 @@ export default function AirportMap({
     mapRef.current = map;
     setMapInstance(map);
 
+    // Continuous 1:1 trackpad pinch handler (Chrome/Firefox send `wheel` with
+    // `ctrlKey: true`; Safari also fires `gesturestart`/`gesturechange`).
+    // Leaflet's built-in ScrollWheelZoom debounces wheel events by 40ms, crushes
+    // small pinch deltas through a sigmoid, and triggers a 250ms animated step,
+    // which makes trackpad pinching move only a tiny bit per gesture.
+    const container = map.getContainer();
+    let lastCtrlWheelAt = 0;
+    let safariGestureStartZoom: number | null = null;
+    let safariGestureAnchor: L.Point | null = null;
+
+    const applyContinuousZoom = (
+      nextZoomRaw: number,
+      anchorPoint: L.Point | null,
+    ) => {
+      const minZ = map.getMinZoom();
+      const maxZ = map.getMaxZoom();
+      const nextZoom = Math.min(maxZ, Math.max(minZ, nextZoomRaw));
+      if (!Number.isFinite(nextZoom)) return;
+      if (Math.abs(nextZoom - map.getZoom()) < 0.0005) return;
+      if (map.options.scrollWheelZoom === "center" || !anchorPoint) {
+        map.setZoom(nextZoom, { animate: false });
+      } else {
+        map.setZoomAround(anchorPoint, nextZoom, { animate: false });
+      }
+    };
+
+    const handleTrackpadPinchWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey) return;
+      event.preventDefault();
+      event.stopPropagation();
+      lastCtrlWheelAt = performance.now();
+
+      const scaleFactor =
+        event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 100 : 1;
+      const deltaY = event.deltaY * scaleFactor;
+      if (!Number.isFinite(deltaY) || deltaY === 0) return;
+
+      const anchor = map.mouseEventToContainerPoint(event);
+      const zoomStep = -deltaY * 0.015;
+      applyContinuousZoom(map.getZoom() + zoomStep, anchor);
+    };
+
+    const handleSafariGestureStart = (event: Event) => {
+      event.preventDefault();
+      const gestureEvent = event as unknown as {
+        clientX?: number;
+        clientY?: number;
+      };
+      safariGestureStartZoom = map.getZoom();
+      if (
+        typeof gestureEvent.clientX === "number" &&
+        typeof gestureEvent.clientY === "number"
+      ) {
+        safariGestureAnchor = map.mouseEventToContainerPoint(
+          gestureEvent as unknown as MouseEvent,
+        );
+      } else {
+        safariGestureAnchor = null;
+      }
+    };
+
+    const handleSafariGestureChange = (event: Event) => {
+      event.preventDefault();
+      // Skip if touch pinch (Leaflet TouchZoom) or ctrlKey wheel already handled this gesture.
+      if (
+        (map.touchZoom as any)?._zooming ||
+        performance.now() - lastCtrlWheelAt < 80
+      ) {
+        return;
+      }
+      const scale = Number((event as unknown as { scale?: number }).scale);
+      if (
+        safariGestureStartZoom == null ||
+        !Number.isFinite(scale) ||
+        scale <= 0
+      ) {
+        return;
+      }
+      applyContinuousZoom(
+        safariGestureStartZoom + Math.log2(scale),
+        safariGestureAnchor,
+      );
+    };
+
+    const handleSafariGestureEnd = (event: Event) => {
+      event.preventDefault();
+      safariGestureStartZoom = null;
+      safariGestureAnchor = null;
+    };
+
+    container.addEventListener("wheel", handleTrackpadPinchWheel, {
+      passive: false,
+      capture: true,
+    });
+    container.addEventListener("gesturestart", handleSafariGestureStart, {
+      passive: false,
+    });
+    container.addEventListener("gesturechange", handleSafariGestureChange, {
+      passive: false,
+    });
+    container.addEventListener("gestureend", handleSafariGestureEnd, {
+      passive: false,
+    });
+
     sizeObs.current = new ResizeObserver(() => {
       requestAnimationFrame(() => mapRef.current?.invalidateSize());
     });
     sizeObs.current.observe(mapEl.current);
 
     return () => {
+      container.removeEventListener("wheel", handleTrackpadPinchWheel, {
+        capture: true,
+      });
+      container.removeEventListener("gesturestart", handleSafariGestureStart);
+      container.removeEventListener("gesturechange", handleSafariGestureChange);
+      container.removeEventListener("gestureend", handleSafariGestureEnd);
       sizeObs.current?.disconnect();
       sizeObs.current = null;
       map.remove();
@@ -442,6 +555,9 @@ export default function AirportMap({
             Math.abs(lastVisualPosition.lat - lat) < 0.00000001 &&
             Math.abs(lastVisualPosition.lon - lon) < 0.00000001
           ) {
+            return keepsAnimating();
+          }
+          if ((map as any)._animatingZoom || (map.touchZoom as any)?._zooming) {
             return keepsAnimating();
           }
           lastVisualPosition = { lat, lon };
