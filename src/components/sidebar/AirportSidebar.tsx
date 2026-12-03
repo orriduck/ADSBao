@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Camera, ExternalLink, RadioTower, X } from "lucide-react";
+import { Camera, ExternalLink, RadioTower, Search, X } from "lucide-react";
 import { Glass } from "glisse";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
 import AircraftTable from "./AircraftTable";
@@ -64,10 +64,14 @@ export default function AirportSidebar({
   fillAircraftList = true,
   loading = false,
   surface = "islands",
+  compactLandscape = false,
 }: Record<string, any>) {
   const { t, locale } = useI18n();
   const [activeView, setActiveView] = useState("traffic");
+  const [landscapeSearchOpen, setLandscapeSearchOpen] = useState(false);
   const isSheetSurface = surface === "sheet";
+  const isCompactSurface = isSheetSurface || Boolean(compactLandscape);
+  const effectiveSurface = isCompactSurface ? "sheet" : surface;
   const atcFrequencies = Array.isArray(frequencies) ? frequencies : [];
   const spottingSpots = Array.isArray(candidateWatchingSpots)
     ? candidateWatchingSpots
@@ -168,9 +172,7 @@ export default function AirportSidebar({
     />
   ) : null;
 
-  const header = loading ? (
-    <SidebarLoadingHeader variant="airport" surface={surface} />
-  ) : isSheetSurface ? (
+  const compactHeader = (
     <div className="mobile-sheet-header-stack pointer-events-auto">
       {timeStatusBar}
       <div className="mobile-sheet-compact-header">
@@ -198,6 +200,19 @@ export default function AirportSidebar({
             );
           })}
         </div>
+        {compactLandscape && activeView === "traffic" ? (
+          <button
+            type="button"
+            className="mobile-sheet-compact-close"
+            data-active={landscapeSearchOpen ? "true" : undefined}
+            aria-expanded={landscapeSearchOpen}
+            aria-label={t("sidebar.searchAria")}
+            title={t("sidebar.searchAria")}
+            onClick={() => setLandscapeSearchOpen((open) => !open)}
+          >
+            <Search size={15} strokeWidth={2.2} aria-hidden="true" />
+          </button>
+        ) : null}
         {onClose ? (
           <button
             type="button"
@@ -210,6 +225,12 @@ export default function AirportSidebar({
         ) : null}
       </div>
     </div>
+  );
+
+  const header = loading ? (
+    <SidebarLoadingHeader variant="airport" surface={effectiveSurface} />
+  ) : isCompactSurface ? (
+    compactHeader
   ) : (
     <Glass
       variant="regular"
@@ -221,7 +242,7 @@ export default function AirportSidebar({
   );
 
   const renderSecondaryContainer = (node: React.ReactNode) =>
-    isSheetSurface ? (
+    isCompactSurface ? (
       <div className="mobile-sheet-secondary-scroll pointer-events-auto">
         {node}
       </div>
@@ -272,14 +293,15 @@ export default function AirportSidebar({
         onSelectAirport={onSelectAirport}
         fill={fillAircraftList}
         aircraftLoading={aircraftLoading}
-        surface={surface}
+        surface={effectiveSurface}
+        hideSearch={Boolean(compactLandscape) && !landscapeSearchOpen}
       />
     );
 
-  return (
+  const sidebarContent = (
     <SidebarShell
       variant="airport"
-      surface={surface}
+      surface={effectiveSurface}
       feedStatus={feedStatus}
       feedSource={feedSource}
       lastUpdated={lastUpdated}
@@ -293,15 +315,32 @@ export default function AirportSidebar({
       <div
         key={activeView}
         className={
-          isSheetSurface
+          isCompactSurface
             ? "airport-sidebar-content app-panel-transition flex min-h-0 flex-1 flex-col"
             : "airport-sidebar-content app-panel-transition floating-islands-stack"
         }
       >
-        {loading ? <SidebarLoadingContent surface={surface} /> : activeViewContent}
+        {loading ? (
+          <SidebarLoadingContent surface={effectiveSurface} />
+        ) : (
+          activeViewContent
+        )}
       </div>
     </SidebarShell>
   );
+
+  if (compactLandscape) {
+    return (
+      <Glass
+        variant="regular"
+        className="floating-island sidebar-landscape-card pointer-events-auto"
+      >
+        {sidebarContent}
+      </Glass>
+    );
+  }
+
+  return sidebarContent;
 }
 
 // Frequencies are inherently a table: role on the left, the channel in mono
