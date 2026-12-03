@@ -1062,10 +1062,12 @@ function FlightExplorerContent({ callsign }) {
       >
         {!isMobile && (
           <div
-            className="airport-desktop-sidebar shrink-0 overflow-hidden transition-[width] duration-300 ease-in-out"
+            className="airport-desktop-sidebar relative isolate shrink-0"
             data-open={sidebarOpen ? "true" : "false"}
+            aria-hidden={!sidebarOpen}
+            inert={!sidebarOpen ? true : undefined}
             style={{
-              width: sidebarOpen ? desktopSidebarWidth : "0",
+              width: desktopSidebarWidth,
             }}
           >
             <div

@@ -60,7 +60,10 @@ import {
 } from "../../features/aircraft/positions/aircraftLoadingOverlayModel";
 import { useAviationContextTiles } from "../../features/airport/context/useAviationContextTiles";
 import { shouldUseNavaidCountTiles } from "../../features/airport/context/aviationContextDisplayModel";
-import { getOffsetMapCenter } from "./mapViewportOffset";
+import {
+  getFloatingSidebarOcclusionWidth,
+  getOffsetMapCenter,
+} from "./mapViewportOffset";
 import {
   clampMapCenterToNearbySquare,
   NEARBY_EXPLORER_DRAG_HALF_SIDE_NM,
@@ -157,6 +160,8 @@ export default function AirportMap({
   // it (the canvas pane is pointer-events:none, so clicks reach the map).
   const aircraftHitTestRef = useRef<((cp: any) => string | null) | null>(null);
   const mapDragRef = useRef(false);
+  const floatingSidebarAwareRef = useRef(floatingSidebarAware);
+  floatingSidebarAwareRef.current = floatingSidebarAware;
   const [mapInstance, setMapInstance] = useState(null);
   const [mapTilesReady, setMapTilesReady] = useState(false);
   const [visualContentReady, setVisualContentReady] = useState(false);
@@ -357,10 +362,17 @@ export default function AirportMap({
     if (!mapRef.current || !focalCenter || !followsCenter) return undefined;
 
     const map = mapRef.current;
+    // Capture the sidebar occlusion once when centering on a focal target so
+    // collapsing or expanding the floating desktop sidebar never jumps the map
+    // camera. Explicit recenter or focal/zoom changes still read fresh state.
+    const lockedOcclusionWidth = floatingSidebarAwareRef.current
+      ? getFloatingSidebarOcclusionWidth(map)
+      : 0;
     const resolveOffsetAwareView = (position = focalCenter) => {
-      const targetCenter = floatingSidebarAware
-        ? getOffsetMapCenter(map, position, zoom)
-        : ([position.lat, position.lon] as any);
+      const targetCenter =
+        lockedOcclusionWidth > 0
+          ? getOffsetMapCenter(map, position, zoom, lockedOcclusionWidth)
+          : ([position.lat, position.lon] as any);
       return targetCenter;
     };
     const resolveCurrentFocalPosition = () => {
@@ -436,7 +448,6 @@ export default function AirportMap({
       window.removeEventListener("pageshow", handlePageShow);
     };
   }, [
-    floatingSidebarAware,
     focalMotionRef,
     focalMotionKey,
     focalVisualPositionRef,

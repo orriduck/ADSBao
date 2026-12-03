@@ -77,12 +77,17 @@ export default function ExplorerMapMenu({
 
   return (
     <>
-      {!isMobile && !sidebarOpen ? (
-        <div className="airport-sidebar-reopen-trigger">
+      {!isMobile ? (
+        <div
+          className="airport-sidebar-reopen-trigger"
+          data-visible={!sidebarOpen ? "true" : "false"}
+          aria-hidden={sidebarOpen}
+        >
           <Button
             icon={<MapControlIcon iconKey="panelsTopLeft" />}
             aria-label={t("map.openDetails")}
             title={t("map.openDetails")}
+            tabIndex={sidebarOpen ? -1 : 0}
             onClick={toggleSidebar}
           />
         </div>

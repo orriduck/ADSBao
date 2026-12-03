@@ -8,11 +8,12 @@ function pair(value: any, fallback: number[]) {
   return fallback;
 }
 
-function getFloatingSidebarOcclusionWidth(map: any) {
+export function getFloatingSidebarOcclusionWidth(map: any) {
   const container = map?.getContainer?.();
   const kit = container?.closest?.(".airport-map-kit");
   const sidebar = kit?.querySelector?.(SIDEBAR_SELECTOR);
   if (!container || !sidebar) return 0;
+  if (sidebar.getAttribute("data-open") === "false") return 0;
 
   const containerRect = container.getBoundingClientRect();
   const sidebarRect = sidebar.getBoundingClientRect();
@@ -22,8 +23,16 @@ function getFloatingSidebarOcclusionWidth(map: any) {
   return Math.max(0, Math.round(occludedRight - containerRect.left));
 }
 
-export function getOffsetMapCenter(map: any, center: any, zoom: any) {
-  const occlusionWidth = getFloatingSidebarOcclusionWidth(map);
+export function getOffsetMapCenter(
+  map: any,
+  center: any,
+  zoom: any,
+  fixedOcclusionWidth?: number
+) {
+  const occlusionWidth =
+    typeof fixedOcclusionWidth === "number"
+      ? fixedOcclusionWidth
+      : getFloatingSidebarOcclusionWidth(map);
   if (!occlusionWidth || !center) return center;
 
   const projected = map.project([center.lat, center.lon], zoom);
