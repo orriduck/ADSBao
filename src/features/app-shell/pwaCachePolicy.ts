@@ -3,7 +3,7 @@ type ChunkLike = {
   moduleIds?: string[];
 };
 
-export const ADSBAO_PWA_CACHE_REVISION = "v3.24-apple-taste-polish";
+export const ADSBAO_PWA_CACHE_REVISION = "v3.25-cinema-showcase";
 
 export const ADSBAO_OFFLINE_NAVIGATION_PATHS = [
   "/",
