@@ -8,19 +8,20 @@ export const ABOUT_BUILD_META = {
   },
   sections: [
     {
-      label: "Stack",
+      label: "Interface",
       labelKey: "about.meta.stack",
       layout: "compact-grid",
-      items: ["React 19", "Vite 8", "Tailwind CSS v4", "Leaflet"],
+      items: ["React 19", "Vite 8", "MapLibre", "Glisse Liquid Glass"],
     },
     {
       label: "Architecture",
       labelKey: "about.meta.architecture",
       items: [
-        "Railway Go service",
-        "Vite static frontend",
-        "OpenAIP + Railway Postgres",
-        "Same-origin aviation proxy",
+        "Cloudflare Workers",
+        "Durable Objects",
+        "D1",
+        "Real-time SSE",
+        "Free-only ADS-B",
       ],
     },
   ],
@@ -28,14 +29,14 @@ export const ABOUT_BUILD_META = {
 
 export const ABOUT_DATA_SOURCES = [
   {
-    glyph: "METAR",
-    titleKey: "about.sources.aviationWeather.title",
-    title: "Aviation Weather METAR",
-    descriptionKey: "about.sources.aviationWeather.description",
+    glyph: "ADS-B",
+    titleKey: "about.sources.freeAdsb.title",
+    title: "Free-only ADS-B community feeds",
+    descriptionKey: "about.sources.freeAdsb.description",
     description:
-      "Live observations and decoded sky conditions for each airport.",
-    host: "aviationweather.gov",
-    href: "https://aviationweather.gov/data/api/",
+      "Live crowdsourced aircraft positions and recent traces routed across adsb.lol, airplanes.live, and adsb.fi with automatic failover.",
+    host: "adsb.lol",
+    href: "https://adsb.lol/",
   },
   {
     glyph: "ICONS",
@@ -46,6 +47,16 @@ export const ABOUT_DATA_SOURCES = [
       "Top-view aircraft silhouettes on the map. Icons by RexKramer1, licensed GPL-3.0, used with attribution.",
     host: "github.com/RexKramer1",
     href: "https://github.com/RexKramer1/AircraftShapesSVG",
+  },
+  {
+    glyph: "METAR",
+    titleKey: "about.sources.aviationWeather.title",
+    title: "Aviation Weather METAR",
+    descriptionKey: "about.sources.aviationWeather.description",
+    description:
+      "Live observations and decoded sky conditions for each airport.",
+    host: "aviationweather.gov",
+    href: "https://aviationweather.gov/data/api/",
   },
   {
     glyph: "WX",

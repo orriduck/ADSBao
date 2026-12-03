@@ -3,13 +3,12 @@ type ChunkLike = {
   moduleIds?: string[];
 };
 
-export const ADSBAO_PWA_CACHE_REVISION = "v3.24-apple-taste-polish";
+export const ADSBAO_PWA_CACHE_REVISION = "v3.25-apple-showcase";
 
 export const ADSBAO_OFFLINE_NAVIGATION_PATHS = [
   "/",
   "/about",
   "/mechanism",
-  "/changelog",
 ] as const;
 
 export const ADSBAO_PWA_PUBLIC_ASSET_PATHS = [
@@ -42,7 +41,6 @@ const STATIC_PAGE_MODULE_NEEDLES = [
   "/src/components/screens/HomeScreen.tsx",
   "/src/components/about/AboutPanel.tsx",
   "/src/components/mechanism/MechanismPanel.tsx",
-  "/src/components/changelog/ChangelogPanel.tsx",
 ] as const;
 
 function cleanPath(value: unknown) {

@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
-import { GitBranch, History, Home, Info } from "lucide-react";
+import { GitBranch, Home, Info } from "lucide-react";
 import { Toolbar } from "glisse";
 import LanguageSwitch from "@/components/app-shell/LanguageSwitch";
 import ThemeToggle from "@/components/app-shell/ThemeToggle";
@@ -13,14 +13,12 @@ const PAGE_ITEMS = [
   { href: "/", labelKey: "nav.homePage", Icon: Home },
   { href: "/about", labelKey: "nav.about", Icon: Info },
   { href: "/mechanism", labelKey: "nav.mechanism", Icon: GitBranch },
-  { href: "/changelog", labelKey: "nav.changelog", Icon: History },
 ] as const;
 
 function resolveActiveHref(pathname: string) {
   const segment = String(pathname || "").split("/").filter(Boolean)[0] || "";
   if (segment === "about") return "/about";
   if (segment === "mechanism") return "/mechanism";
-  if (segment === "changelog") return "/changelog";
   return "/";
 }
 

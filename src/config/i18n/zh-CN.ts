@@ -7,11 +7,14 @@ const zhCN = {
     feedCached: "缓存",
     live: "实时",
     airportExplorer: "机场",
-    aboutTitle: "关于",
-    aboutSubtitle: "ADSBao 是如何构建的",
+    aboutTitle: "关于 ADSBao",
+    aboutSubtitle:
+      "基于 Cloudflare Workers、实时 SSE 与免费社区 ADS-B 数据构建的空域态势仪。",
     mechanismTitle: "Backroom",
-    mechanismSubtitle: "实时系统如何协同运作",
-    siteDescription: "用 METAR 天气、附近飞机、航路提示和地图图层呈现机场运行信息。",
+    mechanismSubtitle:
+      "实时位置、SSE 数据流、焦点追踪与画布渲染如何协同运作。",
+    siteDescription:
+      "实时 ADS-B 航迹、跑道 METAR 天气与精选拍机点，汇于一屏清爽空域仪。",
   },
   brand: {
     wordmarkZh: "拍机宝",
@@ -25,22 +28,38 @@ const zhCN = {
     map: "地图",
     about: "关于",
     mechanism: "Backroom",
-    changelog: "更新日志",
   },
   about: {
     meta: {
       version: "版本",
       release: "发布",
-      stack: "技术栈",
-      architecture: "架构",
-      webRuntime: "Vite Web",
+      stack: "前端界面",
+      architecture: "运行架构",
+      webRuntime: "Cloudflare Edge",
       mapsWeatherTraffic: "地图 · 天气 · 交通",
+    },
+    story: {
+      architectureTitle: "边缘原生的实时空域架构",
+      architectureBody:
+        "Cloudflare Workers、Durable Objects 与 D1 通过同源 Server-Sent Events 协同免费 ADS-B 航迹、解码 METAR 气象与机场设施数据，零账号门槛、即开即用。",
+      interfaceTitle: "专为快速读图打磨的界面",
+      interfaceBody:
+        "中性单色 MapLibre 矢量底图、单层 Canvas 飞机绘制与 Glisse 液态玻璃控件，让亮暗双模式下的空域信息始终清晰克制。",
+      openSourceLabel: "开源仓库",
+      provenanceHeading: "数据来源与署名",
+      provenanceSubtitle:
+        "每一条实时航迹、气象报文、跑道设施与拍机点信息，都来自公开航空与社区数据源。",
     },
     dataSources: "数据来源",
     feedCount: "{count} 个来源",
     feedsCount: "{count} 个来源",
     mitLicense: "MIT 许可证",
     sources: {
+      freeAdsb: {
+        title: "免费社区 ADS-B 位置源",
+        description:
+          "聚合 adsb.lol、airplanes.live 与 adsb.fi 的免费众包实时飞机位置和近期航迹，支持自动竞速与故障切换。",
+      },
       aviationWeather: {
         title: "Aviation Weather METAR",
         description: "为每个机场提供实时观测与解码后的云况。",
@@ -571,8 +590,10 @@ const zhCN = {
       },
       pageTitle: "机场探索",
       pageDescription: "发现机场，进入实时态势。",
-      heroTitle: "实时航迹，一眼尽览。",
+      heroTitle: "实时空域，一目了然。",
       heroShortNearMe: "我的位置",
+      heroSpecs: "SSE 实时流 · 免费 ADS-B · METAR 与目视/仪表规则 · 拍机地图",
+      featuredRailTitle: "观机热门",
       nearby: {
         title: "我的附近",
         cta: "打开我的位置视图",
@@ -999,17 +1020,6 @@ const zhCN = {
     arrivals: "进场",
     unknown: "未知",
     traffic: "交通",
-  },
-  changelog: {
-    title: "更新日志",
-    description: "当前版本 {version}。",
-    descriptionFallback: "",
-    releases: "发布记录",
-    total: "共 {count} 条",
-    current: "当前",
-    kindFeat: "功能",
-    kindPatch: "修复",
-    kindBreaking: "破坏性",
   },
   weatherCopy: {
     panel: {

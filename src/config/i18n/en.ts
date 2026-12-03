@@ -8,12 +8,14 @@ const en = {
     feedCached: "Cached",
     live: "Live",
     airportExplorer: "Airports",
-    aboutTitle: "About",
-    aboutSubtitle: "How ADSBao is built",
+    aboutTitle: "About ADSBao",
+    aboutSubtitle:
+      "Edge-native airspace telemetry built on Cloudflare Workers, real-time SSE, and free community ADS-B feeds.",
     mechanismTitle: "Backroom",
-    mechanismSubtitle: "How the realtime system fits together",
+    mechanismSubtitle:
+      "How live positions, SSE streams, focal tracking, and canvas rendering stay coordinated.",
     siteDescription:
-      "Airport context with METAR weather, nearby aircraft, route hints, and map overlays.",
+      "Real-time ADS-B traffic, runway METAR weather, and curated spotting maps in one quiet airspace instrument.",
   },
   brand: {
     wordmarkZh: "拍机宝",
@@ -27,22 +29,38 @@ const en = {
     map: "Map",
     about: "About",
     mechanism: "Backroom",
-    changelog: "Changelog",
   },
   about: {
     meta: {
       version: "Version",
       release: "Release",
-      stack: "Stack",
+      stack: "Interface",
       architecture: "Architecture",
-      webRuntime: "Vite Web",
+      webRuntime: "Cloudflare Edge",
       mapsWeatherTraffic: "Maps · Weather · Traffic",
+    },
+    story: {
+      architectureTitle: "Edge-native realtime telemetry",
+      architectureBody:
+        "Cloudflare Workers, Durable Objects, and D1 coordinate free-only ADS-B traffic, decoded METAR reports, and airport geometry behind same-origin Server-Sent Events.",
+      interfaceTitle: "Crafted for fast visual reading",
+      interfaceBody:
+        "Neutral MapLibre vector cartography, single-layer canvas aircraft rendering, and Glisse Liquid Glass controls keep the operating picture calm in both light and dark rooms.",
+      openSourceLabel: "Open source",
+      provenanceHeading: "Data provenance & attribution",
+      provenanceSubtitle:
+        "Every live flight, weather report, runway diagram, and photo spot comes from open aviation and community sources.",
     },
     dataSources: "Data sources",
     feedCount: "{count} feed",
     feedsCount: "{count} feeds",
     mitLicense: "MIT License",
     sources: {
+      freeAdsb: {
+        title: "Free-only ADS-B community feeds",
+        description:
+          "Live crowdsourced aircraft positions and recent traces routed across adsb.lol, airplanes.live, and adsb.fi with automatic failover.",
+      },
       aviationWeather: {
         title: "Aviation Weather METAR",
         description:
@@ -579,8 +597,10 @@ const en = {
       },
       pageTitle: "Airports",
       pageDescription: "Airport Situation Explorer",
-      heroTitle: "Live airspace, at a glance.",
+      heroTitle: "Live airspace, distilled.",
       heroShortNearMe: "Near me",
+      heroSpecs: "SSE Live · Free-only ADS-B · METAR & VFR/IFR · Spotter Maps",
+      featuredRailTitle: "Spotter favorites",
       nearby: {
         title: "Near me",
         cta: "Open near-me view",
@@ -1030,17 +1050,6 @@ const en = {
     arrivals: "Arrivals",
     unknown: "Unknown",
     traffic: "Traffic",
-  },
-  changelog: {
-    title: "Changelog",
-    description: "Currently shipping {version}.",
-    descriptionFallback: "",
-    releases: "Releases",
-    total: "{count} total",
-    current: "Current",
-    kindFeat: "FEAT",
-    kindPatch: "PATCH",
-    kindBreaking: "BREAKING",
   },
   weatherCopy: {
     panel: {

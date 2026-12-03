@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import {
   ArrowUpRight,
   BookOpen,
@@ -12,14 +11,15 @@ import {
   Plane,
   PlaneLanding,
   RadioTower,
-  Tag,
   TowerControl,
 } from "lucide-react";
+import { Glass } from "glisse";
 import {
   ABOUT_BUILD_META,
   ABOUT_DATA_SOURCES,
   ABOUT_REPOSITORY,
 } from "../../config/about";
+import { APP_VERSION_TAG } from "@/config/version";
 import { getExternalLinkOpenTarget } from "@/features/about/aboutModel";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 
@@ -72,139 +72,185 @@ export default function AboutPanel() {
     event.preventDefault();
   };
 
-  const version = ABOUT_BUILD_META?.version;
   const sections = Array.isArray(ABOUT_BUILD_META?.sections)
     ? ABOUT_BUILD_META.sections
     : [];
+  const stackSection = sections[0];
+  const archSection = sections[1];
 
   return (
-    <div className="editorial-section-stack">
-      <div className="apple-surface-card editorial-group-card about-spec-card">
-        <div className="about-spec-grid">
-          {version ? (
-            <InfoSpecTile
-              icon={<Tag className="size-4" aria-hidden="true" />}
-              label={version.labelKey ? t(version.labelKey) : version.label}
-              value={<span className="font-code">{resolveCopy(version, t)}</span>}
-            />
-          ) : null}
-          {sections.map((section, index) => (
-            <InfoSpecTile
-              key={section.label}
-              icon={
-                index === 0 ? (
-                  <Layers3 className="size-4" aria-hidden="true" />
-                ) : (
-                  <Network className="size-4" aria-hidden="true" />
-                )
-              }
-              label={section.labelKey ? t(section.labelKey) : section.label}
-              value={section.items.map((item) => resolveCopy(item, t)).join(" · ")}
-            />
-          ))}
-        </div>
-      </div>
-
-      {CATEGORY_ORDER.map((category) => {
-        const sources = ABOUT_DATA_SOURCES.filter(
-          (source) => (SOURCE_CATEGORY[source.glyph] || "context") === category,
-        );
-        if (!sources.length) return null;
-        const label = CATEGORY_LABEL[category][locale === "zh-CN" ? "zh" : "en"];
-        return (
-          <section
-            key={category}
-            className="editorial-section"
-            aria-labelledby={`about-category-${category}`}
-          >
-            <h2
-              id={`about-category-${category}`}
-              className="editorial-section__heading"
-            >
-              {label}
-            </h2>
-            <div className="apple-surface-card editorial-group-card">
-              <ol className="editorial-list">
-                {sources.map((source) => {
-                  const SourceIcon = SOURCE_ICON[source.glyph];
-                  return (
-                    <li key={source.host || source.title || source.glyph}>
-                      <a
-                        {...getExternalLinkOpenTarget(source.href)}
-                        onClick={(event) => openExternalLink(event, source.href)}
-                        className="about-source-row group"
-                      >
-                        <span className="about-source-row__icon" aria-hidden="true">
-                          {SourceIcon ? <SourceIcon className="size-4" /> : null}
-                        </span>
-                        <span className="about-source-row__copy">
-                          <strong className="about-source-row__title">
-                            {source.titleKey ? t(source.titleKey) : source.title}
-                          </strong>
-                          <span className="about-source-row__desc">
-                            {source.descriptionKey
-                              ? t(source.descriptionKey)
-                              : source.description}
-                          </span>
-                        </span>
-                        <ArrowUpRight
-                          className="about-source-row__arrow"
-                          aria-hidden="true"
-                        />
-                      </a>
-                    </li>
-                  );
-                })}
-              </ol>
+    <div className="about-showcase">
+      <section className="about-story-bento" aria-label={t("about.meta.architecture")}>
+        <Glass variant="regular" className="about-story-card about-story-card--primary">
+          <div className="about-story-card__top">
+            <div className="about-story-card__eyebrow">
+              <Network className="size-4" aria-hidden="true" />
+              <span>
+                {archSection?.labelKey ? t(archSection.labelKey) : archSection?.label}
+              </span>
             </div>
-          </section>
-        );
-      })}
 
-      <div className="apple-surface-card editorial-group-card editorial-group-card--compact">
-        <a
-          {...getExternalLinkOpenTarget(ABOUT_REPOSITORY.href)}
-          onClick={(event) => openExternalLink(event, ABOUT_REPOSITORY.href)}
-          className="about-source-row about-repo-row group"
-        >
-          <span className="about-source-row__icon" aria-hidden="true">
-            <Github className="size-4" />
-          </span>
-          <span className="about-source-row__copy">
-            <strong className="about-source-row__title">
-              {ABOUT_REPOSITORY.name}
-            </strong>
-            <span className="about-source-row__desc">
-              {ABOUT_REPOSITORY.licenseKey
-                ? t(ABOUT_REPOSITORY.licenseKey)
-                : ABOUT_REPOSITORY.license}
-            </span>
-          </span>
-          <ArrowUpRight className="about-source-row__arrow" aria-hidden="true" />
-        </a>
-      </div>
-    </div>
-  );
-}
+            <h2 className="about-story-card__title">
+              {t("about.story.architectureTitle")}
+            </h2>
+            <p className="about-story-card__body">
+              {t("about.story.architectureBody")}
+            </p>
+          </div>
 
-function InfoSpecTile({
-  icon,
-  label,
-  value,
-}: {
-  icon: ReactNode;
-  label: ReactNode;
-  value: ReactNode;
-}) {
-  return (
-    <div className="about-spec-tile">
-      <span className="about-spec-tile__icon" aria-hidden="true">
-        {icon}
-      </span>
-      <div className="about-spec-tile__copy">
-        <span className="about-spec-tile__label">{label}</span>
-        <strong className="about-spec-tile__value">{value}</strong>
-      </div>
+          {archSection?.items?.length ? (
+            <ul className="about-pillar-list">
+              {archSection.items.map((item) => {
+                const label = resolveCopy(item, t);
+                return (
+                  <li key={label} className="about-pillar-chip">
+                    {label}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+        </Glass>
+
+        <div className="about-story-side">
+          <div className="apple-surface-card about-story-card about-story-card--stack">
+            <div className="about-story-card__eyebrow">
+              <Layers3 className="size-4" aria-hidden="true" />
+              <span>
+                {stackSection?.labelKey ? t(stackSection.labelKey) : stackSection?.label}
+              </span>
+            </div>
+
+            <h2 className="about-story-card__title about-story-card__title--compact">
+              {t("about.story.interfaceTitle")}
+            </h2>
+            <p className="about-story-card__body">
+              {t("about.story.interfaceBody")}
+            </p>
+
+            {stackSection?.items?.length ? (
+              <p className="about-stack-line">
+                {stackSection.items.map((item) => resolveCopy(item, t)).join(" · ")}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="apple-surface-card about-story-card about-story-card--release">
+            <div className="about-release-plate">
+              <div className="about-release-plate__meta">
+                <span className="about-release-plate__label">
+                  {t("about.meta.version")}
+                </span>
+                <span className="about-release-plate__version">{APP_VERSION_TAG}</span>
+              </div>
+              <span className="about-release-plate__runtime">
+                {t("about.meta.webRuntime")}
+              </span>
+            </div>
+
+            <a
+              {...getExternalLinkOpenTarget(ABOUT_REPOSITORY.href)}
+              onClick={(event) => openExternalLink(event, ABOUT_REPOSITORY.href)}
+              className="about-source-row about-repo-row group"
+            >
+              <span className="about-source-row__icon" aria-hidden="true">
+                <Github className="size-4" />
+              </span>
+              <span className="about-source-row__copy">
+                <strong className="about-source-row__title">
+                  {ABOUT_REPOSITORY.name}
+                </strong>
+                <span className="about-source-row__desc">
+                  {ABOUT_REPOSITORY.licenseKey
+                    ? t(ABOUT_REPOSITORY.licenseKey)
+                    : ABOUT_REPOSITORY.license}
+                </span>
+              </span>
+              <ArrowUpRight className="about-source-row__arrow" aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section
+        className="about-provenance"
+        aria-labelledby="about-provenance-heading"
+      >
+        <div className="home-section-head">
+          <h2 id="about-provenance-heading" className="home-section-head__title">
+            {t("about.story.provenanceHeading")}
+          </h2>
+          <p className="home-section-head__desc">
+            {t("about.story.provenanceSubtitle")}
+          </p>
+        </div>
+
+        <div className="about-sources-grid">
+          {CATEGORY_ORDER.map((category) => {
+            const sources = ABOUT_DATA_SOURCES.filter(
+              (source) => (SOURCE_CATEGORY[source.glyph] || "context") === category,
+            );
+            if (!sources.length) return null;
+            const label = CATEGORY_LABEL[category][locale === "zh-CN" ? "zh" : "en"];
+            return (
+              <section
+                key={category}
+                className="apple-surface-card about-source-group"
+                aria-labelledby={`about-category-${category}`}
+              >
+                <div className="about-source-group__head">
+                  <h3
+                    id={`about-category-${category}`}
+                    className="about-source-group__title"
+                  >
+                    {label}
+                  </h3>
+                  <span className="about-source-group__count">
+                    {t(
+                      sources.length === 1
+                        ? "about.feedCount"
+                        : "about.feedsCount",
+                      { count: sources.length },
+                    )}
+                  </span>
+                </div>
+                <ol className="editorial-list">
+                  {sources.map((source) => {
+                    const SourceIcon = SOURCE_ICON[source.glyph];
+                    return (
+                      <li key={source.host || source.title || source.glyph}>
+                        <a
+                          {...getExternalLinkOpenTarget(source.href)}
+                          onClick={(event) => openExternalLink(event, source.href)}
+                          className="about-source-row group"
+                        >
+                          <span className="about-source-row__icon" aria-hidden="true">
+                            {SourceIcon ? <SourceIcon className="size-4" /> : null}
+                          </span>
+                          <span className="about-source-row__copy">
+                            <strong className="about-source-row__title">
+                              {source.titleKey ? t(source.titleKey) : source.title}
+                            </strong>
+                            <span className="about-source-row__desc">
+                              {source.descriptionKey
+                                ? t(source.descriptionKey)
+                                : source.description}
+                            </span>
+                          </span>
+                          <ArrowUpRight
+                            className="about-source-row__arrow"
+                            aria-hidden="true"
+                          />
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </section>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 }

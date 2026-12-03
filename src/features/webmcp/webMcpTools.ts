@@ -137,7 +137,6 @@ const pageKindForPathname = (pathname: string) => {
   if (pathname.startsWith("/aircraft/")) return "aircraft";
   if (pathname === "/" || pathname === "/here") return "home";
   if (pathname.startsWith("/about")) return "about";
-  if (pathname.startsWith("/changelog")) return "changelog";
   if (pathname.startsWith("/mechanism")) return "mechanism";
   return "unknown";
 };

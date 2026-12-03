@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
+import { Glass } from "glisse";
 import { MECHANISM_ITEMS } from "@/config/mechanism";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { cn } from "@/lib/utils";
@@ -9,41 +10,210 @@ type MechanismItemId = MechanismItem["id"];
 
 export default function MechanismPanel() {
   const { t } = useI18n();
-  const [expandedId, setExpandedId] = useState<MechanismItemId | null>(
-    MECHANISM_ITEMS[0]?.id ?? null,
+
+  const architectureItems = MECHANISM_ITEMS.map((item, globalIndex) => ({
+    item,
+    globalIndex,
+  })).filter(({ item }) => item.groupKey === "mechanism.groups.architecture");
+
+  const coreMechanismItems = MECHANISM_ITEMS.map((item, globalIndex) => ({
+    item,
+    globalIndex,
+  })).filter(({ item }) => item.groupKey === "mechanism.groups.mechanisms");
+
+  const [selectedDesktopId, setSelectedDesktopId] = useState<MechanismItemId>(
+    coreMechanismItems[0]?.item.id ?? MECHANISM_ITEMS[0].id,
   );
+  const [expandedMobileId, setExpandedMobileId] =
+    useState<MechanismItemId | null>(coreMechanismItems[0]?.item.id ?? null);
 
-  const groups: Array<{
-    groupKey: string;
-    items: Array<{ item: MechanismItem; globalIndex: number }>;
-  }> = [];
-
-  MECHANISM_ITEMS.forEach((item, index) => {
-    const existing = groups[groups.length - 1];
-    if (existing && existing.groupKey === item.groupKey) {
-      existing.items.push({ item, globalIndex: index });
-    } else {
-      groups.push({
-        groupKey: item.groupKey,
-        items: [{ item, globalIndex: index }],
-      });
-    }
-  });
+  const activeDesktopEntry =
+    coreMechanismItems.find(({ item }) => item.id === selectedDesktopId) ??
+    coreMechanismItems[0];
 
   return (
-    <div className="editorial-section-stack">
-      {groups.map((group) => (
+    <div className="mechanism-showcase">
+      {architectureItems.length > 0 ? (
         <section
-          key={group.groupKey}
-          className="editorial-section"
-          aria-label={t(group.groupKey)}
+          className="mechanism-band"
+          aria-labelledby="mechanism-group-architecture"
         >
-          <h2 className="editorial-section__heading">{t(group.groupKey)}</h2>
-          <div className="apple-surface-card editorial-group-card">
+          <div className="home-section-head">
+            <h2
+              id="mechanism-group-architecture"
+              className="home-section-head__title"
+            >
+              {t("mechanism.groups.architecture")}
+            </h2>
+          </div>
+
+          <div className="mechanism-arch-grid">
+            {architectureItems.map(({ item, globalIndex }) => {
+              const flowLabels =
+                "flowKeys" in item ? item.flowKeys.map((key) => t(key)) : [];
+              return (
+                <Glass
+                  key={item.id}
+                  variant="regular"
+                  className="mechanism-arch-card"
+                >
+                  <div className="mechanism-arch-card__head">
+                    <span className="mechanism-arch-card__index" aria-hidden="true">
+                      {String(globalIndex + 1).padStart(2, "0")}
+                    </span>
+                    <div className="mechanism-arch-card__titles">
+                      <h3 className="mechanism-arch-card__title">
+                        {t(item.titleKey)}
+                      </h3>
+                      <p className="mechanism-arch-card__signal">
+                        {t(item.signalKey)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <p className="mechanism-item__body">{t(item.bodyKey)}</p>
+
+                  <MechanismFlow
+                    label={t("mechanism.flowLabel")}
+                    steps={flowLabels}
+                  />
+
+                  <ol className="mechanism-item__notes">
+                    {item.detailKeys.map((key, detailIndex) => (
+                      <li key={key}>
+                        <span
+                          aria-hidden="true"
+                          className="mechanism-item__note-index"
+                        >
+                          {String(detailIndex + 1).padStart(2, "0")}
+                        </span>
+                        <span className="min-w-0">{t(key)}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </Glass>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
+      {coreMechanismItems.length > 0 ? (
+        <section
+          className="mechanism-band"
+          aria-labelledby="mechanism-group-mechanisms"
+        >
+          <div className="home-section-head">
+            <h2
+              id="mechanism-group-mechanisms"
+              className="home-section-head__title"
+            >
+              {t("mechanism.groups.mechanisms")}
+            </h2>
+            <p className="home-section-head__desc">
+              {t("mechanism.count", { count: MECHANISM_ITEMS.length })}
+            </p>
+          </div>
+
+          {/* Desktop: Apple Engineering Master-Detail Inspector */}
+          <div className="mechanism-inspector hidden lg:grid">
+            <div
+              className="apple-surface-card mechanism-inspector__rail"
+              role="tablist"
+              aria-orientation="vertical"
+              aria-label={t("mechanism.groups.mechanisms")}
+            >
+              {coreMechanismItems.map(({ item, globalIndex }) => {
+                const active = item.id === activeDesktopEntry?.item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    id={`mechanism-tab-${item.id}`}
+                    aria-selected={active}
+                    aria-controls={`mechanism-stage-${item.id}`}
+                    data-active={active ? "true" : undefined}
+                    onClick={() => setSelectedDesktopId(item.id)}
+                    className="mechanism-rail-item group"
+                  >
+                    <span className="mechanism-item__index" aria-hidden="true">
+                      {String(globalIndex + 1).padStart(2, "0")}
+                    </span>
+                    <span className="mechanism-item__copy">
+                      <strong className="mechanism-item__title">
+                        {t(item.titleKey)}
+                      </strong>
+                      <span className="mechanism-item__signal">
+                        {t(item.signalKey)}
+                      </span>
+                    </span>
+                    <ChevronRight
+                      aria-hidden="true"
+                      className="mechanism-rail-item__chevron"
+                    />
+                  </button>
+                );
+              })}
+            </div>
+
+            {activeDesktopEntry ? (
+              <div
+                role="tabpanel"
+                id={`mechanism-stage-${activeDesktopEntry.item.id}`}
+                aria-labelledby={`mechanism-tab-${activeDesktopEntry.item.id}`}
+                className="apple-surface-card mechanism-inspector__stage"
+              >
+                <div className="mechanism-stage__head">
+                  <span className="mechanism-stage__num" aria-hidden="true">
+                    {String(activeDesktopEntry.globalIndex + 1).padStart(2, "0")}
+                  </span>
+                  <div className="mechanism-stage__titles">
+                    <h3 className="mechanism-stage__title">
+                      {t(activeDesktopEntry.item.titleKey)}
+                    </h3>
+                    <p className="mechanism-stage__signal">
+                      {t(activeDesktopEntry.item.signalKey)}
+                    </p>
+                  </div>
+                </div>
+
+                <p className="mechanism-stage__body">
+                  {t(activeDesktopEntry.item.bodyKey)}
+                </p>
+
+                <MechanismFlow
+                  label={t("mechanism.flowLabel")}
+                  steps={
+                    "flowKeys" in activeDesktopEntry.item
+                      ? activeDesktopEntry.item.flowKeys.map((key) => t(key))
+                      : []
+                  }
+                />
+
+                <ol className="mechanism-item__notes">
+                  {activeDesktopEntry.item.detailKeys.map((key, detailIndex) => (
+                    <li key={key}>
+                      <span
+                        aria-hidden="true"
+                        className="mechanism-item__note-index"
+                      >
+                        {String(detailIndex + 1).padStart(2, "0")}
+                      </span>
+                      <span className="min-w-0">{t(key)}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ) : null}
+          </div>
+
+          {/* Mobile & Tablet: Full-Width Natural Accordion Group */}
+          <div className="apple-surface-card editorial-group-card mechanism-mobile-accordion lg:hidden">
             <ol className="editorial-list">
-              {group.items.map(({ item, globalIndex }) => {
-                const expanded = item.id === expandedId;
-                const panelId = `mechanism-${item.id}`;
+              {coreMechanismItems.map(({ item, globalIndex }) => {
+                const expanded = item.id === expandedMobileId;
+                const panelId = `mechanism-mobile-${item.id}`;
                 const flowLabels =
                   "flowKeys" in item ? item.flowKeys.map((key) => t(key)) : [];
 
@@ -57,7 +227,9 @@ export default function MechanismPanel() {
                       type="button"
                       aria-expanded={expanded}
                       aria-controls={panelId}
-                      onClick={() => setExpandedId(expanded ? null : item.id)}
+                      onClick={() =>
+                        setExpandedMobileId(expanded ? null : item.id)
+                      }
                       className="mechanism-item__trigger group"
                     >
                       <span className="mechanism-item__index" aria-hidden="true">
@@ -115,7 +287,7 @@ export default function MechanismPanel() {
             </ol>
           </div>
         </section>
-      ))}
+      ) : null}
     </div>
   );
 }

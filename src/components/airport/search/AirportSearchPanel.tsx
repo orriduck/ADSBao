@@ -1,8 +1,9 @@
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronRight, Navigation } from "lucide-react";
-import { Button, SearchField } from "glisse";
+import { ArrowUpRight, ChevronRight, Navigation } from "lucide-react";
+import { Button, Glass, SearchField } from "glisse";
 import BrandLogo from "@/components/brand/BrandLogo";
+import { APP_VERSION_TAG } from "@/config/version";
 import {
   createAirportSelection,
   resolveHomeSearchDestination,
@@ -14,13 +15,23 @@ import { useAirportSearch } from "@/features/airport/search/useAirportSearch";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { setLocaleSearchParam } from "@/features/app-shell/i18n/i18nModel";
 import { requestNearMeDeviceOrientationPermission } from "@/features/airport/nearby/nearMeLocationModel";
-import { airportDirectoryCode, airportDisplayName } from "@/utils/airport";
+import {
+  airportDirectoryCode,
+  airportDisplayName,
+  airportSubtitle,
+} from "@/utils/airport";
 
-const RADAR_BEACON_POSITIONS = [
-  { x: 30, y: 31, labelAlign: "right" as const },
-  { x: 69, y: 42, labelAlign: "left" as const },
-  { x: 42, y: 69, labelAlign: "right" as const },
-];
+const HERO_FEATURED_ORDER = ["KSFO", "KBOS", "EHAM", "KJFK"] as const;
+const PREFETCH_INTENT_DELAY_MS = 120;
+
+function formatCoordinatePair(lat: unknown, lon: unknown) {
+  const latNum = Number(lat);
+  const lonNum = Number(lon);
+  if (!Number.isFinite(latNum) || !Number.isFinite(lonNum)) return "";
+  const ns = latNum >= 0 ? "N" : "S";
+  const ew = lonNum >= 0 ? "E" : "W";
+  return `${Math.abs(latNum).toFixed(2)}°${ns} · ${Math.abs(lonNum).toFixed(2)}°${ew}`;
+}
 
 export default function AirportSearchPanel({
   onOpenAirport,
@@ -31,6 +42,7 @@ export default function AirportSearchPanel({
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
+  const commandStageRef = useRef<HTMLDivElement>(null);
   const {
     query,
     setQuery,
@@ -121,26 +133,52 @@ export default function AirportSearchPanel({
       onTrackFlight?.(destination.callsign);
   };
 
-  const quickJumpAirports = useMemo(() => {
-    const featured = discoveryTopics[0]?.airports || [];
-    const hubs = discoveryTopics[1]?.airports || [];
-    return [...featured, ...hubs.slice(0, 2)].slice(0, 5);
-  }, [discoveryTopics]);
+  const featuredShowcaseAirports = useMemo(() => {
+    const byIcao = new Map<string, any>();
+    staticDiscoveryAirports.forEach((airport) => {
+      const key = String(airport.icao || "").toUpperCase();
+      if (key) byIcao.set(key, airport);
+    });
+    const ordered = HERO_FEATURED_ORDER.map((icao) => byIcao.get(icao)).filter(
+      Boolean,
+    );
+    return ordered.length > 0
+      ? ordered
+      : (discoveryTopics[0]?.airports || []).slice(0, 4);
+  }, [discoveryTopics, staticDiscoveryAirports]);
 
-  const radarBeacons = useMemo(
-    () => (discoveryTopics[0]?.airports || []).slice(0, 3),
-    [discoveryTopics],
-  );
+  const mobileRailAirports = useMemo(() => {
+    const spotters = discoveryTopics[0]?.airports || [];
+    const jfk = staticDiscoveryAirports.find(
+      (airport) => String(airport.icao || "").toUpperCase() === "KJFK",
+    );
+    return jfk ? [...spotters, jfk] : spotters;
+  }, [discoveryTopics, staticDiscoveryAirports]);
 
   const isSearching = Boolean(query.trim());
+
+  useEffect(() => {
+    if (!isSearching) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (!target || commandStageRef.current?.contains(target)) return;
+      setQuery("");
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, [isSearching, setQuery]);
 
   return (
     <div className="home-showcase">
       <section className="home-hero" aria-label={t("search.discovery.pageTitle")}>
         <div className="home-hero__primary">
-          <div className="home-brand-lockup">
-            <BrandLogo size={28} className="home-brand-lockup__logo" />
-            <span className="home-brand-lockup__name">ADSBao</span>
+          <div className="home-eyebrow">
+            <BrandLogo size={24} className="home-eyebrow__logo" />
+            <span className="home-eyebrow__brand">ADSBao</span>
+            <span className="home-eyebrow__dot" aria-hidden="true">
+              ·
+            </span>
+            <span className="home-eyebrow__version">{APP_VERSION_TAG}</span>
           </div>
 
           <h1 className="home-hero__headline">
@@ -148,55 +186,89 @@ export default function AirportSearchPanel({
           </h1>
           <p className="home-hero__subtitle">{t("app.siteDescription")}</p>
 
-          <div className="home-command-bar">
-            <form
-              role="search"
-              aria-label={t("search.placeholder")}
-              onSubmit={doSearch}
-              className="home-search-bar pointer-events-auto"
-            >
-              <SearchField
-                ref={inputRef}
-                size="lg"
+          <div ref={commandStageRef} className="home-command-stage">
+            <div className="home-command-bar">
+              <form
+                role="search"
                 aria-label={t("search.placeholder")}
-                aria-controls="home-search-results"
-                aria-describedby={isSearching ? "home-search-status" : undefined}
-                enterKeyHint="search"
-                autoComplete="off"
-                spellCheck={false}
-                onKeyDown={(event) => {
-                  if (event.nativeEvent.isComposing) return;
-                  if (event.key === "ArrowDown") {
-                    event.preventDefault();
-                    resultButtons()[0]?.focus();
-                  } else if (event.key === "Escape" && query) {
-                    event.preventDefault();
-                    clearSearch();
-                  }
-                }}
-                value={query}
-                onValueChange={setQuery}
-                placeholder={t("search.placeholder")}
-                style={{ maxWidth: "none" }}
-              />
-            </form>
+                onSubmit={doSearch}
+                className="home-search-bar pointer-events-auto"
+              >
+                <SearchField
+                  ref={inputRef}
+                  size="lg"
+                  aria-label={t("search.placeholder")}
+                  aria-controls="home-search-results"
+                  aria-describedby={isSearching ? "home-search-status" : undefined}
+                  enterKeyHint="search"
+                  autoComplete="off"
+                  spellCheck={false}
+                  onKeyDown={(event) => {
+                    if (event.nativeEvent.isComposing) return;
+                    if (event.key === "ArrowDown") {
+                      event.preventDefault();
+                      resultButtons()[0]?.focus();
+                    } else if (event.key === "Escape" && query) {
+                      event.preventDefault();
+                      clearSearch();
+                    }
+                  }}
+                  value={query}
+                  onValueChange={setQuery}
+                  placeholder={t("search.placeholder")}
+                  style={{ maxWidth: "none" }}
+                />
+              </form>
 
-            <Button
-              size="lg"
-              className="home-near-me-btn hidden md:inline-flex"
-              icon={<Navigation className="size-4 stroke-[1.9]" aria-hidden="true" />}
-              onClick={handleOpenNearMe}
-            >
-              {t("search.discovery.heroShortNearMe")}
-            </Button>
+              <Button
+                size="lg"
+                className="home-near-me-btn hidden md:inline-flex"
+                icon={
+                  <Navigation className="size-4 stroke-[1.9]" aria-hidden="true" />
+                }
+                onClick={handleOpenNearMe}
+              >
+                {t("search.discovery.heroShortNearMe")}
+              </Button>
+            </div>
+
+            {isSearching ? (
+              <div
+                id="home-search-results"
+                ref={resultsRef}
+                onKeyDown={navigateResults}
+                className="home-search-overlay"
+              >
+                <AirportSearchResults
+                  query={query}
+                  rows={rows}
+                  loading={loading}
+                  error={error}
+                  countLabel={countLabel}
+                  onRetry={() => {
+                    retry();
+                    inputRef.current?.focus();
+                  }}
+                  onClear={clearSearch}
+                  onOpen={openAirport}
+                  onPrefetch={onPrefetchAirport}
+                  trackingCallsign={trackingCallsign}
+                  onTrackFlight={onTrackFlight}
+                />
+              </div>
+            ) : null}
           </div>
 
           {!isSearching ? (
-            <>
+            <Glass
+              interactive
+              variant="regular"
+              className="home-mobile-near-me md:hidden"
+            >
               <button
                 type="button"
                 onClick={handleOpenNearMe}
-                className="home-mobile-near-me apple-surface-card md:hidden"
+                className="home-mobile-near-me__btn"
               >
                 <span className="home-nearby-card__icon-well" aria-hidden="true">
                   <Navigation className="size-[15px] stroke-[1.9]" />
@@ -214,216 +286,168 @@ export default function AirportSearchPanel({
                   aria-hidden="true"
                 />
               </button>
-
-              {quickJumpAirports.length > 0 ? (
-                <div className="home-quick-jumps" aria-label={t("search.discovery.network.label")}>
-                  {quickJumpAirports.map((airport) => {
-                    const code = airportDirectoryCode(airport);
-                    return (
-                      <button
-                        key={airport.icao || code}
-                        type="button"
-                        className="home-quick-jump-pill"
-                        onClick={() => openAirport(airport)}
-                        onMouseEnter={() => onPrefetchAirport?.(airport)}
-                        onFocus={() => onPrefetchAirport?.(airport)}
-                      >
-                        <span className="home-quick-jump-pill__code">{code}</span>
-                        <span className="home-quick-jump-pill__city">
-                          {airport.city}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : null}
-            </>
+            </Glass>
           ) : null}
+
+          <p className="home-hero__specs">{t("search.discovery.heroSpecs")}</p>
         </div>
 
-        {!isSearching ? (
-          <div className="home-hero__visual hidden lg:block">
-            <HomeRadarScopeCard
-              beacons={radarBeacons}
+        <div
+          className="home-hero__showcase hidden lg:grid"
+          aria-label={t("search.discovery.spotterFavorites.title")}
+        >
+          {featuredShowcaseAirports.map((airport, index) => (
+            <HeroGlassHubCard
+              key={airport.icao || airport.code}
+              airport={airport}
               locale={locale}
+              t={t}
+              layout={index === 0 ? "hero" : index === 3 ? "wide" : "compact"}
               onOpen={openAirport}
               onPrefetch={onPrefetchAirport}
             />
-          </div>
-        ) : null}
+          ))}
+        </div>
       </section>
 
-      <div
-        id="home-search-results"
-        ref={resultsRef}
-        onKeyDown={navigateResults}
-        className="home-directory-region"
-      >
-        {isSearching ? (
-          <AirportSearchResults
-            query={query}
-            rows={rows}
-            loading={loading}
-            error={error}
-            countLabel={countLabel}
-            onRetry={() => {
-              retry();
-              inputRef.current?.focus();
-            }}
-            onClear={clearSearch}
-            onOpen={openAirport}
-            onPrefetch={onPrefetchAirport}
-            trackingCallsign={trackingCallsign}
-            onTrackFlight={onTrackFlight}
-          />
-        ) : (
-          <AirportDiscoveryPanel
-            topics={discoveryTopics}
-            onOpen={openAirport}
-            onPrefetch={onPrefetchAirport}
-          />
-        )}
+      {!isSearching && mobileRailAirports.length > 0 ? (
+        <section
+          className="home-mobile-rail-section lg:hidden"
+          aria-labelledby="home-mobile-spotter-rail"
+        >
+          <div className="home-section-head">
+            <h2 id="home-mobile-spotter-rail" className="home-section-head__title">
+              {t("search.discovery.spotterFavorites.title")}
+            </h2>
+            <p className="home-section-head__desc">
+              {t("search.discovery.spotterFavorites.description")}
+            </p>
+          </div>
+          <div className="home-mobile-rail" role="list">
+            {mobileRailAirports.map((airport) => (
+              <div
+                key={airport.icao || airport.code}
+                className="home-mobile-rail__slide"
+                role="listitem"
+              >
+                <HeroGlassHubCard
+                  airport={airport}
+                  locale={locale}
+                  t={t}
+                  layout="rail"
+                  onOpen={openAirport}
+                  onPrefetch={onPrefetchAirport}
+                />
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      <div className="home-directory-region">
+        <AirportDiscoveryPanel
+          topics={discoveryTopics}
+          onOpen={openAirport}
+          onPrefetch={onPrefetchAirport}
+        />
       </div>
     </div>
   );
 }
 
-function HomeRadarScopeCard({
-  beacons,
+function useAirportPrefetchIntent(airport, onPrefetch) {
+  const prefetchTimerRef = useRef<number | null>(null);
+
+  const cancelPrefetch = () => {
+    if (prefetchTimerRef.current == null) return;
+    window.clearTimeout(prefetchTimerRef.current);
+    prefetchTimerRef.current = null;
+  };
+
+  const schedulePrefetch = () => {
+    cancelPrefetch();
+    prefetchTimerRef.current = window.setTimeout(() => {
+      prefetchTimerRef.current = null;
+      onPrefetch?.(airport);
+    }, PREFETCH_INTENT_DELAY_MS);
+  };
+
+  useEffect(() => cancelPrefetch, [airport, onPrefetch]);
+
+  return {
+    onMouseEnter: schedulePrefetch,
+    onMouseLeave: cancelPrefetch,
+    onFocus: schedulePrefetch,
+    onBlur: cancelPrefetch,
+    onMouseDown: cancelPrefetch,
+  };
+}
+
+function HeroGlassHubCard({
+  airport,
   locale,
+  t,
+  layout,
   onOpen,
   onPrefetch,
 }: {
-  beacons: any[];
+  airport: any;
   locale: string;
+  t: (key: string) => string;
+  layout: "hero" | "compact" | "wide" | "rail";
   onOpen: (airport: any) => void;
   onPrefetch?: (airport: any) => void;
 }) {
+  const code = airportDirectoryCode(airport);
+  const icao = String(airport.icao || "").toUpperCase();
+  const name = airportDisplayName(airport, locale);
+  const subtitle = airportSubtitle(airport, locale);
+  const discoveryTag = airport.discoveryLabelKey
+    ? t(airport.discoveryLabelKey)
+    : "";
+  const coords = formatCoordinatePair(airport.lat, airport.lon);
+  const prefetchHandlers = useAirportPrefetchIntent(airport, onPrefetch);
+
   return (
-    <div className="home-radar-card apple-surface-card">
-      <div className="home-radar-card__meta-top">
-        <span className="home-radar-card__live-tag">
-          <span className="home-radar-card__live-dot" aria-hidden="true" />
-          ADS-B · LIVE
-        </span>
-        <span className="home-radar-card__range">30 NM</span>
-      </div>
+    <Glass
+      interactive
+      variant="regular"
+      className={`home-glass-hub home-glass-hub--${layout}`}
+    >
+      <button
+        type="button"
+        className="home-glass-hub__btn group"
+        onClick={() => onOpen(airport)}
+        {...prefetchHandlers}
+      >
+        <div className="home-glass-hub__top">
+          <div className="home-glass-hub__codes">
+            <span className="home-glass-hub__iata">{code}</span>
+            {icao && icao !== code ? (
+              <span className="home-glass-hub__icao">{icao}</span>
+            ) : null}
+          </div>
+          <ArrowUpRight className="home-glass-hub__arrow" aria-hidden="true" />
+        </div>
 
-      <div className="home-radar-card__scope">
-        <svg
-          viewBox="0 0 360 280"
-          fill="none"
-          aria-hidden="true"
-          className="home-radar-card__svg"
-        >
-          <defs>
-            <linearGradient
-              id="home-radar-sweep-grad"
-              x1="180"
-              y1="140"
-              x2="262"
-              y2="34"
-              gradientUnits="userSpaceOnUse"
-            >
-              <stop offset="0%" stopColor="var(--soft-accent)" stopOpacity="0" />
-              <stop offset="100%" stopColor="var(--soft-accent)" stopOpacity="0.22" />
-            </linearGradient>
-          </defs>
+        <div className="home-glass-hub__copy">
+          <span className="home-glass-hub__name">{name}</span>
+          {subtitle ? (
+            <span className="home-glass-hub__subtitle">{subtitle}</span>
+          ) : null}
+        </div>
 
-          {/* Subtle GPU-composited radar sweep wedge */}
-          <g className="home-radar-sweep">
-            <path
-              d="M 180 140 L 180 6 A 134 134 0 0 1 268 38 Z"
-              fill="url(#home-radar-sweep-grad)"
-            />
-            <line
-              x1="180"
-              y1="140"
-              x2="268"
-              y2="38"
-              className="home-radar-sweep__lead"
-            />
-          </g>
-
-          {/* Range rings */}
-          <circle cx="180" cy="140" r="46" className="home-radar-ring" />
-          <circle cx="180" cy="140" r="92" className="home-radar-ring" />
-          <circle
-            cx="180"
-            cy="140"
-            r="134"
-            className="home-radar-ring home-radar-ring--outer"
-          />
-
-          {/* Crosshair & runway alignment axes */}
-          <line x1="180" y1="8" x2="180" y2="272" className="home-radar-axis" />
-          <line x1="22" y1="140" x2="338" y2="140" className="home-radar-axis" />
-          <line
-            x1="78"
-            y1="44"
-            x2="282"
-            y2="236"
-            className="home-radar-axis home-radar-axis--approach"
-          />
-
-          {/* Subtle approach arcs */}
-          <path
-            d="M 98 86 Q 148 118 180 140 T 250 118"
-            className="home-radar-arc"
-          />
-          <path
-            d="M 152 194 Q 170 166 180 140"
-            className="home-radar-arc home-radar-arc--secondary"
-          />
-
-          {/* Parallel runway center mark */}
-          <g transform="translate(180 140) rotate(-32)">
-            <line x1="-18" y1="-3" x2="18" y2="-3" className="home-radar-runway" />
-            <line x1="-14" y1="3" x2="14" y2="3" className="home-radar-runway" />
-          </g>
-
-          {/* Compass degree markers */}
-          <text x="180" y="20" textAnchor="middle" className="home-radar-deg">
-            360°
-          </text>
-          <text x="334" y="143" textAnchor="end" className="home-radar-deg">
-            090°
-          </text>
-          <text x="180" y="269" textAnchor="middle" className="home-radar-deg">
-            180°
-          </text>
-          <text x="26" y="143" textAnchor="start" className="home-radar-deg">
-            270°
-          </text>
-        </svg>
-
-        {beacons.map((airport, index) => {
-          const pos = RADAR_BEACON_POSITIONS[index];
-          if (!pos) return null;
-          const code = airportDirectoryCode(airport);
-          const name = airportDisplayName(airport, locale);
-          return (
-            <button
-              key={airport.icao || code}
-              type="button"
-              className="home-radar-beacon"
-              style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
-              title={name}
-              onClick={() => onOpen(airport)}
-              onMouseEnter={() => onPrefetch?.(airport)}
-              onFocus={() => onPrefetch?.(airport)}
-            >
-              <span className="home-radar-beacon__dot" aria-hidden="true" />
-              <span className="home-radar-beacon__tag">{code}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="home-radar-card__meta-bottom">
-        <span>5 NM · 15 NM · 30 NM</span>
-        <span>METAR · ATC · TRACKS</span>
-      </div>
-    </div>
+        <div className="home-glass-hub__footer">
+          {discoveryTag ? (
+            <span className="home-glass-hub__tag">{discoveryTag}</span>
+          ) : (
+            <span />
+          )}
+          {coords ? (
+            <span className="home-glass-hub__coords">{coords}</span>
+          ) : null}
+        </div>
+      </button>
+    </Glass>
   );
 }

@@ -1,4 +1,5 @@
 import MatrixLoader from "@/components/loading/MatrixLoader";
+import { Glass } from "glisse";
 import { ChevronRight, Radar, SearchX } from "lucide-react";
 import AirportRow from "./AirportRow";
 import { AirportListRow } from "./AirportListRow";
@@ -38,7 +39,10 @@ export function AirportSearchResults({
   const hasResults = Boolean(trackingCallsign || rows.length);
 
   return (
-    <div className="apple-surface-card home-discovery-card home-search-results-card pointer-events-auto">
+    <Glass
+      variant="regular"
+      className="home-discovery-card home-search-results-card pointer-events-auto"
+    >
       <div className="dither-content-stack flex flex-col">
         <section
           className="airport-search-results dither-section-flow min-w-0"
@@ -117,6 +121,6 @@ export function AirportSearchResults({
           ) : null}
         </section>
       </div>
-    </div>
+    </Glass>
   );
 }

@@ -2,10 +2,7 @@ import { useEffect, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import PageNavigationDock from "@/components/navigation/PageNavigationDock";
-import {
-  ADSBAO_LATEST_CHANGELOG_VERSION,
-  CHANGELOG_TOTAL_COUNT,
-} from "@/config/changelog";
+import { APP_VERSION_TAG } from "@/config/version";
 import { SITE_DESCRIPTION } from "@/config/site";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { resolveClientDeviceLayoutProfile } from "@/features/app-shell/device/clientDeviceModel";
@@ -179,7 +176,7 @@ function resolveRouteChrome(
       className: "about-screen",
       title: t("app.aboutTitle"),
       description: t("app.aboutSubtitle"),
-      versionBadge: "",
+      versionBadge: APP_VERSION_TAG,
     };
   }
 
@@ -190,19 +187,6 @@ function resolveRouteChrome(
       title: t("app.mechanismTitle"),
       description: t("app.mechanismSubtitle"),
       versionBadge: "",
-    };
-  }
-
-  if (segment === "changelog") {
-    const current = ADSBAO_LATEST_CHANGELOG_VERSION;
-    return {
-      key: "changelog",
-      className: "changelog-screen",
-      title: t("changelog.title"),
-      description: `${t("changelog.releases")} · ${t("changelog.total", {
-        count: CHANGELOG_TOTAL_COUNT,
-      })}`,
-      versionBadge: current || "",
     };
   }
 

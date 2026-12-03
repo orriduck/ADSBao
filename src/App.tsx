@@ -11,7 +11,6 @@ import { normalizeCallsign } from "@/utils/callsign";
 
 const DitherPageShell = lazy(() => import("@/components/app-shell/DitherPageShell"));
 const AboutPanel = lazy(() => import("@/components/about/AboutPanel"));
-const ChangelogPanel = lazy(() => import("@/components/changelog/ChangelogPanel"));
 const MechanismPanel = lazy(() => import("@/components/mechanism/MechanismPanel"));
 const FlightScreen = lazy(() => import("@/components/screens/FlightScreen"));
 const HomeScreen = lazy(() => import("@/components/screens/HomeScreen"));
@@ -75,6 +74,11 @@ function NearMeRedirect() {
   return <Navigate to={`/here${search}`} replace />;
 }
 
+function HomeRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={`/${search}`} replace />;
+}
+
 export default function App() {
   return (
     <Routes>
@@ -133,16 +137,7 @@ export default function App() {
           </RouteBoundary>
         }
       />
-      <Route
-        path="/changelog"
-        element={
-          <RouteBoundary>
-            <DitherRoute>
-              <ChangelogPanel />
-            </DitherRoute>
-          </RouteBoundary>
-        }
-      />
+      <Route path="/changelog" element={<HomeRedirect />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
