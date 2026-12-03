@@ -53,7 +53,7 @@ import {
 
 const HIT_RADIUS_PX = 17; // matches the old 34px invisible hit target
 const ATTITUDE_TAU_S = 0.2; // frame-rate-independent attitude damping constant
-const AIRCRAFT_3D_BASE_PX = 22;
+const AIRCRAFT_3D_BASE_PX = 26;
 const MOUSEMOVE_THROTTLE_MS = 60;
 
 // Per-layer motion cadence — smooth 60fps at airport/detail zoom and 30fps at

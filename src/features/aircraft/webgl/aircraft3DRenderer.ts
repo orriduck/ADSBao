@@ -29,6 +29,8 @@ type GpuMeshBuffers = {
 };
 
 const VERTEX_SHADER_SRC = `
+precision highp float;
+
 attribute vec3 a_position;
 attribute vec3 a_normal;
 
@@ -60,9 +62,9 @@ void main() {
   vec3 rp = u_rot * p;
   vec3 rn = normalize(u_rot * n);
 
-  // Subtle 22-degree isometric studio tilt so vertical tail fin, bank, and
-  // pitch read clearly in 3D from above
-  const float tilt = 0.36;
+  // 27-degree isometric studio tilt so vertical tail fin, fuselage ridge,
+  // turn bank, and pitch read clearly in 3D from above
+  const float tilt = 0.48;
   float ct = cos(tilt);
   float st = sin(tilt);
   vec3 tilted = vec3(rp.x, rp.y * ct + rp.z * st, -rp.y * st + rp.z * ct);
@@ -81,7 +83,7 @@ void main() {
 `;
 
 const FRAGMENT_SHADER_SRC = `
-precision mediump float;
+precision highp float;
 
 uniform vec4 u_color;
 uniform float u_isShadow;
@@ -97,16 +99,19 @@ void main() {
   }
 
   vec3 n = normalize(v_normal);
-  vec3 keyDir = normalize(vec3(-0.38, 0.46, 0.80));
-  vec3 rimDir = normalize(vec3(0.52, -0.35, 0.78));
+  vec3 keyDir = normalize(vec3(-0.46, 0.52, 0.72));
+  vec3 rimDir = normalize(vec3(0.55, -0.38, 0.74));
+  vec3 viewDir = vec3(0.0, 0.0, 1.0);
+  vec3 halfVec = normalize(keyDir + viewDir);
 
   float key = max(dot(n, keyDir), 0.0);
-  float rim = pow(max(dot(n, rimDir), 0.0), 3.0) * 0.28;
-  float hemi = 0.44 + 0.56 * clamp(n.z * 0.5 + 0.5, 0.0, 1.0);
+  float spec = pow(max(dot(n, halfVec), 0.0), 18.0) * 0.28;
+  float rim = pow(max(dot(n, rimDir), 0.0), 3.0) * 0.22;
+  float hemi = 0.34 + 0.66 * clamp(n.z * 0.5 + 0.5, 0.0, 1.0);
 
-  float shade = clamp(hemi * 0.62 + key * 0.55 + rim + u_selected * 0.14, 0.25, 1.25);
-  vec3 lit = clamp(u_color.rgb * shade, 0.0, 1.0);
-  float alpha = u_isRotor > 0.5 ? u_color.a * 0.72 : u_color.a;
+  float shade = clamp(hemi * 0.56 + key * 0.62 + rim + u_selected * 0.12, 0.22, 1.22);
+  vec3 lit = clamp(u_color.rgb * shade + vec3(spec), 0.0, 1.0);
+  float alpha = u_isRotor > 0.5 ? u_color.a * 0.78 : u_color.a;
   gl_FragColor = vec4(lit, alpha);
 }
 `;
