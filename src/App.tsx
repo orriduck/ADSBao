@@ -11,7 +11,6 @@ import { normalizeCallsign } from "@/utils/callsign";
 
 const DitherPageShell = lazy(() => import("@/components/app-shell/DitherPageShell"));
 const AboutPanel = lazy(() => import("@/components/about/AboutPanel"));
-const ChangelogPanel = lazy(() => import("@/components/changelog/ChangelogPanel"));
 const MechanismPanel = lazy(() => import("@/components/mechanism/MechanismPanel"));
 const FlightScreen = lazy(() => import("@/components/screens/FlightScreen"));
 const HomeScreen = lazy(() => import("@/components/screens/HomeScreen"));
@@ -129,16 +128,6 @@ export default function App() {
           <RouteBoundary>
             <DitherRoute>
               <MechanismPanel />
-            </DitherRoute>
-          </RouteBoundary>
-        }
-      />
-      <Route
-        path="/changelog"
-        element={
-          <RouteBoundary>
-            <DitherRoute>
-              <ChangelogPanel />
             </DitherRoute>
           </RouteBoundary>
         }

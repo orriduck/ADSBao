@@ -2132,6 +2132,603 @@ button.sidebar-telemetry-pill:hover {
     color: #09090b;
 }
 
+/* ==========================================================================
+   SUBPAGE CINEMA SHOWCASES (/about & /mechanism)
+   Shared Apple PROLED 21:9 Cinema Banner + Stylized Showcase Stages
+   ========================================================================== */
+
+.subpage-cinema-hero {
+    width: 100%;
+    padding: clamp(72px, 8.5vh, 108px) 0 clamp(36px, 5vh, 56px);
+}
+
+@media (max-width: 768px) {
+    .subpage-cinema-hero {
+        padding: max(22px, calc(12px + env(safe-area-inset-top))) 0 28px;
+    }
+}
+
+.subpage-cinema-hero__inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(24px, 3.6vh, 40px);
+}
+
+.subpage-cinema-hero__header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    max-width: 780px;
+}
+
+.subpage-cinema-hero__eyebrow {
+    margin-bottom: 12px;
+}
+
+.subpage-cinema-kicker {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 11px;
+    border-radius: 9999px;
+    border: 1px solid rgba(15, 23, 34, 0.1);
+    background: rgba(255, 255, 255, 0.72);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--soft-label);
+}
+
+:root[data-theme="dark"] .subpage-cinema-kicker {
+    border-color: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.subpage-version-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 9px;
+    border-radius: 9999px;
+    border: 1px solid rgba(15, 23, 34, 0.1);
+    background: rgba(15, 23, 34, 0.05);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--soft-label);
+}
+
+:root[data-theme="dark"] .subpage-version-pill {
+    border-color: rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.subpage-cinema-hero__title {
+    margin: 0;
+    font-size: clamp(34px, 5.2vw, 66px);
+    font-weight: 700;
+    line-height: 1.06;
+    letter-spacing: -0.04em;
+    color: var(--soft-reading-ink);
+}
+
+:root[data-theme="dark"] .subpage-cinema-hero__title {
+    background: linear-gradient(180deg, #ffffff 0%, #f5f5f7 60%, #b4b4be 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.subpage-cinema-hero__subtitle {
+    margin: 14px 0 0;
+    max-width: 58ch;
+    font-size: clamp(14.5px, 1.35vw, 17px);
+    line-height: 1.58;
+    color: var(--soft-label);
+}
+
+.subpage-cinema-stage {
+    position: relative;
+    width: 100%;
+}
+
+.subpage-cinema-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 21 / 9;
+    max-height: 460px;
+    border-radius: 30px;
+    corner-shape: round;
+    overflow: hidden;
+    background: #060709;
+    box-shadow:
+        0 26px 68px rgba(15, 23, 34, 0.16),
+        0 2px 10px rgba(15, 23, 34, 0.08);
+}
+
+:root[data-theme="dark"] .subpage-cinema-frame {
+    box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.09),
+        0 34px 90px rgba(0, 0, 0, 0.85);
+}
+
+@media (max-width: 768px) {
+    .subpage-cinema-frame {
+        aspect-ratio: 16 / 10;
+        border-radius: 24px;
+    }
+}
+
+.subpage-cinema-frame__meta {
+    position: absolute;
+    left: 20px;
+    bottom: 18px;
+    z-index: 2;
+    font-size: 13px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.84);
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+}
+
+/* ABOUT (/about) — Specs Triptych, Source Tile Grid & Repo Banner */
+.about-cinema-specs {
+    width: 100%;
+    padding: 0 0 clamp(48px, 7vh, 80px);
+}
+
+.about-cinema-spec-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+}
+
+@media (min-width: 820px) {
+    .about-cinema-spec-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+    }
+}
+
+.about-cinema-spec-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 22px 22px 24px;
+    border-radius: 26px;
+}
+
+.about-cinema-spec-card__head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.about-cinema-spec-card__label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--soft-label);
+}
+
+.about-cinema-spec-card__value {
+    font-size: 17px;
+    font-weight: 650;
+    line-height: 1.45;
+    letter-spacing: -0.02em;
+    color: var(--soft-reading-ink);
+}
+
+.about-cinema-sources {
+    width: 100%;
+    padding: clamp(20px, 3vh, 36px) 0 clamp(44px, 6vh, 68px);
+}
+
+.about-sources-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+}
+
+@media (min-width: 680px) {
+    .about-sources-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+    }
+}
+
+@media (min-width: 1080px) {
+    .about-sources-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+    }
+}
+
+.about-source-tile {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 20px;
+    border-radius: 26px;
+    text-decoration: none;
+    color: var(--soft-reading-ink);
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease;
+}
+
+.about-source-tile:hover {
+    transform: translateY(-2px);
+    border-color: var(--soft-accent-rim);
+}
+
+.about-source-tile__top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.about-source-tile__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border-radius: 12px;
+    background: var(--soft-icon-surface);
+    color: var(--soft-reading-ink);
+}
+
+.about-source-tile__glyph {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 9999px;
+    background: var(--soft-icon-surface);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--soft-label);
+}
+
+.about-source-tile__arrow {
+    width: 16px;
+    height: 16px;
+    margin-left: auto;
+    color: var(--soft-faint);
+    transition: transform 160ms ease, color 160ms ease;
+}
+
+.about-source-tile:hover .about-source-tile__arrow {
+    transform: translate(2px, -2px);
+    color: var(--soft-reading-ink);
+}
+
+.about-source-tile__body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.about-source-tile__title {
+    font-size: 15.5px;
+    font-weight: 650;
+    line-height: 1.3;
+    color: var(--soft-reading-ink);
+}
+
+.about-source-tile__desc {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--soft-label);
+}
+
+.about-source-tile__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--soft-edge);
+    font-size: 11.5px;
+    color: var(--soft-faint);
+}
+
+.about-source-tile__host {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.about-cinema-repo {
+    width: 100%;
+    padding: 0 0 12px;
+}
+
+.about-repo-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    padding: 24px 26px;
+    border-radius: 28px;
+    text-decoration: none;
+    color: var(--soft-reading-ink);
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease;
+}
+
+.about-repo-banner:hover {
+    transform: translateY(-2px);
+    border-color: var(--soft-accent-rim);
+}
+
+.about-repo-banner__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 16px;
+    background: var(--soft-icon-surface);
+    color: var(--soft-reading-ink);
+}
+
+.about-repo-banner__copy {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    flex: 1 1 200px;
+}
+
+.about-repo-banner__title {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--soft-reading-ink);
+}
+
+.about-repo-banner__desc {
+    font-size: 13.5px;
+    color: var(--soft-label);
+}
+
+.about-repo-banner__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 16px;
+    border-radius: 9999px;
+    background: var(--soft-reading-ink);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+:root[data-theme="dark"] .about-repo-banner__pill {
+    background: #f5f5f7;
+    color: #09090b;
+}
+
+/* MECHANISM (/mechanism) — Apple PROLED Split-Stage Architecture Explorer */
+.mechanism-cinema-stage {
+    width: 100%;
+    padding: 8px 0 12px;
+}
+
+.mechanism-split-desktop {
+    display: none;
+}
+
+.mechanism-mobile-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+@media (min-width: 960px) {
+    .mechanism-split-desktop {
+        display: grid;
+        grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.38fr);
+        gap: 28px;
+        align-items: start;
+    }
+
+    .mechanism-mobile-stack {
+        display: none;
+    }
+}
+
+.mechanism-pill-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+.mechanism-pill-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mechanism-pill-group__label {
+    margin: 0;
+    padding: 0 10px;
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    color: var(--soft-faint);
+}
+
+.mechanism-pill-group__list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.mechanism-topic-pill {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 22px;
+    border: 1px solid rgba(15, 23, 34, 0.08);
+    background: rgba(255, 255, 255, 0.72);
+    text-align: left;
+    color: var(--soft-reading-ink);
+    cursor: pointer;
+    transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+:root[data-theme="dark"] .mechanism-topic-pill {
+    border-color: rgba(255, 255, 255, 0.08);
+    background: rgba(28, 28, 32, 0.78);
+}
+
+.mechanism-topic-pill:hover {
+    border-color: var(--soft-accent-rim);
+    transform: translateX(2px);
+}
+
+.mechanism-topic-pill.is-active {
+    background: var(--soft-reading-ink);
+    border-color: transparent;
+    color: #ffffff;
+}
+
+:root[data-theme="dark"] .mechanism-topic-pill.is-active {
+    background: #f5f5f7;
+    color: #09090b;
+}
+
+.mechanism-topic-pill__plus {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    flex: none;
+    border-radius: 9999px;
+    border: 1px solid currentColor;
+    opacity: 0.75;
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mechanism-topic-pill.is-active .mechanism-topic-pill__plus {
+    transform: rotate(45deg);
+    opacity: 1;
+}
+
+.mechanism-topic-pill__copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.mechanism-topic-pill__title {
+    font-size: 14.5px;
+    font-weight: 650;
+    line-height: 1.25;
+}
+
+.mechanism-topic-pill__signal {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    opacity: 0.65;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mechanism-detail-stage-wrap {
+    position: sticky;
+    top: 84px;
+}
+
+.mechanism-detail-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 32px 34px 34px;
+    border-radius: 30px;
+    animation: cinema-copy-rise 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mechanism-detail-stage__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--soft-faint);
+}
+
+.mechanism-detail-stage__title {
+    margin: 0;
+    font-size: clamp(24px, 2.6vw, 34px);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    color: var(--soft-reading-ink);
+}
+
+.mechanism-detail-stage__signal {
+    margin: -8px 0 0;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--soft-label);
+}
+
+.mechanism-detail-stage__body {
+    margin: 0;
+    font-size: 15.5px;
+    line-height: 1.68;
+    color: var(--soft-reading-ink);
+}
+
+.mechanism-detail-notes {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.mechanism-detail-note {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 10px;
+    align-items: baseline;
+    padding: 13px 16px;
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--soft-reading-ink) 3.5%, transparent);
+    border: 1px solid var(--soft-edge);
+}
+
+.mechanism-detail-note__idx {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 650;
+    color: var(--soft-faint);
+}
+
+.mechanism-detail-note__text {
+    font-size: 13.5px;
+    line-height: 1.58;
+    color: var(--soft-label);
+}
+
 /* Command Row: Liquid Glass Search Capsule + Near Me Pill */
 .home-command-bar {
     display: flex;
