@@ -108,19 +108,19 @@ export default function MobilePreviewCard({
           ? [
               "bottom-[calc(10px+var(--mobile-preview-safe-bottom,var(--app-bottom-safe-area)))]",
               "right-[calc(10px+var(--mobile-preview-safe-right,env(safe-area-inset-right)))]",
-              "w-[min(318px,calc(100vw-20px-var(--mobile-preview-safe-left,0px)-var(--mobile-preview-safe-right,0px)))]",
-              "max-w-[calc(100vw-20px-var(--mobile-preview-safe-left,0px)-var(--mobile-preview-safe-right,0px))]",
+              "w-[min(320px,calc(100vw-24px-var(--mobile-preview-safe-left,0px)-var(--mobile-preview-safe-right,0px)))]",
+              "max-w-[calc(100vw-24px-var(--mobile-preview-safe-left,0px)-var(--mobile-preview-safe-right,0px))]",
             ]
           : placement === "bottom"
             ? [
                 "left-1/2",
                 "bottom-[calc(var(--app-bottom-dock-offset,max(14px,env(safe-area-inset-bottom)))+66px)]",
-                "w-[min(358px,calc(100vw-24px))] max-w-[calc(100vw-24px)]",
+                "w-[min(420px,calc(100vw-24px))] max-w-[calc(100vw-24px)]",
               ]
             : [
                 "left-1/2",
                 "top-[calc(10px+env(safe-area-inset-top))]",
-                "w-[min(326px,calc(100vw-20px))] max-w-[calc(100vw-20px)]",
+                "w-[min(420px,calc(100vw-24px))] max-w-[calc(100vw-24px)]",
               ],
         "select-none pointer-events-none",
         "app-preview-transition mobile-preview-card-enter",
@@ -128,7 +128,7 @@ export default function MobilePreviewCard({
         "flex flex-col gap-0",
         compact &&
           placement === "top" &&
-          "top-[calc(9px+env(safe-area-inset-top))] w-[min(316px,calc(100vw-18px))] max-w-[calc(100vw-18px)]",
+          "top-[calc(9px+env(safe-area-inset-top))] w-[min(420px,calc(100vw-24px))] max-w-[calc(100vw-24px)]",
       )}
     >
       {/* Landscape bottom-sheet: grabber rides the top edge (drag up). */}

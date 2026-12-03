@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
   ArrowUpRight,
   BookOpen,
@@ -78,31 +78,31 @@ export default function AboutPanel() {
     : [];
 
   return (
-    <div className="info-wayfinding-stack flex flex-none flex-col">
-      <div className="info-wayfinding-meta">
-        {version ? (
-          <InfoRow
-            icon={<Tag className="wayfinding-rail-glyph" />}
-            label={version.labelKey ? t(version.labelKey) : version.label}
-            value={<span className="font-code">{resolveCopy(version, t)}</span>}
-            motionOrder={1}
-          />
-        ) : null}
-        {sections.map((section, index) => (
-          <InfoRow
-            key={section.label}
-            icon={
-              index === 0 ? (
-                <Layers3 className="wayfinding-rail-glyph" />
-              ) : (
-                <Network className="wayfinding-rail-glyph" />
-              )
-            }
-            label={section.labelKey ? t(section.labelKey) : section.label}
-            value={section.items.map((item) => resolveCopy(item, t)).join(" · ")}
-            motionOrder={index + 2}
-          />
-        ))}
+    <div className="editorial-section-stack">
+      <div className="apple-surface-card editorial-group-card about-spec-card">
+        <div className="about-spec-grid">
+          {version ? (
+            <InfoSpecTile
+              icon={<Tag className="size-4" aria-hidden="true" />}
+              label={version.labelKey ? t(version.labelKey) : version.label}
+              value={<span className="font-code">{resolveCopy(version, t)}</span>}
+            />
+          ) : null}
+          {sections.map((section, index) => (
+            <InfoSpecTile
+              key={section.label}
+              icon={
+                index === 0 ? (
+                  <Layers3 className="size-4" aria-hidden="true" />
+                ) : (
+                  <Network className="size-4" aria-hidden="true" />
+                )
+              }
+              label={section.labelKey ? t(section.labelKey) : section.label}
+              value={section.items.map((item) => resolveCopy(item, t)).join(" · ")}
+            />
+          ))}
+        </div>
       </div>
 
       {CATEGORY_ORDER.map((category) => {
@@ -114,117 +114,97 @@ export default function AboutPanel() {
         return (
           <section
             key={category}
-            className="info-wayfinding-source-group"
-            aria-label={label}
+            className="editorial-section"
+            aria-labelledby={`about-category-${category}`}
           >
-            <ol>
-              {sources.map((source, index) => (
-                <li key={source.host || source.title || source.glyph}>
-                  <a
-                    {...getExternalLinkOpenTarget(source.href)}
-                    onClick={(event) => openExternalLink(event, source.href)}
-                    className="info-wayfinding-source-row group"
-                  >
-                    <span
-                      data-motion-kind="source"
-                      data-motion-rail="true"
-                      className="info-wayfinding-source-row__rail"
-                      aria-hidden="true"
-                      style={{
-                        "--rail-motion-delay": `${
-                          28 + (ABOUT_DATA_SOURCES.indexOf(source) + 3) * 18
-                        }ms`,
-                      } as CSSProperties}
-                    >
-                      {(() => {
-                        const SourceIcon = SOURCE_ICON[source.glyph];
-                        return SourceIcon ? (
-                          <SourceIcon className="wayfinding-rail-glyph" />
-                        ) : null;
-                      })()}
-                    </span>
-                    <span className="info-wayfinding-source-row__copy">
-                      {index === 0 ? (
-                        <small className="info-wayfinding-source-row__category">
-                          {label}
-                        </small>
-                      ) : null}
-                      <strong>{source.titleKey ? t(source.titleKey) : source.title}</strong>
-                      <small>
-                        {source.descriptionKey
-                          ? t(source.descriptionKey)
-                          : source.description}
-                      </small>
-                    </span>
-                    <ArrowUpRight aria-hidden="true" />
-                  </a>
-                </li>
-              ))}
-            </ol>
+            <h2
+              id={`about-category-${category}`}
+              className="editorial-section__heading"
+            >
+              {label}
+            </h2>
+            <div className="apple-surface-card editorial-group-card">
+              <ol className="editorial-list">
+                {sources.map((source) => {
+                  const SourceIcon = SOURCE_ICON[source.glyph];
+                  return (
+                    <li key={source.host || source.title || source.glyph}>
+                      <a
+                        {...getExternalLinkOpenTarget(source.href)}
+                        onClick={(event) => openExternalLink(event, source.href)}
+                        className="about-source-row group"
+                      >
+                        <span className="about-source-row__icon" aria-hidden="true">
+                          {SourceIcon ? <SourceIcon className="size-4" /> : null}
+                        </span>
+                        <span className="about-source-row__copy">
+                          <strong className="about-source-row__title">
+                            {source.titleKey ? t(source.titleKey) : source.title}
+                          </strong>
+                          <span className="about-source-row__desc">
+                            {source.descriptionKey
+                              ? t(source.descriptionKey)
+                              : source.description}
+                          </span>
+                        </span>
+                        <ArrowUpRight
+                          className="about-source-row__arrow"
+                          aria-hidden="true"
+                        />
+                      </a>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
           </section>
         );
       })}
 
-      <a
-        {...getExternalLinkOpenTarget(ABOUT_REPOSITORY.href)}
-        onClick={(event) => openExternalLink(event, ABOUT_REPOSITORY.href)}
-        className="info-wayfinding-repository group"
-      >
-        <span
-          data-motion-kind="repository"
-          data-motion-rail="true"
-          className="info-wayfinding-repository__rail"
-          aria-hidden="true"
-          style={{
-            "--rail-motion-delay": `${
-              28 + (ABOUT_DATA_SOURCES.length + 3) * 18
-            }ms`,
-          } as CSSProperties}
+      <div className="apple-surface-card editorial-group-card editorial-group-card--compact">
+        <a
+          {...getExternalLinkOpenTarget(ABOUT_REPOSITORY.href)}
+          onClick={(event) => openExternalLink(event, ABOUT_REPOSITORY.href)}
+          className="about-source-row about-repo-row group"
         >
-          <Github className="wayfinding-rail-glyph" />
-        </span>
-        <span className="info-wayfinding-repository__copy">
-          <small>
-            {ABOUT_REPOSITORY.licenseKey
-              ? t(ABOUT_REPOSITORY.licenseKey)
-              : ABOUT_REPOSITORY.license}
-          </small>
-          <strong>{ABOUT_REPOSITORY.name}</strong>
-        </span>
-        <ArrowUpRight aria-hidden="true" />
-      </a>
+          <span className="about-source-row__icon" aria-hidden="true">
+            <Github className="size-4" />
+          </span>
+          <span className="about-source-row__copy">
+            <strong className="about-source-row__title">
+              {ABOUT_REPOSITORY.name}
+            </strong>
+            <span className="about-source-row__desc">
+              {ABOUT_REPOSITORY.licenseKey
+                ? t(ABOUT_REPOSITORY.licenseKey)
+                : ABOUT_REPOSITORY.license}
+            </span>
+          </span>
+          <ArrowUpRight className="about-source-row__arrow" aria-hidden="true" />
+        </a>
+      </div>
     </div>
   );
 }
 
-function InfoRow({
+function InfoSpecTile({
   icon,
   label,
   value,
-  motionOrder,
 }: {
   icon: ReactNode;
   label: ReactNode;
   value: ReactNode;
-  motionOrder: number;
 }) {
   return (
-    <div className="info-wayfinding-row">
-      <span
-        data-motion-kind="info"
-        data-motion-rail="true"
-        className="info-wayfinding-row__rail"
-        aria-hidden="true"
-        style={{
-          "--rail-motion-delay": `${28 + motionOrder * 18}ms`,
-        } as CSSProperties}
-      >
+    <div className="about-spec-tile">
+      <span className="about-spec-tile__icon" aria-hidden="true">
         {icon}
       </span>
-      <span className="info-wayfinding-row__copy">
-        <small>{label}</small>
-        <strong>{value}</strong>
-      </span>
+      <div className="about-spec-tile__copy">
+        <span className="about-spec-tile__label">{label}</span>
+        <strong className="about-spec-tile__value">{value}</strong>
+      </div>
     </div>
   );
 }

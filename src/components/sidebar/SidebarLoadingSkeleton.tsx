@@ -10,7 +10,7 @@ function Placeholder({ className = "" }: { className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={`sidebar-loading-skeleton__bar ${className}`}
+      className={`sidebar-loading-skeleton__bar ${className}`.trim()}
     />
   );
 }
@@ -23,16 +23,19 @@ export function SidebarLoadingHeader({
     <>
       <div className="sidebar-compact-header">
         <div className="sidebar-compact-header__top">
-          <Placeholder className="h-5 w-20" />
-          <Placeholder className="h-3.5 w-32" />
+          <Placeholder className="h-[18px] w-16" />
+          <Placeholder className="h-3 w-28" />
+        </div>
+        <div className="mt-2">
+          <Placeholder className="h-3 w-36" />
         </div>
       </div>
 
       <div className="sidebar-telemetry-strip">
-        <Placeholder className="h-3.5 w-16 rounded-full" />
-        <Placeholder className="h-3.5 w-10 rounded-full" />
-        <Placeholder className="h-3.5 w-10 rounded-full" />
-        <Placeholder className="h-3.5 w-12 rounded-full" />
+        <Placeholder className="h-3 w-14" />
+        <Placeholder className="h-3 w-10" />
+        <Placeholder className="h-3 w-11" />
+        <Placeholder className="h-3 w-12" />
       </div>
     </>
   );
@@ -87,8 +90,18 @@ export function SidebarLoadingContent({
       className="sidebar-loading-skeleton sidebar-loading-skeleton--content floating-islands-stack"
     >
       <div className="aircraft-table-search-row pointer-events-auto">
-        <Placeholder className="h-11 flex-1 rounded-full" />
-        <Placeholder className="size-11 rounded-full" />
+        <Glass
+          variant="regular"
+          className="floating-island sidebar-loading-skeleton__search-pill flex h-11 flex-1 items-center rounded-full px-4"
+        >
+          <Placeholder className="h-3 w-28" />
+        </Glass>
+        <Glass
+          variant="regular"
+          className="floating-island sidebar-loading-skeleton__filter-pill grid size-11 place-items-center rounded-full"
+        >
+          <Placeholder className="size-3.5 rounded-full" />
+        </Glass>
       </div>
       <Glass
         variant="regular"
@@ -107,11 +120,19 @@ function LoadingRows() {
     <div className="sidebar-loading-skeleton__rows">
       {Array.from({ length: 5 }, (_, index) => (
         <div className="sidebar-loading-skeleton__row" key={index}>
-          <Placeholder className="size-3.5 rounded" />
+          <Placeholder className="size-3.5 flex-none rounded-full" />
           <span className="sidebar-loading-skeleton__row-copy">
-            <Placeholder className={index % 3 === 0 ? "h-3.5 w-16" : "h-3.5 w-20"} />
-            <Placeholder className="ml-auto h-3 w-10" />
-            <Placeholder className="h-3 w-12" />
+            <Placeholder
+              className={
+                index % 3 === 0
+                  ? "h-3 w-16"
+                  : index % 3 === 1
+                    ? "h-3 w-24"
+                    : "h-3 w-20"
+              }
+            />
+            <Placeholder className="ml-auto h-2.5 w-9" />
+            <Placeholder className="h-2.5 w-11" />
           </span>
         </div>
       ))}

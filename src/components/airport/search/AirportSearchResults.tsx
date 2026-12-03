@@ -1,14 +1,9 @@
 import MatrixLoader from "@/components/loading/MatrixLoader";
 import { ChevronRight, Radar, SearchX } from "lucide-react";
-import { Glass } from "glisse";
 import AirportRow from "./AirportRow";
 import { AirportListRow } from "./AirportListRow";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 
-// Designed state for the search column — a quiet glyph over a primary line and
-// a faint supporting line, framed by whitespace rather than left bare. Shared
-// by the loading / error / no-result branches so each reads as a deliberate
-// state, not an afterthought.
 function SearchState({ icon, title, detail = null }) {
   return (
     <div role="status" className="flex flex-col items-center gap-2.5 px-4 py-10 text-center">
@@ -43,79 +38,85 @@ export function AirportSearchResults({
   const hasResults = Boolean(trackingCallsign || rows.length);
 
   return (
-    <Glass
-      variant="regular"
-      className="floating-island floating-island--directory-list pointer-events-auto"
-    >
-      <div className="floating-island__scroll">
-        <div className="dither-content-stack flex flex-col">
+    <div className="apple-surface-card home-discovery-card home-search-results-card pointer-events-auto">
+      <div className="dither-content-stack flex flex-col">
         <section
           className="airport-search-results dither-section-flow min-w-0"
           aria-labelledby="airport-search-results-heading"
         >
-        <div className="flex items-center justify-between px-2.5 pb-1.5 pt-1 text-[11px] text-atc-dim">
-          <span id="airport-search-results-heading" className="font-medium">
-            {t("search.searchResults")}
-          </span>
-          <span id="home-search-status" role="status" aria-live="polite" className="tabular-nums text-atc-faint">
-            {error ? t("search.searchAirportsError") : countLabel}
-          </span>
-        </div>
-
-        {loading && !hasResults ? (
-          <SearchState
-            icon={<MatrixLoader />}
-            title={t("search.searchingAirports")}
-          />
-        ) : error && !hasResults ? (
-          <SearchState
-            icon={<SearchX size={17} strokeWidth={2} />}
-            title={t("search.searchAirportsError")}
-            detail={t("search.errorHint")}
-          />
-        ) : !hasResults ? (
-          <SearchState
-            icon={<Radar size={17} strokeWidth={2} />}
-            title={t("search.noAirportMatched", { query: query.trim() })}
-            detail={t("search.emptyHint")}
-          />
-        ) : (
-          <ul className="app-list-motion dither-list flex flex-col gap-0">
-            {trackingCallsign ? (
-              <li>
-                <AirportListRow
-                  as="button"
-                  data-search-result="true"
-                  pill={t("search.trackFlightPill")}
-                  railMotionKind="code"
-                  title={t("search.trackFlight", { callsign: trackingCallsign })}
-                  subtitle={t("search.trackFlightHint")}
-                  trailing={<ChevronRight className="h-4 w-4" aria-hidden="true" />}
-                  onClick={() => onTrackFlight?.(trackingCallsign)}
-                />
-              </li>
-            ) : null}
-            {rows.map((airport, index) => (
-              <AirportRow
-                key={airport.icao || airport.code || airport.name}
-                airport={airport}
-                motionOrder={Math.min(index, 5)}
-                searchResult
-                onOpen={onOpen}
-                onPrefetch={onPrefetch}
-              />
-            ))}
-          </ul>
-        )}
-        {!loading && (error || !hasResults) ? (
-          <div className="soft-search-recovery">
-            {error ? <button type="button" className="soft-button" onClick={onRetry}>{t("search.retry")}</button> : null}
-            <button type="button" className="soft-button" onClick={onClear}>{t("search.browse")}</button>
+          <div className="flex items-center justify-between px-2.5 pb-2 pt-1 text-[12px] text-atc-dim">
+            <span id="airport-search-results-heading" className="font-medium">
+              {t("search.searchResults")}
+            </span>
+            <span
+              id="home-search-status"
+              role="status"
+              aria-live="polite"
+              className="tabular-nums text-atc-faint"
+            >
+              {error ? t("search.searchAirportsError") : countLabel}
+            </span>
           </div>
-        ) : null}
+
+          {loading && !hasResults ? (
+            <SearchState
+              icon={<MatrixLoader size="md" />}
+              title={t("search.searchingAirports")}
+            />
+          ) : error && !hasResults ? (
+            <SearchState
+              icon={<SearchX size={17} strokeWidth={2} />}
+              title={t("search.searchAirportsError")}
+              detail={t("search.errorHint")}
+            />
+          ) : !hasResults ? (
+            <SearchState
+              icon={<Radar size={17} strokeWidth={2} />}
+              title={t("search.noAirportMatched", { query: query.trim() })}
+              detail={t("search.emptyHint")}
+            />
+          ) : (
+            <ul className="app-list-motion dither-list flex flex-col gap-0">
+              {trackingCallsign ? (
+                <li>
+                  <AirportListRow
+                    as="button"
+                    data-search-result="true"
+                    pill={t("search.trackFlightPill")}
+                    railMotionKind="code"
+                    title={t("search.trackFlight", { callsign: trackingCallsign })}
+                    subtitle={t("search.trackFlightHint")}
+                    trailing={<ChevronRight className="h-4 w-4" aria-hidden="true" />}
+                    onClick={() => onTrackFlight?.(trackingCallsign)}
+                  />
+                </li>
+              ) : null}
+              {rows.map((airport, index) => (
+                <AirportRow
+                  key={airport.icao || airport.code || airport.name}
+                  airport={airport}
+                  motionOrder={Math.min(index, 5)}
+                  searchResult
+                  onOpen={onOpen}
+                  onPrefetch={onPrefetch}
+                />
+              ))}
+            </ul>
+          )}
+          {!loading && (error || !hasResults) ? (
+            <div className="soft-search-recovery">
+              {error ? (
+                <button type="button" className="soft-button" onClick={onRetry}>
+                  {t("search.retry")}
+                </button>
+              ) : null}
+              <button type="button" className="soft-button" onClick={onClear}>
+                {t("search.browse")}
+              </button>
+            </div>
+          ) : null}
         </section>
-        </div>
       </div>
-    </Glass>
+    </div>
   );
 }

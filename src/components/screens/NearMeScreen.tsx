@@ -4,6 +4,8 @@ import { LocateFixed } from "lucide-react";
 import { Glass } from "glisse";
 import AirportExplorer from "@/components/airport/explorer/AirportExplorer";
 import HereDebugPanel from "@/components/airport/nearby/HereDebugPanel";
+import MatrixLoader from "@/components/loading/MatrixLoader";
+import PageNavigationDock from "@/components/navigation/PageNavigationDock";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { useClientDeviceProfile } from "@/features/app-shell/device/useClientDeviceProfile";
 import { setLocaleSearchParam } from "@/features/app-shell/i18n/i18nModel";
@@ -237,6 +239,7 @@ export default function NearMeScreen() {
         className="app-route-transition near-me-permission-screen"
         onPointerDown={handleNearMeInteraction}
       >
+        <PageNavigationDock />
         <NearMePermissionPrompt
           status={status}
           errorMessage={errorMessage}
@@ -326,13 +329,16 @@ function NearMePermissionPrompt({
             type="button"
             onClick={onRequest}
             disabled={busy}
-            className="soft-button disabled:cursor-not-allowed disabled:opacity-45"
+            className="soft-button inline-flex items-center gap-2 disabled:cursor-not-allowed disabled:opacity-45"
           >
-            {busy
-              ? t("nearMe.requestingCta")
-              : status === "denied" || status === "unavailable"
-                ? t("nearMe.tryAgain")
-                : t("nearMe.cta")}
+            {busy ? <MatrixLoader size="sm" /> : null}
+            <span>
+              {busy
+                ? t("nearMe.requestingCta")
+                : status === "denied" || status === "unavailable"
+                  ? t("nearMe.tryAgain")
+                  : t("nearMe.cta")}
+            </span>
           </button>
           <button
             type="button"

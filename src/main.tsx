@@ -47,6 +47,7 @@ function resolveInitialLocale() {
 function applyDocumentShell() {
   const initialTheme = resolveInitialTheme();
   document.documentElement.dataset.theme = initialTheme;
+  document.documentElement.dataset.glisseRefraction = "off";
   return { initialTheme };
 }
 

@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-} from "react";
-import { CircleDot } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import {
   CHANGELOG_PAGE_SIZE,
@@ -17,11 +10,6 @@ import {
   type ChangelogLocalizedReleaseCopy,
 } from "@/config/changelog";
 
-// Sidebar-scoped changelog. Reuses DitherPageShell so the page reads as
-// a sibling of Home and About: same brand block, same footer, same
-// dither background. Each release is a compact rail row: version/status on the
-// left, release copy on one stable content axis.
-
 export default function ChangelogPanel() {
   const { locale } = useI18n();
   const [historyReleases, setHistoryReleases] = useState<
@@ -32,12 +20,13 @@ export default function ChangelogPanel() {
   >({});
   const [historyLoadFailed, setHistoryLoadFailed] = useState(false);
   const [visibleCount, setVisibleCount] = useState(CHANGELOG_RECENT.length);
-  const sentinelRef = useRef<HTMLLIElement | null>(null);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
   const historyRequestRef = useRef<Promise<unknown> | null>(null);
-  const visibleReleases = [...CHANGELOG_RECENT, ...historyReleases].slice(
-    0,
-    visibleCount,
-  );
+
+  const allLoadedReleases = [...CHANGELOG_RECENT, ...historyReleases];
+  const visibleReleases = allLoadedReleases.slice(0, visibleCount);
+  const featuredReleases = visibleReleases.slice(0, CHANGELOG_RECENT.length);
+  const archiveReleases = visibleReleases.slice(CHANGELOG_RECENT.length);
   const hasMoreReleases = visibleCount < CHANGELOG_TOTAL_COUNT;
 
   const loadNextPage = useCallback(() => {
@@ -96,45 +85,77 @@ export default function ChangelogPanel() {
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) loadNextPage();
       },
-      { root: null, rootMargin: "320px 0px" },
+      { root: null, rootMargin: "480px 0px" },
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
   }, [hasMoreReleases, loadNextPage]);
 
   return (
-    <div className="changelog-wayfinding flex flex-none flex-col">
-      <ol className="dither-list flex flex-none flex-col">
-        {visibleReleases.map((release, index) => (
-          <ChangelogEntry
+    <div className="changelog-editorial">
+      <div className="changelog-editorial__featured">
+        {featuredReleases.map((release, index) => (
+          <div
             key={release.version}
-            release={release}
-            locale={locale}
-            isLatest={index === 0}
-            motionOrder={Math.min(index, 7)}
-            localizedCopy={historyReleaseCopy[release.version]}
-          />
+            className={
+              index === 0
+                ? "apple-surface-card changelog-release-card changelog-release-card--latest"
+                : "apple-surface-card changelog-release-card"
+            }
+          >
+            <ChangelogReleaseRow
+              release={release}
+              locale={locale}
+              isLatest={index === 0}
+              localizedCopy={historyReleaseCopy[release.version]}
+            />
+          </div>
         ))}
-        {hasMoreReleases ? (
-          <li ref={sentinelRef} aria-hidden="true" className="h-px" />
-        ) : null}
-      </ol>
+      </div>
+
+      {archiveReleases.length > 0 ? (
+        <div className="changelog-archive-surface">
+          <ol className="changelog-archive-list">
+            {archiveReleases.map((release) => (
+              <li key={release.version} className="changelog-archive-item">
+                <ChangelogReleaseRow
+                  release={release}
+                  locale={locale}
+                  isLatest={false}
+                  localizedCopy={historyReleaseCopy[release.version]}
+                />
+              </li>
+            ))}
+          </ol>
+        </div>
+      ) : null}
+
+      {hasMoreReleases ? (
+        <div ref={sentinelRef} aria-hidden="true" className="h-2 w-full" />
+      ) : null}
     </div>
   );
 }
 
-function ChangelogEntry({
+function resolveKindLabel(
+  kind: ProductChangelogEntry["kind"],
+  t: (key: string) => string,
+) {
+  if (kind === "patch") return t("changelog.kindPatch");
+  if (kind === "breaking") return t("changelog.kindBreaking");
+  return t("changelog.kindFeat");
+}
+
+function ChangelogReleaseRow({
   release,
   isLatest,
   locale,
   localizedCopy,
-  motionOrder,
 }: {
   release: ProductChangelogEntry;
   isLatest: boolean;
   locale: string;
   localizedCopy?: ChangelogLocalizedReleaseCopy;
-  motionOrder: number;
 }) {
   const { t } = useI18n();
   const localizedRelease = locale === "zh-CN" ? localizedCopy : null;
@@ -145,37 +166,31 @@ function ChangelogEntry({
   const highlights =
     localizedRelease?.highlights ||
     release.highlights.map((item) => resolveChangelogText(item, locale));
+
   return (
-    <li
+    <article
       className="changelog-entry"
       data-current={isLatest ? "true" : undefined}
     >
-      <div
-        data-motion-kind="status"
-        data-motion-rail="true"
-        className="changelog-entry__rail"
-        style={{
-          "--rail-motion-delay": `${46 + motionOrder * 18}ms`,
-        } as CSSProperties}
-      >
-        <CircleDot className="wayfinding-rail-glyph" aria-hidden="true" />
-      </div>
-      <div className="changelog-entry__body">
-        <div className="changelog-entry__meta">
-          <span className="changelog-entry__version">{release.version}</span>
-          {release.kind ? <span>{release.kind.toUpperCase()}</span> : null}
-          {isLatest ? <span>{t("changelog.current")}</span> : null}
+      <div className="changelog-entry__rail">
+        <span className="changelog-entry__version">{release.version}</span>
+        <div className="changelog-entry__badges">
+          {isLatest ? (
+            <span className="changelog-entry__badge changelog-entry__badge--current">
+              {t("changelog.current")}
+            </span>
+          ) : null}
+          {release.kind ? (
+            <span className="changelog-entry__badge">
+              {resolveKindLabel(release.kind, t)}
+            </span>
+          ) : null}
         </div>
-        {title ? (
-          <p className="changelog-entry__title">
-            {title}
-          </p>
-        ) : null}
-        {summary ? (
-          <p className="changelog-entry__summary">
-            {summary}
-          </p>
-        ) : null}
+      </div>
+
+      <div className="changelog-entry__body">
+        {title ? <h2 className="changelog-entry__title">{title}</h2> : null}
+        {summary ? <p className="changelog-entry__summary">{summary}</p> : null}
         {Array.isArray(highlights) && highlights.length > 0 ? (
           <ul className="changelog-entry__highlights">
             {highlights.map((item, index) => (
@@ -192,6 +207,6 @@ function ChangelogEntry({
           </ul>
         ) : null}
       </div>
-    </li>
+    </article>
   );
 }

@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { useAppVersionUpdate } from "@/components/app-shell/AppVersionUpdateProvider";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
@@ -6,6 +6,7 @@ import { useI18n } from "@/features/app-shell/i18n/useI18n";
 export function useAppRefreshToolbarItem() {
   const { t } = useI18n();
   const { update } = useAppVersionUpdate();
+  const [spinning, setSpinning] = useState(false);
   const latestVersion = update?.latestVersion ?? null;
   const hasUpdate = Boolean(update);
   const label = hasUpdate
@@ -14,8 +15,15 @@ export function useAppRefreshToolbarItem() {
       })
     : t("map.refreshPage");
   const handleRefresh = useCallback(() => {
-    window.location.reload();
+    setSpinning(true);
+    window.setTimeout(() => {
+      window.location.reload();
+    }, 120);
   }, []);
+
+  const iconClassName = spinning
+    ? "adsbao-refresh-icon adsbao-refresh-icon--spinning"
+    : "adsbao-refresh-icon";
 
   return useMemo(
     () => ({
@@ -23,7 +31,7 @@ export function useAppRefreshToolbarItem() {
       hasUpdate,
       icon: hasUpdate ? (
         <span className="adsbao-toolbar-badge-wrap">
-          <RefreshCw strokeWidth={1.8} aria-hidden />
+          <RefreshCw strokeWidth={1.8} className={iconClassName} aria-hidden />
           <span
             aria-hidden="true"
             data-ui="app-update-indicator"
@@ -31,10 +39,10 @@ export function useAppRefreshToolbarItem() {
           />
         </span>
       ) : (
-        <RefreshCw strokeWidth={1.8} aria-hidden />
+        <RefreshCw strokeWidth={1.8} className={iconClassName} aria-hidden />
       ),
       onSelect: handleRefresh,
     }),
-    [handleRefresh, hasUpdate, label],
+    [handleRefresh, hasUpdate, iconClassName, label],
   );
 }
