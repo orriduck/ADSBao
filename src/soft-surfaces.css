@@ -385,6 +385,10 @@
     --aviation-map-range-label: var(--soft-label);
 }
 
+:root[data-theme="dark"] {
+    --app-page-chrome-bg: #000000;
+}
+
 .airport-map-kit {
     --wayfinding-traffic-row-height: 38px;
 }
@@ -1171,7 +1175,7 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
 
 :root[data-theme="dark"]:has(.dither-page-shell[data-page-archetype="editorial"]),
 :root[data-theme="dark"] body:has(.dither-page-shell[data-page-archetype="editorial"]) {
-    background: #0d0d0f !important;
+    background: #000000 !important;
 }
 
 .dither-page-shell:not(.plane-hunter-shell) {
@@ -1183,7 +1187,7 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
 }
 
 :root[data-theme="dark"] .dither-page-shell:not(.plane-hunter-shell) {
-    background: #0d0d0f;
+    background: #000000;
 }
 
 .dither-page-shell:not(.plane-hunter-shell) > .dither-page-background {
@@ -1213,19 +1217,7 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
 }
 
 .page-ambient-stage__glow {
-    position: absolute;
-    inset: 0;
-    background:
-        radial-gradient(
-            70rem 44rem at 76% 12%,
-            rgba(15, 23, 34, 0.045),
-            transparent 64%
-        ),
-        radial-gradient(
-            52rem 36rem at 18% 82%,
-            rgba(15, 23, 34, 0.03),
-            transparent 68%
-        );
+    display: none;
 }
 
 :root[data-theme="dark"] .page-ambient-stage {
@@ -1233,17 +1225,7 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
 }
 
 :root[data-theme="dark"] .page-ambient-stage__glow {
-    background:
-        radial-gradient(
-            68rem 42rem at 76% 10%,
-            rgba(255, 255, 255, 0.04),
-            transparent 62%
-        ),
-        radial-gradient(
-            48rem 34rem at 14% 78%,
-            rgba(255, 255, 255, 0.02),
-            transparent 66%
-        );
+    display: none;
 }
 
 .page-ambient-stage__grid {
