@@ -20,17 +20,40 @@ export function scheduleViewportScrollReset(target?: ScrollTarget) {
 
   resetViewportScroll(target);
 
+  let cancelled = false;
+  let frameId: number | null = null;
+  let timeoutIds: number[] = [];
+
+  const cancel = () => {
+    if (cancelled) return;
+    cancelled = true;
+    if (frameId != null) {
+      window.cancelAnimationFrame(frameId);
+      frameId = null;
+    }
+    timeoutIds.forEach((timeoutId) => window.clearTimeout(timeoutId));
+    timeoutIds = [];
+    window.removeEventListener("touchstart", cancel);
+    window.removeEventListener("wheel", cancel);
+    window.removeEventListener("pointerdown", cancel);
+  };
+
+  // Stop any queued post-commit scroll resets the moment the user begins
+  // scrolling or interacting so early gestures are never yanked back to top.
+  window.addEventListener("touchstart", cancel, { passive: true, once: true });
+  window.addEventListener("wheel", cancel, { passive: true, once: true });
+  window.addEventListener("pointerdown", cancel, { passive: true, once: true });
+
   // iOS standalone may settle root scroll after rotation and route commits.
-  let frameId: number | null = window.requestAnimationFrame(() => {
+  frameId = window.requestAnimationFrame(() => {
     frameId = null;
-    resetViewportScroll(target);
+    if (!cancelled) resetViewportScroll(target);
   });
-  const timeoutIds = VIEWPORT_SCROLL_RESET_DELAYS_MS.map((delayMs) =>
-    window.setTimeout(() => resetViewportScroll(target), delayMs),
+  timeoutIds = VIEWPORT_SCROLL_RESET_DELAYS_MS.map((delayMs) =>
+    window.setTimeout(() => {
+      if (!cancelled) resetViewportScroll(target);
+    }, delayMs),
   );
 
-  return () => {
-    if (frameId != null) window.cancelAnimationFrame(frameId);
-    timeoutIds.forEach((timeoutId) => window.clearTimeout(timeoutId));
-  };
+  return cancel;
 }

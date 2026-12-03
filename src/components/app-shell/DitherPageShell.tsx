@@ -35,11 +35,10 @@ export default function DitherPageShell({
   const routeChrome = resolveRouteChrome(pathname, t);
   const routeKey = `${routeChrome.key}:${locale}`;
   const shellRef = useRef<HTMLDivElement | null>(null);
-  const viewportHeight = clientDeviceProfile.viewport?.height ?? 0;
 
   useEffect(() => {
     return scheduleViewportScrollReset(() => shellRef.current);
-  }, [clientDeviceLayout.orientation, routeKey, shellRef, viewportHeight]);
+  }, [clientDeviceLayout.orientation, routeKey, shellRef]);
 
   const resolvedTitle = title ?? routeChrome.title;
   const resolvedDescription =
