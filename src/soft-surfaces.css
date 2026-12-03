@@ -994,17 +994,33 @@
 
 .sidebar-header-deck > .airport-time-status-bar,
 .sidebar-landscape-deck > .airport-time-status-bar {
-    margin: 0 14px -14px;
-    padding: 8px 14px 20px;
+    border-radius: 26px 26px 0 0;
+    margin: 0 0 -22px;
+    padding: 9px 18px 28px;
 }
 
 .mobile-secondary-sheet .airport-time-status-bar {
     position: absolute;
-    left: 24px;
-    right: 24px;
-    bottom: calc(100% - 1px);
+    left: 0;
+    right: 0;
+    bottom: calc(100% - 30px);
     margin: 0;
-    padding: 8px 16px 7px;
+    border-radius: 30px 30px 0 0;
+    padding: 9px 20px 37px;
+    -webkit-mask-image:
+        linear-gradient(#000 0 0),
+        radial-gradient(circle 30px at 30px 100%, transparent 29.5px, #000 30px),
+        radial-gradient(circle 30px at calc(100% - 30px) 100%, transparent 29.5px, #000 30px);
+    -webkit-mask-size: 100% calc(100% - 30px), 30px 30px, 30px 30px;
+    -webkit-mask-position: 0 0, 0 100%, 100% 100%;
+    -webkit-mask-repeat: no-repeat;
+    mask-image:
+        linear-gradient(#000 0 0),
+        radial-gradient(circle 30px at 30px 100%, transparent 29.5px, #000 30px),
+        radial-gradient(circle 30px at calc(100% - 30px) 100%, transparent 29.5px, #000 30px);
+    mask-size: 100% calc(100% - 30px), 30px 30px, 30px 30px;
+    mask-position: 0 0, 0 100%, 100% 100%;
+    mask-repeat: no-repeat;
 }
 
 .airport-time-status-bar__clock {

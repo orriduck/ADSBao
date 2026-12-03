@@ -881,9 +881,28 @@ export default function AirportMap({
     traceRequired: visualRequirements.traceRequired,
     traceReady: visualContentReady,
   });
+  const [airportTrafficCutoffReached, setAirportTrafficCutoffReached] =
+    useState(false);
+  useEffect(() => {
+    setAirportTrafficCutoffReached(false);
+    if (loadingOverlayVariant !== "airport" || initialVisualReady) {
+      return undefined;
+    }
+    const timer = window.setTimeout(() => {
+      setAirportTrafficCutoffReached(true);
+    }, 4500);
+    return () => window.clearTimeout(timer);
+  }, [initialVisualReady, loadingOverlayVariant, visualGateKey]);
+
+  const airportInitialTrafficReady =
+    loadingOverlayVariant !== "airport" ||
+    initialVisualReady ||
+    !loadingOverlaySources?.trafficLoading ||
+    airportTrafficCutoffReached;
+
   const overlayMapReady =
     Boolean(mapInstance) &&
-    (initialVisualReady || mapVisualReady) &&
+    (initialVisualReady || (mapVisualReady && airportInitialTrafficReady)) &&
     // For the flight page (deferUntilFocal), the map isn't "ready to reveal"
     // until it actually has a focal center to show. Without this, once tiles
     // load the map-covering loading overlay (mode "map") flips to the
@@ -892,8 +911,10 @@ export default function AirportMap({
     // latched from the previous map so the new one reads ready immediately.
     !(deferUntilFocal && !focalCenter);
   useEffect(() => {
-    if (mapVisualReady) setInitialVisualReady(true);
-  }, [mapVisualReady]);
+    if (mapVisualReady && airportInitialTrafficReady) {
+      setInitialVisualReady(true);
+    }
+  }, [airportInitialTrafficReady, mapVisualReady]);
   const loadingOverlayState = useResolvedMapLoadingOverlay({
     mapReady: overlayMapReady,
     variant: loadingOverlayVariant,
