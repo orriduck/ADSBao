@@ -24,8 +24,18 @@ function LanguageSwitchBase({
       getLocaleMenuItems().map((item) => {
         const active = item.locale === locale;
         return {
-          label: item.label,
-          icon: active ? <Check strokeWidth={2} aria-hidden /> : undefined,
+          label: (
+            <span className="adsbao-glisse-menu-row">
+              <span>{item.label}</span>
+              {active ? (
+                <Check
+                  className="adsbao-glisse-menu-check"
+                  strokeWidth={2.2}
+                  aria-hidden
+                />
+              ) : null}
+            </span>
+          ),
           onSelect: () => setLocale(item.locale),
         };
       }),
