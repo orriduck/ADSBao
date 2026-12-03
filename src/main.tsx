@@ -17,6 +17,7 @@ import { NotificationPreferencesProvider } from "@/features/notifications/Notifi
 import WebMcpProvider from "@/features/webmcp/WebMcpProvider";
 import { isConcreteTheme } from "@/utils/theme";
 import { startDocumentThemeColorSync } from "@/features/app-shell/documentThemeColor";
+import { installVitePreloadErrorRecovery } from "@/features/app-shell/lazyWithRetry";
 import App from "./App";
 import "leaflet/dist/leaflet.css";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -57,6 +58,7 @@ if (!root) {
 }
 
 const { initialTheme } = applyDocumentShell();
+installVitePreloadErrorRecovery();
 startDocumentThemeColorSync();
 registerAdsbaoServiceWorker();
 installNewRelicClickTracking();

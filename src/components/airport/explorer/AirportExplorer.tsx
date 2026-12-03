@@ -53,8 +53,10 @@ import { useAircraftProximityNotifier } from "@/features/notifications/useAircra
 import { mapSettingsToExplorerLayers } from "@/features/airport/map-settings/mapSettingsModel";
 import { resolveAirportExplorerMountKey } from "@/features/airport/explorer/airportExplorerUiModel";
 
-const AirportMap = lazy(() => import("@/components/map/AirportMap"));
-const AircraftPreviewCard = lazy(() => import("../../aircraft/preview/AircraftPreviewCard"));
+import { lazyWithRetry } from "@/features/app-shell/lazyWithRetry";
+
+const AirportMap = lazyWithRetry(() => import("@/components/map/AirportMap"));
+const AircraftPreviewCard = lazyWithRetry(() => import("../../aircraft/preview/AircraftPreviewCard"));
 
 export default function AirportExplorer(props) {
   const mountKey = resolveAirportExplorerMountKey({

@@ -77,9 +77,11 @@ import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { useUserLocationLayer } from "@/hooks/useUserLocationLayer";
 import { mapSettingsToExplorerLayers } from "@/features/airport/map-settings/mapSettingsModel";
 
-const FlightRouteArc = lazy(() => import("@/components/map/FlightRouteArc"));
-const MapFitToTraceController = lazy(() => import("@/components/map/MapFitToTraceController"));
-const AirportMap = lazy(() => import("@/components/map/AirportMap"));
+import { lazyWithRetry } from "@/features/app-shell/lazyWithRetry";
+
+const FlightRouteArc = lazyWithRetry(() => import("@/components/map/FlightRouteArc"));
+const MapFitToTraceController = lazyWithRetry(() => import("@/components/map/MapFitToTraceController"));
+const AirportMap = lazyWithRetry(() => import("@/components/map/AirportMap"));
 
 // Keep React's position consumers (route copy, context queries, trace labels)
 // intentionally low-frequency. The map and focal canvas marker read the same
