@@ -677,14 +677,6 @@
     transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.mobile-primary-pill[data-pill-mode="flight"] {
-    padding-right: 7px;
-}
-
-.mobile-primary-pill[data-pressing="true"] {
-    transform: scale(0.955);
-}
-
 .mobile-primary-pill:focus-visible {
     outline: 2px solid var(--soft-accent);
     outline-offset: 2px;
@@ -788,6 +780,9 @@
     border-radius: 26px;
     corner-shape: round;
     color: var(--soft-reading-ink);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
     transform-origin: top center;
     animation: mobile-status-card-expand 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -989,8 +984,11 @@
 
 .mobile-secondary-sheet .lg-sheet-panel.lg-glass {
     --lg-blur: 18px;
-    --lg-sheet-radius: 32px;
-    --lg-sheet-width: 100%;
+    --lg-sheet-radius: 30px;
+    --lg-sheet-width: calc(100% - 20px);
+    width: calc(100% - 20px) !important;
+    margin: 0 auto max(10px, env(safe-area-inset-bottom)) !important;
+    border-radius: 30px !important;
     corner-shape: round;
 }
 
@@ -5252,7 +5250,11 @@ button.sidebar-telemetry-pill:hover {
 }
 
 .map-settings-sheet.map-settings-sheet--mobile {
-    border-radius: 32px 32px 0 0;
+    left: 10px !important;
+    right: 10px !important;
+    bottom: max(10px, env(safe-area-inset-bottom)) !important;
+    width: auto !important;
+    border-radius: 30px !important;
 }
 
 .map-settings-sheet .map-settings-inner {
@@ -5262,13 +5264,13 @@ button.sidebar-telemetry-pill:hover {
     flex: 1 1 auto;
     width: 100%;
     min-height: 0;
-    max-height: min(540px, calc(100dvh - 98px));
+    max-height: min(560px, calc(100dvh - 98px));
     overflow: hidden;
     border-radius: inherit;
 }
 
 .map-settings-sheet.map-settings-sheet--mobile .map-settings-inner {
-    max-height: min(560px, 74dvh);
+    max-height: min(580px, 76dvh);
 }
 
 .map-settings-sheet .map-settings-header {
@@ -5279,7 +5281,7 @@ button.sidebar-telemetry-pill:hover {
     gap: 12px;
     flex: 0 0 auto;
     margin: 0;
-    padding: 16px 52px 12px 18px;
+    padding: 20px 64px 14px 20px;
     border: 0;
     text-align: left;
 }
@@ -5291,22 +5293,21 @@ button.sidebar-telemetry-pill:hover {
 
 .map-settings-sheet .map-settings-title {
     margin: 0;
-    font-size: 16px;
+    font-size: 16.5px;
     font-weight: 600;
-    line-height: 1.2;
+    line-height: 1.25;
     letter-spacing: -0.01em;
     color: var(--atc-text);
 }
 
-/* Concentric inside MapSettingsSheet (R_outer = 28px): 32x32 button (R_inner = 16px) at top/right 12px -> 16 + 12 = 28 */
 .map-settings-sheet .map-settings-close {
     position: absolute;
-    top: 12px;
-    right: 12px;
+    top: 16px;
+    right: 16px;
     display: grid;
     place-items: center;
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
     padding: 0;
     line-height: 0;
     border: 0;
@@ -5318,8 +5319,8 @@ button.sidebar-telemetry-pill:hover {
 }
 
 .map-settings-sheet--mobile .map-settings-close {
-    top: 14px;
-    right: 14px;
+    top: 16px;
+    right: 16px;
     width: 36px;
     height: 36px;
 }
@@ -5342,7 +5343,7 @@ button.sidebar-telemetry-pill:hover {
 .map-settings-categories {
     flex: 0 0 auto;
     margin: 0;
-    padding: 0 18px 10px;
+    padding: 2px 20px 14px;
 }
 
 /* Full-width balanced Glisse SegmentedControl inside MapSettingsSheet */
@@ -5365,8 +5366,9 @@ button.sidebar-telemetry-pill:hover {
     flex: 1 1 0%;
     width: auto;
     min-width: 0;
-    padding-inline: 6px;
-    font-size: 12.5px;
+    min-height: 36px;
+    padding-inline: 8px;
+    font-size: 13px;
     text-align: center;
     white-space: nowrap;
 }
@@ -5375,12 +5377,12 @@ button.sidebar-telemetry-pill:hover {
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;
-    gap: 14px;
+    gap: 16px;
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
     overscroll-behavior: contain;
-    padding: 8px 14px 28px;
+    padding: 10px 16px 28px;
     scrollbar-width: none;
     -webkit-mask-image: linear-gradient(
         to bottom,
@@ -5527,8 +5529,8 @@ button.sidebar-telemetry-pill:hover {
     grid-template-columns: 20px minmax(0, 1fr) 20px;
     align-items: center;
     column-gap: 12px;
-    min-height: 48px;
-    padding: 9px 12px;
+    min-height: 54px;
+    padding: 12px 14px;
     border-radius: 14px !important;
     text-align: left;
     color: var(--atc-text);
@@ -5557,8 +5559,8 @@ button.sidebar-telemetry-pill:hover {
     grid-template-columns: 20px minmax(0, 1fr) auto;
     align-items: center;
     column-gap: 12px;
-    min-height: 48px;
-    padding: 9px 12px;
+    min-height: 54px;
+    padding: 12px 14px;
     border-radius: 14px !important;
     cursor: pointer;
     text-align: left;
@@ -5582,8 +5584,8 @@ button.sidebar-telemetry-pill:hover {
 .map-settings-sheet .map-settings-label-level-row {
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    padding: 10px 12px 6px;
+    gap: 6px;
+    padding: 12px 14px 10px;
     border-radius: 14px !important;
 }
 
@@ -5591,10 +5593,10 @@ button.sidebar-telemetry-pill:hover {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 2px 8px;
+    padding: 3px 9px;
     border-radius: 9999px;
     background: var(--soft-row-selected);
-    font-size: 11px;
+    font-size: 11.5px;
     font-weight: 500;
     line-height: 1.3;
     color: var(--atc-dim);
@@ -5602,16 +5604,16 @@ button.sidebar-telemetry-pill:hover {
 }
 
 .map-settings-sheet .map-settings-slider-slot {
-    padding: 0 2px;
-    margin-block: -2px;
+    padding: 2px 2px;
+    margin-block: 0;
 }
 
 .map-settings-sheet .map-settings-unit-row {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
     margin: 0;
-    padding: 10px 12px;
+    padding: 12px 14px;
     border-radius: 14px !important;
 }
 
@@ -5650,12 +5652,12 @@ button.sidebar-telemetry-pill:hover {
 .map-settings-sheet .map-settings-footer {
     flex: 0 0 auto;
     border-top: 0;
-    padding: 8px 14px 14px;
+    padding: 12px 18px 16px;
     background: transparent;
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 8px;
+    gap: 10px;
 }
 
 .map-settings-sheet .map-settings-dirty-pill {

@@ -51,7 +51,8 @@ export default function FlightSidebar({
   onToggleTelemetryMetric,
   surface = "islands",
 }: Record<string, any>) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const isZh = locale.startsWith("zh");
   const isSheetSurface = surface === "sheet";
   const displayCallsign =
     (aircraft?.callsign || callsign || "").trim() || "—";
@@ -116,12 +117,33 @@ export default function FlightSidebar({
     />
   );
 
+  const nearbyCount = Array.isArray(nearbyAircraft) ? nearbyAircraft.length : 0;
+
   const header = loading ? (
     <SidebarLoadingHeader variant="flight" surface={surface} />
   ) : isSheetSurface ? (
-    <div className="mobile-sheet-overview pointer-events-auto">
-      {flightIdentityNode}
-      {flightTelemetryNode}
+    <div className="mobile-sheet-compact-header pointer-events-auto">
+      <div className="mobile-sheet-tabs" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected="true"
+          data-active="true"
+          className="mobile-sheet-tab"
+        >
+          {isZh ? `邻近飞机 (${nearbyCount})` : `Nearby (${nearbyCount})`}
+        </button>
+      </div>
+      {onClose ? (
+        <button
+          type="button"
+          className="mobile-sheet-compact-close"
+          aria-label={t("app.close")}
+          onClick={onClose}
+        >
+          <X size={16} strokeWidth={2.2} aria-hidden="true" />
+        </button>
+      ) : null}
     </div>
   ) : (
     <Glass
