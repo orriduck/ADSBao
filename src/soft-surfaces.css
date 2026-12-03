@@ -3748,19 +3748,7 @@ button.sidebar-telemetry-pill:hover {
 }
 
 .search-screen :is(.airport-discovery-topic, .airport-search-results) .dither-list li + li::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 62px;
-    right: 12px;
-    height: 1px;
-    background: var(--soft-edge);
-    pointer-events: none;
-}
-
-.search-screen :is(.airport-discovery-topic, .airport-search-results) .dither-list li:has(.group:hover) + li::before,
-.search-screen :is(.airport-discovery-topic, .airport-search-results) .dither-list li + li:has(.group:hover)::before {
-    opacity: 0;
+    display: none !important;
 }
 
 .search-screen .airport-list-row__title {
@@ -4140,9 +4128,8 @@ button.sidebar-telemetry-pill:hover {
 .sidebar-secondary-heading h2 { font-size: 11.5px; font-weight: 600; text-transform: none; }
 
 .airport-map-kit :is(.atc-freq-table > div, .spotting-wayfinding-panel .app-list-motion > button) {
-    margin: 0 8px;
-    border: 0;
-    border-bottom: 1px solid var(--soft-edge);
+    margin: 2px 8px;
+    border: 0 !important;
     border-radius: var(--soft-row-radius);
 }
 
@@ -4583,19 +4570,7 @@ button.sidebar-telemetry-pill:hover {
 }
 
 .editorial-list > li + li:has(.about-source-row)::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 56px;
-    right: 12px;
-    height: 1px;
-    background: var(--soft-edge);
-    pointer-events: none;
-}
-
-.editorial-list > li:has(.about-source-row:hover) + li::before,
-.editorial-list > li + li:has(.about-source-row:hover)::before {
-    opacity: 0;
+    display: none !important;
 }
 
 .about-source-row__copy {
@@ -4635,9 +4610,10 @@ button.sidebar-telemetry-pill:hover {
     color: var(--soft-reading-ink);
 }
 
-/* Backroom / Mechanism (/mechanism) */
+/* Backroom / Mechanism (/mechanism) — clean rounded-row rhythm without mixed dividers */
 .mechanism-item + .mechanism-item {
-    border-top: 1px solid var(--soft-edge);
+    margin-top: 4px;
+    border-top: 0 !important;
 }
 
 .mechanism-item__trigger {
