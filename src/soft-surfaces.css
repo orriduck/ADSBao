@@ -304,13 +304,65 @@
     }
 }
 
+/* Unified Apple HIG concentric Glisse Menu spec:
+   R_outer = 20px, content padding = 8px -> R_inner = 12px (0.00px concentric error),
+   matching Map popover typography (12.5px) and icon scale (15px). */
 .lg-menu-card {
-    border-radius: var(--soft-popover-radius);
+    width: 172px;
+    border-radius: 20px !important;
+    corner-shape: round;
+    color: var(--soft-reading-ink);
+}
+
+.lg-menu-surface.lg-glass {
+    border-radius: 20px !important;
     corner-shape: round;
 }
 
+.lg-menu-content {
+    padding: 8px;
+    gap: 2px;
+}
+
+.lg-menu-plate {
+    border-radius: 12px !important;
+    corner-shape: round;
+    background: var(--soft-row-hover);
+}
+
 .lg-menu-item {
-    border-radius: 14px;
+    min-height: 34px;
+    padding: 0 10px;
+    gap: 9px;
+    border-radius: 12px !important;
+    corner-shape: round;
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--soft-reading-ink);
+}
+
+.lg-menu-icon {
+    width: 16px;
+    height: 16px;
+    color: var(--soft-label);
+}
+
+.lg-menu-icon > svg {
+    width: 15px;
+    height: 15px;
+}
+
+.lg-menu-item:hover .lg-menu-icon {
+    color: var(--soft-reading-ink);
+}
+
+.adsbao-glisse-menu-check {
+    width: 14px;
+    height: 14px;
+    flex: none;
+    color: var(--soft-reading-ink);
 }
 
 :root,
@@ -1232,9 +1284,9 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
     display: inline-flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px;
     width: 100%;
-    min-width: 112px;
+    min-width: 0;
 }
 
 .adsbao-toolbar-icon-wrap {
