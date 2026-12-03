@@ -5531,13 +5531,17 @@ button.sidebar-telemetry-pill:hover {
     padding: 16px 18px !important;
 }
 
+/* Apple Maps / iOS 26 Focus Card grammar:
+   Zero horizontal hairline dividers between header, specs, notes, and actions.
+   Hierarchy is carried by generous spatial rhythm + soft borderless tonal platters. */
 .aircraft-preview-detail-band,
 .airspace-preview-detail-band,
 .airspace-preview-description-band,
 .airspace-preview-selector-band,
 .mobile-preview-meta-line,
 .mobile-preview-selector-row {
-    border-top: 1px solid var(--soft-edge) !important;
+    border-top: 0 !important;
+    border-bottom: 0 !important;
 }
 
 /* Eliminate off-axis floating gray rail circles so callsign, route, and telemetry share one x = 18px keyline */
@@ -5557,32 +5561,48 @@ button.sidebar-telemetry-pill:hover {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    min-height: 60px;
-    padding: 14px 56px 12px 18px !important;
+    min-height: 58px;
+    padding: 16px 56px 10px 18px !important;
 }
 
+/* Mobile compact telemetry strip: soft borderless Apple inset platter instead of hairline-bordered row */
 .mobile-preview-meta-line {
-    padding: 10px 18px !important;
+    margin: 0 12px 6px !important;
+    padding: 10px 14px !important;
+    border-radius: 16px !important;
+    background: var(--soft-icon-surface) !important;
 }
 
 .mobile-preview-selector-row,
-.airspace-preview-selector-band,
+.airspace-preview-selector-band {
+    padding: 2px 18px 10px !important;
+}
+
 .aircraft-preview-detail-band,
-.airspace-preview-detail-band,
+.airspace-preview-detail-band {
+    padding: 4px 12px 8px !important;
+}
+
 .airspace-preview-description-band {
-    padding: 12px 18px !important;
+    padding: 4px 18px 12px !important;
+    font-size: 13px !important;
+    line-height: 1.48 !important;
+    color: var(--atc-dim) !important;
 }
 
 .airspace-preview-selector-band:empty {
     display: none !important;
 }
 
-/* Unified Apple typography for all Focus Card metadata rows (no legacy 9px uppercase mono) */
+/* Unified Apple inset platter for all Focus Card metadata rows (zero dividers, soft tonal grouping) */
 .aircraft-preview-metadata {
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 8px;
     margin: 0;
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: var(--soft-icon-surface);
 }
 
 .aircraft-preview-meta-row {
@@ -5594,7 +5614,7 @@ button.sidebar-telemetry-pill:hover {
 }
 
 .aircraft-preview-meta-row__label {
-    font-size: 12px !important;
+    font-size: 12.5px !important;
     font-weight: 500 !important;
     letter-spacing: 0 !important;
     text-transform: none !important;
@@ -5603,11 +5623,19 @@ button.sidebar-telemetry-pill:hover {
 
 .aircraft-preview-meta-row__value {
     margin: 0;
-    font-size: 12.5px !important;
+    font-size: 13px !important;
     font-weight: 600 !important;
     letter-spacing: 0 !important;
     color: var(--soft-reading-ink) !important;
     font-variant-numeric: tabular-nums;
+}
+
+.aircraft-preview-detail-band > p,
+.airspace-preview-detail-band > p {
+    margin: 10px 6px 2px !important;
+    font-size: 13px !important;
+    line-height: 1.48 !important;
+    color: var(--atc-dim) !important;
 }
 
 /* Framed top aircraft photo inside desktop bottom-right focused card (concentric 30 - 8 = 22px radius) */
@@ -5694,7 +5722,7 @@ button.sidebar-telemetry-pill:hover {
     min-height: 40px;
     background: var(--soft-icon-surface) !important;
     color: var(--atc-text) !important;
-    border: 1px solid var(--soft-edge) !important;
+    border: 0 !important;
     border-radius: 9999px !important;
     corner-shape: round;
     box-shadow: none !important;
@@ -5730,15 +5758,14 @@ button.sidebar-telemetry-pill:hover {
 
 .aircraft-preview-card__divider { background: none; }
 
-/* Apply concentric 10px inset (20px pill + 10px inset = 30px outer radius) to ALL focus card action footers */
+/* Concentric Bottom Action Row: zero top divider, 10px inset (20px pill + 10px inset = 30px outer radius) */
 .mobile-preview-actions,
 .aircraft-preview-card .aircraft-preview-card__actions {
     display: flex;
     align-items: center;
-    padding: 10px !important;
+    padding: 6px 10px 10px !important;
     margin: 0 !important;
-    border: 0;
-    border-top: 1px solid var(--soft-edge);
+    border: 0 !important;
     background: transparent !important;
     gap: 8px;
 }
@@ -5760,7 +5787,7 @@ button.sidebar-telemetry-pill:hover {
     min-height: 40px;
     padding: 0;
     line-height: 0;
-    border: 1px solid var(--soft-edge);
+    border: 0;
     border-radius: 9999px !important;
     corner-shape: round;
     background: var(--soft-icon-surface) !important;

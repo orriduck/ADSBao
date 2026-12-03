@@ -180,9 +180,9 @@ export const MobilePreviewTrackButton = React.forwardRef(
         ref={ref}
         type="button"
         className={cn(
-          "mobile-preview-track-button min-h-9 w-full cursor-pointer px-[10px]",
-          "border-0 border-t border-[var(--atc-action-primary-border)]",
-          "rounded-none",
+          "mobile-preview-track-button min-h-10 w-full cursor-pointer px-[14px]",
+          "border-0",
+          "rounded-full",
           "bg-[var(--atc-signal-accent)] text-[var(--atc-signal-accent-fg)]",
           "shadow-[var(--atc-action-primary-shadow)]",
           "font-[var(--font-sans)] text-[11px] not-italic tracking-normal leading-[1.15] text-center [[data-density=compact]_&]:text-[10px]",
