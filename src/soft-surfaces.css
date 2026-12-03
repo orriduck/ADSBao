@@ -1316,12 +1316,12 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
     box-shadow: 0 0 0 1.5px var(--soft-paper);
 }
 
-/* Zoom & View Liquid Glass Popover (R_outer = 20px, inset = 8px -> R_inner = 12px) */
+/* Map Actions Liquid Glass Popover (R_outer = 20px, inset = 8px -> R_inner = 12px) */
 .adsbao-zoom-popover {
     position: absolute;
     right: 0;
     z-index: 40;
-    width: 240px;
+    width: 224px;
     max-width: calc(100vw - 24px);
     padding: 8px;
     border-radius: 20px !important;
@@ -1343,56 +1343,17 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
 .adsbao-zoom-popover--bottom { top: calc(100% + 10px); }
 .adsbao-zoom-popover--top { bottom: calc(100% + 12px); }
 
-.adsbao-zoom-popover__zoom-block {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 4px 6px 2px;
-}
-
-.adsbao-zoom-popover__header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-}
-
-.adsbao-zoom-popover__title {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--soft-label);
-}
-
-.adsbao-zoom-popover__value {
-    padding: 1px 7px;
-    border-radius: 9999px;
-    background: var(--soft-row-selected);
-    font-size: 11px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    color: var(--soft-reading-ink);
-}
-
-.adsbao-zoom-popover__slider-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.adsbao-zoom-popover__tick {
-    flex: none;
-    font-size: 11px;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-    color: var(--soft-faint);
-}
-
 .adsbao-zoom-popover__section {
     display: flex;
     flex-direction: column;
     gap: 2px;
     padding-top: 6px;
     border-top: 1px solid var(--soft-edge);
+}
+
+.adsbao-zoom-popover__section:first-child {
+    padding-top: 0;
+    border-top: 0;
 }
 
 .adsbao-zoom-popover__item {
