@@ -307,10 +307,8 @@ function AtcFrequencyPanel({ icao = "", frequencies = [] }) {
   return (
     <div className="atc-wayfinding-panel flex shrink-0 flex-col pb-5">
       <div className="sidebar-secondary-heading">
-        <h2 className="text-[calc(11px*var(--sb-title-scale))] uppercase tracking-normal text-atc-text">
-          {t("sidebar.atcPanel.title")}
-        </h2>
-        <span className="font-mono text-[calc(9px*var(--sb-body-scale))] uppercase text-atc-faint">
+        <h2>{t("sidebar.atcPanel.title")}</h2>
+        <span className="sidebar-secondary-heading__meta">
           {t("sidebar.atcPanel.channels", { count: frequencies.length })}
         </span>
       </div>
@@ -319,41 +317,43 @@ function AtcFrequencyPanel({ icao = "", frequencies = [] }) {
           href={liveAtcHref}
           target="_blank"
           rel="noopener noreferrer nofollow"
-          className="inline-flex min-h-11 items-center justify-between gap-2 bg-[var(--airport-wayfinding-secondary)] px-[var(--airport-sidebar-inset)] text-[calc(10px*var(--sb-body-scale))] text-[var(--airport-wayfinding-secondary-fg)] transition-opacity hover:opacity-90"
+          className="atc-live-link"
         >
-          <span>{t("sidebar.atcPanel.liveAtc", { icao: normalizedIcao })}</span>
-          <ExternalLink aria-hidden="true" className="size-3.5" strokeWidth={2} />
+          <span className="atc-live-link__label">
+            <RadioTower aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.8} />
+            <span>{t("sidebar.atcPanel.liveAtc", { icao: normalizedIcao })}</span>
+          </span>
+          <ExternalLink aria-hidden="true" className="size-3.5 shrink-0 opacity-70" strokeWidth={1.9} />
         </a>
       ) : null}
       {rows.length === 0 ? (
         <div className="soft-empty-state">
-          <span className="flex w-[var(--airport-wayfinding-rail-width)] shrink-0 items-start justify-center bg-[var(--airport-wayfinding-neutral-rail)] pt-3 text-[var(--airport-wayfinding-neutral-rail-fg)]"><RadioTower className="size-4" /></span>
-          <p className="flex flex-1 items-center bg-[var(--airport-wayfinding-content)] px-3 text-[calc(11px*var(--sb-body-scale))] leading-snug text-atc-dim">{t("sidebar.atcPanel.empty")}</p>
+          <span><RadioTower className="size-4" strokeWidth={1.8} /></span>
+          <p>{t("sidebar.atcPanel.empty")}</p>
         </div>
       ) : (
         <div className="app-list-motion atc-freq-table flex flex-col">
           {rows.map((row, index) => (
             <div
               key={row.id || `${row.inferredRole}-${row.frequencyMhz}-${index}`}
-              className="flex min-h-[66px] border-b border-[var(--airport-wayfinding-divider)]"
+              className="atc-freq-row"
             >
-              <span className="flex w-[var(--airport-wayfinding-rail-width)] shrink-0 items-start justify-center bg-[var(--airport-wayfinding-neutral-rail)] pt-3 text-[var(--airport-wayfinding-neutral-rail-fg)]"><RadioTower className="size-4" strokeWidth={1.8} /></span>
-              <div className="flex min-w-0 flex-1 items-center justify-between gap-3 bg-[var(--airport-wayfinding-content)] px-3">
-                <div className="min-w-0 py-3">
-                <div className="text-[calc(11.5px*var(--sb-body-scale))] text-atc-text">{ATC_ROLE_LABEL_KEYS[row.role] ? t(ATC_ROLE_LABEL_KEYS[row.role]) : row.role}</div>
+              <div className="atc-freq-row__info">
+                <div className="atc-freq-row__role">
+                  {ATC_ROLE_LABEL_KEYS[row.role] ? t(ATC_ROLE_LABEL_KEYS[row.role]) : row.role}
+                </div>
                 {row.detail ? (
-                  <div className="break-words text-[calc(10px*var(--sb-body-scale))] leading-snug text-atc-dim">
+                  <div className="atc-freq-row__detail">
                     {row.detail}
                   </div>
                 ) : null}
               </div>
               <span
-                className="notranslate shrink-0 font-mono text-[calc(12.5px*var(--sb-body-scale))] tabular-nums text-atc-text"
+                className="atc-freq-row__mhz notranslate"
                 translate="no"
               >
                 <AnimatedNumber value={formatFrequencyBadge(row.frequencyMhz)} />
               </span>
-              </div>
             </div>
           ))}
         </div>
@@ -373,20 +373,18 @@ export function SpottingPanel({
   return (
     <div className="spotting-wayfinding-panel flex shrink-0 flex-col pb-5">
       <div className="sidebar-secondary-heading">
-        <h2 className="text-[calc(11px*var(--sb-title-scale))] uppercase tracking-normal text-atc-text">
-          {t("watcherMode.cardsTitle")}
-        </h2>
-        <span className="font-mono text-[calc(9px*var(--sb-body-scale))] uppercase text-atc-faint">
+        <h2>{t("watcherMode.cardsTitle")}</h2>
+        <span className="sidebar-secondary-heading__meta">
           {t(countKey, { count: spots.length })}
         </span>
       </div>
       {spots.length === 0 ? (
         <div className="soft-empty-state">
-          <span className="flex w-[var(--airport-wayfinding-rail-width)] shrink-0 items-start justify-center bg-[var(--airport-wayfinding-neutral-rail)] pt-3 text-[var(--airport-wayfinding-neutral-rail-fg)]"><Camera className="size-4" /></span>
-          <p className="flex flex-1 items-center bg-[var(--airport-wayfinding-content)] px-3 text-[calc(11px*var(--sb-body-scale))] leading-snug text-atc-dim">{t("watcherMode.empty")}</p>
+          <span><Camera className="size-4" strokeWidth={1.8} /></span>
+          <p>{t("watcherMode.empty")}</p>
         </div>
       ) : null}
-      <div className="app-list-motion grid grid-cols-1 gap-0">
+      <div className="app-list-motion spotting-spot-list">
         {spots.map((spot) => {
           const active = Boolean(selectedSpotId && selectedSpotId === spot.id);
           return (
@@ -395,31 +393,26 @@ export function SpottingPanel({
               key={spot.id}
               data-active={active ? "true" : undefined}
               onClick={() => onSelectSpot?.(spot.id)}
-              className="group flex min-h-[72px] border-b border-[var(--airport-wayfinding-divider)] text-left"
+              className="spotting-spot-item"
             >
-              <span className="flex w-[var(--airport-wayfinding-rail-width)] shrink-0 items-start justify-center bg-[var(--airport-wayfinding-neutral-rail)] pt-3 text-[var(--airport-wayfinding-neutral-rail-fg)] transition-colors group-data-[active=true]:bg-[color-mix(in_oklab,var(--atc-text)_27%,var(--app-frost-tint))]"><Camera className="size-4" strokeWidth={1.8} /></span>
-              <div className="flex min-w-0 flex-1 flex-col justify-center bg-[var(--airport-wayfinding-content)] px-3 py-2">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="truncate text-[calc(10px*var(--sb-body-scale))] uppercase tracking-normal text-atc-text group-data-[active=true]:text-atc-text">
-                    {spot.name || spot.title || spot.category || "Spotter location"}
-                  </div>
-                  <div className="mt-1 text-[calc(10px*var(--sb-body-scale))] text-atc-dim group-data-[active=true]:text-atc-dim">
-                    {spot.what || spot.category || spot.sourceLabel || "Photo guide"}
-                  </div>
+              <div className="spotting-spot-item__header">
+                <div className="spotting-spot-item__title">
+                  {spot.name || spot.title || spot.category || "Spotter location"}
                 </div>
                 {spot.spotNumber ? (
-                  <span className="shrink-0 font-mono text-[calc(9px*var(--sb-body-scale))] text-atc-faint group-data-[active=true]:text-atc-dim">
+                  <span className="spotting-spot-item__index">
                     #{spot.spotNumber}
                   </span>
                 ) : null}
               </div>
+              <p className="spotting-spot-item__body">
+                {spot.what || spot.category || spot.sourceLabel || "Photo guide"}
+              </p>
               {spot.focalLength || spot.when ? (
-                <div className="mt-1.5 font-mono text-[calc(8px*var(--sb-body-scale))] uppercase text-atc-faint group-data-[active=true]:text-atc-dim">
+                <div className="spotting-spot-item__meta">
                   {[spot.focalLength, spot.when].filter(Boolean).join(" · ")}
                 </div>
               ) : null}
-              </div>
             </button>
           );
         })}
