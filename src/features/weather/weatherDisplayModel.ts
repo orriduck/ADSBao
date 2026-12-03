@@ -10,55 +10,15 @@
 export const FLIGHT_RULE_SEQUENCE = ["VFR", "MVFR", "IFR", "LIFR"] as const;
 
 const FLIGHT_RULE_COLORS: Record<string, string> = {
-  VFR: "oklch(0.62 0.13 158)", // mint / green — ok state
-  MVFR: "oklch(0.58 0.13 245)", // blue
-  IFR: "oklch(0.58 0.17 25)", // red
-  LIFR: "oklch(0.56 0.18 330)", // magenta
+  VFR: "oklch(0.62 0.13 158)",
+  MVFR: "oklch(0.58 0.13 245)",
+  IFR: "oklch(0.58 0.17 25)",
+  LIFR: "oklch(0.56 0.18 330)",
 };
 
 export function flightRuleColor(category: string | null | undefined) {
   if (!category) return "var(--atc-dim)";
   return FLIGHT_RULE_COLORS[category] || "var(--atc-dim)";
-}
-
-// ── Temperature → colour scale ──────────────────────────────────────────────
-// Cool teal → amber → warm orange, mapped onto the temperature so the Local
-// hero is data-encoded. Below ~5°C clamps to teal, above ~25°C to orange.
-const TEMP_STOPS: Array<[number, [number, number, number]]> = [
-  [5, [0x4f, 0x9e, 0x8f]], // teal
-  [15, [0xc7, 0xa9, 0x58]], // amber
-  [25, [0xbf, 0x6a, 0x2a]], // orange
-];
-
-function lerp(a: number, b: number, t: number) {
-  return Math.round(a + (b - a) * t);
-}
-
-export function temperatureColor(celsius: number | null | undefined) {
-  if (celsius == null || !Number.isFinite(Number(celsius))) {
-    return "var(--atc-dim)";
-  }
-  const t = Number(celsius);
-  if (t <= TEMP_STOPS[0][0]) return rgb(TEMP_STOPS[0][1]);
-  const last = TEMP_STOPS[TEMP_STOPS.length - 1];
-  if (t >= last[0]) return rgb(last[1]);
-  for (let i = 0; i < TEMP_STOPS.length - 1; i++) {
-    const [lo, loColor] = TEMP_STOPS[i];
-    const [hi, hiColor] = TEMP_STOPS[i + 1];
-    if (t >= lo && t <= hi) {
-      const k = (t - lo) / (hi - lo);
-      return rgb([
-        lerp(loColor[0], hiColor[0], k),
-        lerp(loColor[1], hiColor[1], k),
-        lerp(loColor[2], hiColor[2], k),
-      ]);
-    }
-  }
-  return rgb(last[1]);
-}
-
-function rgb([r, g, b]: [number, number, number]) {
-  return `rgb(${r} ${g} ${b})`;
 }
 
 // Position of a temperature within a comfortable day range, for the hero's

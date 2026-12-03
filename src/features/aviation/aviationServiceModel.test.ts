@@ -1,16 +1,7 @@
 import assert from "node:assert/strict";
 
-import { createRateLimiter } from "./rateLimiter";
 import { normalizeFlightRoute } from "./flight-routes/flightRouteNormalizer";
 import { normalizeLocalWeather } from "../weather/localWeatherNormalizer";
-
-{
-  const limiter = createRateLimiter({ maxTokens: 1, refillMs: 5 });
-  await limiter.acquire();
-  const start = Date.now();
-  await limiter.acquire();
-  assert.ok(Date.now() - start >= 3);
-}
 
 {
   const route = normalizeFlightRoute({

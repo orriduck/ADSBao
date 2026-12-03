@@ -38,12 +38,3 @@ export async function readResponseText(response: Response, {
   }
   return text;
 }
-
-export async function readResponseJson(response: Response, options: ReadOptions = {}) {
-  const text = await readResponseText(response, options);
-  try {
-    return JSON.parse(text);
-  } catch {
-    throw new Error(`Expected JSON from ${options.label || "service response"}`);
-  }
-}

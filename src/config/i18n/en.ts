@@ -27,7 +27,6 @@ const en = {
     map: "Map",
     about: "About",
     mechanism: "Backroom",
-    changelog: "Changelog",
   },
   about: {
     meta: {
@@ -1054,15 +1053,6 @@ const en = {
     },
   },
   panels: {
-    wikiKicker: "Airport wiki",
-    wikiLoading: "Loading airport introduction...",
-    wikiLoaded: "Introduction loaded",
-    wikiLoadError: "Introduction unavailable",
-    wikiMissing:
-      "No Wikipedia summary was found for this airport. The rest of the dashboard remains live.",
-    wikiSource: "Source: Wikipedia summary API",
-    wiki: "Wiki",
-    openWikipedia: "Open Wikipedia",
     trafficKicker: "Airport traffic",
     nearbyAircraft: "Nearby aircraft",
     total: "Total",
@@ -1070,17 +1060,6 @@ const en = {
     arrivals: "Arrivals",
     unknown: "Unknown",
     traffic: "Traffic",
-  },
-  changelog: {
-    title: "Changelog",
-    description: "Currently shipping {version}.",
-    descriptionFallback: "",
-    releases: "Releases",
-    total: "{count} total",
-    current: "Current",
-    kindFeat: "FEAT",
-    kindPatch: "PATCH",
-    kindBreaking: "BREAKING",
   },
   weatherCopy: {
     panel: {
