@@ -142,8 +142,30 @@ export default function AirportGroundLightingLayer({
       );
     }
 
-    // Runway edges / centerline / end bars (lines) + REIL strobes (points).
+    // Runway edges / centerline / end bars: draw a lightweight vector halo
+    // pass under the crisp core lights (zero full-pane CSS blur cost at 120fps)
+    // + REIL strobes (points).
     if (runwayLighting.features.length) {
+      group.addLayer(
+        L.geoJSON(runwayLighting as any, {
+          renderer,
+          interactive: false,
+          filter: (feature: any) => feature?.geometry?.type !== "Point",
+          style: (feature: any) => {
+            const role = String(feature?.properties?.role || "edge");
+            const base = RUNWAY_LIGHT_LINE_STYLE[role] || RUNWAY_LIGHT_LINE_STYLE.edge;
+            return {
+              fill: false,
+              lineJoin: "round",
+              lineCap: "round",
+              color: base.color,
+              weight: (base.weight || 2) * 3.1,
+              opacity: role === "centerline" ? 0.16 : 0.28,
+              dashArray: base.dashArray,
+            };
+          },
+        } as any),
+      );
       group.addLayer(
         L.geoJSON(runwayLighting as any, {
           renderer,
