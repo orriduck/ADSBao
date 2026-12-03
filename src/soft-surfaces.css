@@ -1234,7 +1234,8 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
 
 /* Zero-blur satin architectural card for scrollable Bento & editorial content
    (Apple HIG: Liquid Glass is reserved for floating chrome/search/overlays) */
-.apple-surface-card {
+.apple-surface-card,
+.search-screen .home-bento-panel.apple-surface-card {
     position: relative;
     border-radius: 28px;
     corner-shape: round;
@@ -1251,7 +1252,8 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
     contain: layout style;
 }
 
-:root[data-theme="dark"] .apple-surface-card {
+:root[data-theme="dark"] .apple-surface-card,
+:root[data-theme="dark"] .search-screen .home-bento-panel.apple-surface-card {
     background: linear-gradient(
         180deg,
         rgba(28, 28, 32, 0.92) 0%,
