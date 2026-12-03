@@ -1,5 +1,6 @@
 import { Glass } from "glisse";
 import MatrixLoader from "./MatrixLoader";
+import PatternWavesCanvas from "./PatternWavesCanvas";
 
 type AviationLoadingStateProps = {
   ariaLabel: string;
@@ -45,11 +46,12 @@ export function AviationLoadingState({
 }: AviationLoadingStateProps) {
   return (
     <main
-      className="relative flex min-h-dvh items-center justify-center bg-atc-bg text-atc-text"
+      className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-atc-bg text-atc-text"
       role="status"
       aria-label={ariaLabel}
     >
       <div className="adsb-loading-overlay adsb-loading-overlay--flight">
+        <PatternWavesCanvas active />
         <AviationLoadingIndicator label={label} />
       </div>
     </main>
