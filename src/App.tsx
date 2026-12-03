@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, type ReactNode } from "react";
+import { Component, Suspense, type ErrorInfo, type ReactNode } from "react";
 import {
   Navigate,
   Route,
@@ -7,14 +7,19 @@ import {
   useParams,
 } from "react-router-dom";
 import RouteLoadingState from "@/components/loading/RouteLoadingState";
+import {
+  attemptChunkErrorReload,
+  isChunkLoadError,
+  lazyWithRetry,
+} from "@/features/app-shell/lazyWithRetry";
 import { normalizeCallsign } from "@/utils/callsign";
 
-const DitherPageShell = lazy(() => import("@/components/app-shell/DitherPageShell"));
-const AboutPanel = lazy(() => import("@/components/about/AboutPanel"));
-const MechanismPanel = lazy(() => import("@/components/mechanism/MechanismPanel"));
-const FlightScreen = lazy(() => import("@/components/screens/FlightScreen"));
-const HomeScreen = lazy(() => import("@/components/screens/HomeScreen"));
-const NearMeScreen = lazy(() => import("@/components/screens/NearMeScreen"));
+const DitherPageShell = lazyWithRetry(() => import("@/components/app-shell/DitherPageShell"));
+const AboutPanel = lazyWithRetry(() => import("@/components/about/AboutPanel"));
+const MechanismPanel = lazyWithRetry(() => import("@/components/mechanism/MechanismPanel"));
+const FlightScreen = lazyWithRetry(() => import("@/components/screens/FlightScreen"));
+const HomeScreen = lazyWithRetry(() => import("@/components/screens/HomeScreen"));
+const NearMeScreen = lazyWithRetry(() => import("@/components/screens/NearMeScreen"));
 
 function FlightRoute() {
   const { callsign = "" } = useParams();
@@ -37,6 +42,13 @@ class RouteErrorBoundary extends Component<
 
   static getDerivedStateFromError(): RouteErrorBoundaryState {
     return { hasError: true };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error("[route-boundary] failed to render route", error, info);
+    if (isChunkLoadError(error)) {
+      attemptChunkErrorReload();
+    }
   }
 
   componentDidUpdate(previousProps: RouteErrorBoundaryProps) {

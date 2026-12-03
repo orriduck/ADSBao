@@ -1,4 +1,4 @@
-import { lazy, useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import AirportSearchPanel from "@/components/airport/search/AirportSearchPanel";
@@ -9,10 +9,11 @@ import {
 } from "@/features/airport/directory/airportProfileQueries";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { setLocaleSearchParam } from "@/features/app-shell/i18n/i18nModel";
+import { lazyWithRetry } from "@/features/app-shell/lazyWithRetry";
 
 const loadAirportExplorer = () =>
   import("@/components/airport/explorer/AirportExplorer");
-const AirportExplorer = lazy(loadAirportExplorer);
+const AirportExplorer = lazyWithRetry(loadAirportExplorer);
 
 // Single client component shared between "/" and "/airport/[icao]" —
 // pathname drives which sub-screen renders, so back/forward, the

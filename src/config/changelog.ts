@@ -50,7 +50,7 @@ export const CHANGELOG_TOTAL_COUNT = 85;
 
 export const CHANGELOG_RECENT: ChangelogEntry[] = [
   {
-    version: "v3.25.27",
+    version: "v3.25.28",
     kind: "feat",
     title: {
       en: "Immersive aviation cinema showcase across Home, About, and Backroom",
