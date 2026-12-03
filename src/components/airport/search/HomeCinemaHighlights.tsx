@@ -25,8 +25,8 @@ const HIGHLIGHT_SLIDES = [
     id: "cockpit",
     tagKey: "search.discovery.cinema.slides.cockpitTag",
     copyKey: "search.discovery.cinema.slides.cockpitCopy",
-    videoSrc: "/media/reel-cockpit.mp4",
-    posterSrc: "/media/reel-cockpit.jpg",
+    videoSrc: "/media/reel-tower.mp4",
+    posterSrc: "/media/reel-tower.jpg",
     code: "LIVEATC · TWR",
   },
   {
