@@ -55,8 +55,6 @@ const GLYPHS = {
   thunder: CloudLightning,
 };
 
-const up = (value) => String(value ?? "").toUpperCase();
-
 // Two audiences, two densities, one card grammar. Each view leads with a
 // single hero card (flight-rules category for METAR, the temperature scale
 // for Local) over a quiet decoded metric area. Flight-rule severity stays
@@ -187,17 +185,12 @@ function MetarView({ metar, metarRaw, metarLoading, t, units }) {
       <HeroCard
         icon={category && level >= 0 ? <CloudFog /> : <Cloud />}
       >
-        {/* Abbreviation + subtitle; the rail uses the same standard icon scale as every metric. */}
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start justify-between gap-3 pr-7">
           <div className="min-w-0">
-            <div
-              className="text-[calc(40px*var(--sb-body-scale))] leading-none tracking-[-0.025em] text-atc-text"
-            >
+            <div className="text-[38px] leading-none tracking-[-0.03em] text-atc-text">
               {category || "—"}
             </div>
-            <div
-              className="mt-2 text-[calc(13px*var(--sb-body-scale))] leading-snug text-atc-dim"
-            >
+            <div className="mt-2 text-[13.5px] leading-snug text-atc-dim">
               {label}
             </div>
           </div>
@@ -216,7 +209,7 @@ function MetarView({ metar, metarRaw, metarLoading, t, units }) {
           })}
         </div>
         <div
-          className="mt-[7px] flex justify-between text-[calc(9px*var(--sb-body-scale))] [letter-spacing:0.04em]"
+          className="mt-2 flex justify-between text-[11px] [letter-spacing:0.04em]"
           aria-hidden="true"
         >
           {FLIGHT_RULE_SEQUENCE.map((item) => {
@@ -224,7 +217,7 @@ function MetarView({ metar, metarRaw, metarLoading, t, units }) {
             return (
               <span
                 key={item}
-                className={active ? "text-atc-text" : "opacity-30"}
+                className={active ? "text-atc-text" : "opacity-35"}
               >
                 {item}
               </span>
@@ -232,7 +225,7 @@ function MetarView({ metar, metarRaw, metarLoading, t, units }) {
           })}
         </div>
         {context ? (
-          <p className="mt-3.5 text-[calc(12.5px*var(--sb-body-scale))] leading-snug text-atc-dim">
+          <p className="mt-3.5 text-[13px] leading-[1.48] text-atc-dim">
             {context}
           </p>
         ) : null}
@@ -251,26 +244,26 @@ function MetarView({ metar, metarRaw, metarLoading, t, units }) {
         <MetricCell icon={<Droplets />} label={t("weather.humidity")} value={humidityValue} />
       </MetricGrid>
 
-      <div className="weather-wayfinding-detail border-b border-[var(--airport-wayfinding-divider)] bg-[var(--airport-wayfinding-content)] px-[var(--airport-sidebar-inset)] py-4">
-        <div className="flex items-baseline justify-between">
-          <span className="text-[calc(9.5px*var(--sb-body-scale))] text-atc-faint [letter-spacing:0.08em]">
-            {up(t("weather.rawReport"))}
+      <div className="weather-wayfinding-detail border-b border-[var(--airport-wayfinding-divider)] bg-[var(--airport-wayfinding-content)]">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="weather-wayfinding-detail__label">
+            {t("weather.rawReport")}
           </span>
           {issued ? (
-            <span className="notranslate font-mono text-[calc(10px*var(--sb-body-scale))] text-atc-faint">
+            <span className="notranslate font-mono text-[12px] text-atc-faint">
               {issued}
             </span>
           ) : null}
         </div>
-        <code className="notranslate mt-2 block font-mono text-[calc(11.5px*var(--sb-body-scale))] leading-relaxed text-atc-dim">
+        <code className="weather-wayfinding-raw notranslate">
           {metarRaw || t("weather.metarMissing")}
         </code>
       </div>
 
-      <div className="weather-wayfinding-detail bg-[var(--airport-wayfinding-content)] px-[var(--airport-sidebar-inset)] py-4">
-        <div className="flex gap-7">
+      <div className="weather-wayfinding-detail bg-[var(--airport-wayfinding-content)]">
+        <div className="flex gap-8">
           <IconStat
-            icon={<Cloud size={14} strokeWidth={1.8} />}
+            icon={<Cloud size={15} strokeWidth={1.8} />}
             label={t("weather.ceiling")}
             value={
               ceilingFt == null
@@ -281,12 +274,12 @@ function MetarView({ metar, metarRaw, metarLoading, t, units }) {
             }
           />
           <IconStat
-            icon={<Eye size={14} strokeWidth={1.8} />}
+            icon={<Eye size={15} strokeWidth={1.8} />}
             label={t("weather.visibility")}
             value={visValue}
           />
         </div>
-        <p className="mt-3 text-[calc(12px*var(--sb-body-scale))] leading-snug text-atc-dim">
+        <p className="mt-3 text-[13px] leading-[1.48] text-atc-dim">
           {interpretation}
         </p>
       </div>
@@ -297,11 +290,11 @@ function MetarView({ metar, metarRaw, metarLoading, t, units }) {
 function IconStat({ icon, label, value }) {
   return (
     <div className="min-w-0">
-      <div className="flex items-center gap-1.5 text-atc-faint">
-        <span className="flex-none">{icon}</span>
-        <span className="text-[calc(9px*var(--sb-body-scale))] [letter-spacing:0.08em]">{up(label)}</span>
+      <div className="flex items-center gap-1.5 text-atc-dim">
+        <span className="flex-none opacity-75">{icon}</span>
+        <span className="text-[12px]">{label}</span>
       </div>
-      <div className="notranslate mt-1 font-mono text-[calc(14px*var(--sb-body-scale))] tabular-nums text-atc-text">
+      <div className="notranslate mt-1.5 font-mono text-[15px] tabular-nums text-atc-text">
         <AnimatedNumber value={value} />
       </div>
     </div>
@@ -360,17 +353,15 @@ function LocalView({ local, loading, t, units }) {
     <>
       <HeroCard
         icon={
-          <WeatherGlyph glyph={glyph} size={16} strokeWidth={1.7} />
+          <WeatherGlyph glyph={glyph} size={20} strokeWidth={1.7} />
         }
       >
-        <div className="flex items-start justify-between">
+        <div className="flex items-start justify-between pr-7">
           <div className="flex items-baseline gap-1.5">
-            <span
-              className="notranslate text-[calc(44px*var(--sb-body-scale))] leading-none tracking-[-0.025em] text-atc-text"
-            >
+            <span className="notranslate text-[42px] leading-none tracking-[-0.03em] text-atc-text">
               <AnimatedNumber value={tempValue} />
             </span>
-            <span className="text-[calc(14px*var(--sb-body-scale))] text-atc-dim">
+            <span className="text-[16px] text-atc-dim">
               {unitLabel}
             </span>
           </div>
@@ -383,7 +374,7 @@ function LocalView({ local, loading, t, units }) {
             />
           ) : null}
         </div>
-        <p className="mt-3.5 text-[calc(12.5px*var(--sb-body-scale))] leading-snug text-atc-dim">
+        <p className="mt-3.5 text-[13.5px] leading-[1.48] text-atc-dim">
           {heroLine}
           {trendKey ? `. ${t(trendKey)}` : heroLine ? "." : null}
         </p>
@@ -399,26 +390,26 @@ function LocalView({ local, loading, t, units }) {
       </MetricGrid>
 
       {hours.length > 0 ? (
-        <div className="weather-wayfinding-detail border-b border-[var(--airport-wayfinding-divider)] bg-[var(--airport-wayfinding-content)] px-[var(--airport-sidebar-inset)] py-4">
-          <div className="text-[calc(9.5px*var(--sb-body-scale))] text-atc-faint [letter-spacing:0.08em]">
-            {up(t("weather.nextHours"))}
+        <div className="weather-wayfinding-detail border-b border-[var(--airport-wayfinding-divider)] bg-[var(--airport-wayfinding-content)]">
+          <div className="weather-wayfinding-detail__label">
+            {t("weather.nextHours")}
           </div>
-          <div className="mt-2.5 grid grid-cols-6 gap-1">
+          <div className="mt-3 grid grid-cols-6 gap-1.5">
             {hours.map((hour, index) => (
               <div
                 key={index}
-                className="flex flex-col items-center gap-1.5"
+                className="flex flex-col items-center gap-2"
               >
-                <span className="text-[calc(10px*var(--sb-body-scale))] text-atc-faint">
+                <span className="text-[12px] text-atc-dim">
                   <AnimatedNumber value={index === 0 ? t("weather.now") : String(hour.time).split(":")[0]} />
                 </span>
                 <WeatherGlyph
                   glyph={weatherGlyphKey(hour.weatherCode, true)}
-                  size={15}
+                  size={17}
                   strokeWidth={1.7}
                   className="text-atc-dim"
                 />
-                <span className="notranslate font-mono text-[calc(12px*var(--sb-body-scale))] tabular-nums text-atc-text">
+                <span className="notranslate font-mono text-[13.5px] tabular-nums text-atc-text">
                   <AnimatedNumber value={hour.temperatureC == null
                     ? "—"
                     : `${Math.round(convertTemperatureFromC(hour.temperatureC, units.temperature))}°`} />
@@ -430,7 +421,7 @@ function LocalView({ local, loading, t, units }) {
       ) : null}
 
       {summary ? (
-        <p className="weather-wayfinding-detail bg-[var(--airport-wayfinding-content)] px-[var(--airport-sidebar-inset)] py-4 text-[calc(12.5px*var(--sb-body-scale))] leading-snug text-atc-dim">
+        <p className="weather-wayfinding-detail bg-[var(--airport-wayfinding-content)] text-[13px] leading-[1.48] text-atc-dim">
           {summary}
         </p>
       ) : null}
