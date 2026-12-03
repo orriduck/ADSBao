@@ -51,8 +51,6 @@ export function getAircraftFeedProviderHref(value: unknown) {
       return "https://www.adsb.lol/";
     case "adsb.fi":
       return "https://adsb.fi/";
-    case "airplanes.live":
-      return "https://airplanes.live/";
     case "opensky":
       return "https://opensky-network.org/";
     case "fr24":
@@ -69,8 +67,6 @@ export function formatAircraftFeedProvider(value: unknown) {
       return "adsb.lol";
     case "adsb.fi":
       return "adsb.fi";
-    case "airplanes.live":
-      return "airplanes.live";
     case "opensky":
       return "OpenSky Network";
     case "fr24":

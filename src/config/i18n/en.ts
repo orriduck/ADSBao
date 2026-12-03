@@ -52,11 +52,6 @@ const en = {
         description:
           "Crowdsourced ADS-B positions for nearby traffic and recent flight traces for selected aircraft. Data from adsb.lol, available under the Open Database License (ODbL) 1.0.",
       },
-      airplanesLive: {
-        title: "airplanes.live Aircraft Feed",
-        description:
-          "Peer ADS-B positions feed. On cold start the proxy races position feeds and sticks with whichever responds first; on error it re-races to pick a fresh winner.",
-      },
       adsbFi: {
         title: "adsb.fi Aircraft Feed",
         description:

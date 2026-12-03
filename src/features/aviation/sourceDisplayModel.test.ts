@@ -30,16 +30,22 @@ assert.equal(getAircraftFeedProviderHref("fr24"), "https://www.flightradar24.com
 
 assert.deepEqual(
   buildMapSourceStatusDisplay({
-    feedSource: "airplanes.live",
+    feedSource: "adsb.fi",
     feedStatus: "infer",
     cachedLabel: "Cached",
   }),
   {
-    feedSource: "airplanes.live",
-    feedSourceHref: "https://airplanes.live/",
+    feedSource: "adsb.fi",
+    feedSourceHref: "https://adsb.fi/",
     cachedLabel: "Cached",
   },
 );
+
+assert.deepEqual(buildMapSourceStatusDisplay({ feedSource: "airplanes.live" }), {
+  feedSource: "",
+  feedSourceHref: "",
+  cachedLabel: "",
+});
 
 assert.deepEqual(buildMapSourceStatusDisplay({ feedSource: "internal-fallback" }), {
   feedSource: "",

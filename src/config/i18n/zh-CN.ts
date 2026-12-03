@@ -49,11 +49,6 @@ const zhCN = {
         description:
           "众包 ADS-B 位置源，提供附近航班交通与选中飞机的近期航迹。数据来自 adsb.lol，采用 Open Database License (ODbL) 1.0 许可协议。",
       },
-      airplanesLive: {
-        title: "airplanes.live 飞机数据",
-        description:
-          "并行 ADS-B 位置源。冷启动时代理会竞速飞机位置数据源,使用先响应者;出错后重新竞速选择新的数据源。",
-      },
       adsbFi: {
         title: "adsb.fi 飞机数据",
         description:
