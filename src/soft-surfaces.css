@@ -936,6 +936,17 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
     overflow-y: auto !important;
     overscroll-behavior-y: auto !important;
     height: auto !important;
+    background: var(--soft-column) !important;
+}
+
+:root[data-theme="dark"]:has(.dither-page-shell[data-page-archetype="discovery"]),
+:root[data-theme="dark"] body:has(.dither-page-shell[data-page-archetype="discovery"]) {
+    background: #000000 !important;
+}
+
+:root[data-theme="dark"]:has(.dither-page-shell[data-page-archetype="editorial"]),
+:root[data-theme="dark"] body:has(.dither-page-shell[data-page-archetype="editorial"]) {
+    background: #0d0d0f !important;
 }
 
 .dither-page-shell:not(.plane-hunter-shell) {
@@ -943,24 +954,36 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
     height: auto !important;
     min-height: 100dvh !important;
     overflow: visible !important;
+    background: var(--soft-column);
+}
+
+:root[data-theme="dark"] .dither-page-shell:not(.plane-hunter-shell) {
+    background: #0d0d0f;
 }
 
 .dither-page-shell:not(.plane-hunter-shell) > .dither-page-background {
     position: fixed !important;
     inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
     z-index: 0 !important;
     display: block !important;
-    border: 0 !important;
-    box-shadow: none !important;
     pointer-events: none !important;
 }
 
-/* Pure-CSS zero-JS architectural ambient stage (replaces 28-image repaint loop) */
+/* Pure-CSS zero-JS architectural ambient stage (no repeating square grid that
+   clips or creates status-bar / section seams on Chrome & iOS Safari) */
 .page-ambient-stage {
     position: absolute;
     inset: 0;
     overflow: hidden;
-    background: var(--soft-column);
+    background: transparent;
     pointer-events: none;
 }
 
@@ -981,38 +1004,25 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
 }
 
 :root[data-theme="dark"] .page-ambient-stage {
-    background: #0d0d0f;
+    background: transparent;
 }
 
 :root[data-theme="dark"] .page-ambient-stage__glow {
     background:
         radial-gradient(
             68rem 42rem at 76% 10%,
-            rgba(255, 255, 255, 0.055),
+            rgba(255, 255, 255, 0.04),
             transparent 62%
         ),
         radial-gradient(
             48rem 34rem at 14% 78%,
-            rgba(255, 255, 255, 0.028),
+            rgba(255, 255, 255, 0.02),
             transparent 66%
         );
 }
 
 .page-ambient-stage__grid {
-    position: absolute;
-    inset: 0;
-    background-image:
-        linear-gradient(to right, rgba(0, 0, 0, 0.028) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(0, 0, 0, 0.028) 1px, transparent 1px);
-    background-size: 64px 64px;
-    mask-image: radial-gradient(78% 70% at 50% 24%, #000 18%, transparent 82%);
-    -webkit-mask-image: radial-gradient(78% 70% at 50% 24%, #000 18%, transparent 82%);
-}
-
-:root[data-theme="dark"] .page-ambient-stage__grid {
-    background-image:
-        linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+    display: none !important;
 }
 
 /* Zero-blur satin architectural card for scrollable Bento & editorial content
