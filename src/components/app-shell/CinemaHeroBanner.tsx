@@ -8,7 +8,7 @@ type CinemaHeroBannerProps = {
   subtitle?: ReactNode;
   videoSrc: string;
   posterSrc: string;
-  badgeText: string;
+  badgeText?: string;
   footerMeta?: ReactNode;
 };
 
@@ -18,7 +18,6 @@ export default function CinemaHeroBanner({
   subtitle,
   videoSrc,
   posterSrc,
-  badgeText,
   footerMeta,
 }: CinemaHeroBannerProps) {
   const { t } = useI18n();
@@ -80,10 +79,6 @@ export default function CinemaHeroBanner({
               aria-hidden="true"
             />
             <div className="cinema-hero__vignette" aria-hidden="true" />
-            <div className="cinema-hero__hud-top" aria-hidden="true">
-              <span className="cinema-hero__live-dot" />
-              <span>{badgeText}</span>
-            </div>
             {footerMeta ? (
               <div className="subpage-cinema-frame__meta">{footerMeta}</div>
             ) : null}
