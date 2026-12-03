@@ -223,7 +223,7 @@ export default function AirportSidebar({
 
   const compactHeader = (
     <div className="mobile-sheet-header-stack pointer-events-auto">
-      {timeStatusBar}
+      {!compactLandscape ? timeStatusBar : null}
       <div className="mobile-sheet-compact-header">
         <div
           ref={mobileTabsRef}
@@ -302,13 +302,15 @@ export default function AirportSidebar({
   ) : isCompactSurface ? (
     compactHeader
   ) : (
-    <Glass
-      variant="regular"
-      className="floating-island sidebar-header-island pointer-events-auto"
-    >
+    <div className="sidebar-header-deck pointer-events-auto">
       {timeStatusBar}
-      {headerBody}
-    </Glass>
+      <Glass
+        variant="regular"
+        className="floating-island sidebar-header-island"
+      >
+        {headerBody}
+      </Glass>
+    </div>
   );
 
   const renderSecondaryContainer = (node: React.ReactNode) =>
@@ -401,12 +403,15 @@ export default function AirportSidebar({
 
   if (compactLandscape) {
     return (
-      <Glass
-        variant="regular"
-        className="floating-island sidebar-landscape-card pointer-events-auto"
-      >
-        {sidebarContent}
-      </Glass>
+      <div className="sidebar-landscape-deck pointer-events-auto flex h-full min-h-0 flex-col">
+        {!loading ? timeStatusBar : null}
+        <Glass
+          variant="regular"
+          className="floating-island sidebar-landscape-card min-h-0 flex-1"
+        >
+          {sidebarContent}
+        </Glass>
+      </div>
     );
   }
 
