@@ -3735,7 +3735,6 @@ button.sidebar-telemetry-pill:hover {
     font-size: 12.5px;
     line-height: 1.35;
     color: var(--soft-label);
-    filter: grayscale(1);
 }
 
 .home-featured-tile__footer {
@@ -3818,19 +3817,36 @@ button.sidebar-telemetry-pill:hover {
     color: var(--soft-label);
 }
 
-/* 2-Column Internal Hub Grid inside Major International Hubs Bento */
+/* 2-Column Internal Hub Grid inside Major International Hubs Bento (desktop)
+   and compact directory list rows on mobile (< 640px) matching World of Airports */
 .home-hubs-grid {
-    display: grid;
+    display: none;
     flex: 1 1 auto;
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
 }
 
+.home-hubs-mobile-list {
+    display: flex;
+}
+
+@media (max-width: 639px) {
+    .home-bento-panel--hubs,
+    .search-screen .home-bento-panel--hubs.airport-discovery-topic {
+        padding: 18px 10px 10px;
+    }
+}
+
 @media (min-width: 640px) {
     .home-hubs-grid {
+        display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         grid-auto-rows: 1fr;
         gap: 10px;
+    }
+
+    .home-hubs-mobile-list {
+        display: none !important;
     }
 }
 
@@ -3903,7 +3919,6 @@ button.sidebar-telemetry-pill:hover {
     font-size: 11.5px;
     line-height: 1.3;
     color: var(--soft-label);
-    filter: grayscale(1);
 }
 
 .floating-island--compact {
@@ -4025,7 +4040,6 @@ button.sidebar-telemetry-pill:hover {
     line-height: 1.35;
     margin-top: 2px;
     color: var(--soft-label);
-    filter: grayscale(1);
 }
 
 /* Segment 2 on Map: Bare floating SearchField capsule + frosted 36x36 circle Filter trigger */
