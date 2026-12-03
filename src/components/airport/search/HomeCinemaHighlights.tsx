@@ -162,10 +162,6 @@ export default function HomeCinemaHighlights({
               {t(activeSlide.copyKey)}
             </p>
           </div>
-
-          <span className="cinema-reel-stage__telemetry" aria-hidden="true">
-            {activeSlide.code}
-          </span>
         </div>
 
         <div className="cinema-reel-controls">

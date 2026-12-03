@@ -200,10 +200,6 @@ export default function AirportSearchPanel({
                 aria-hidden="true"
               />
               <div className="cinema-hero__vignette" aria-hidden="true" />
-              <div className="cinema-hero__hud-top" aria-hidden="true">
-                <span className="cinema-hero__live-dot" />
-                <span>{t("search.discovery.cinema.reelBadge")}</span>
-              </div>
               <button
                 type="button"
                 className="cinema-hero__film-toggle"
