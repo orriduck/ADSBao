@@ -973,13 +973,25 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
     pointer-events: auto;
 }
 
+:root[data-theme="dark"] .dither-page-shell[data-page-archetype="discovery"] {
+    background: #000000;
+}
+
+.dither-page-shell[data-page-archetype="discovery"] .page-ambient-stage {
+    opacity: 0.45;
+}
+
+:root[data-theme="dark"] .dither-page-shell[data-page-archetype="discovery"] .page-ambient-stage {
+    opacity: 0;
+}
+
 @media (min-width: 769px) {
     .dither-page-panel[data-page-archetype="discovery"]:not(.plane-hunter-panel),
     :root[data-theme="dark"] .dither-page-panel[data-page-archetype="discovery"]:not(.plane-hunter-panel) {
-        width: min(1120px, calc(100vw - 64px)) !important;
-        max-width: 1120px !important;
-        margin: 0 auto !important;
-        padding: 76px 0 96px !important;
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 0 112px !important;
     }
 
     .dither-page-panel[data-page-archetype="editorial"]:not(.plane-hunter-panel),
@@ -1004,6 +1016,11 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
             max(16px, env(safe-area-inset-right))
             calc(112px + env(safe-area-inset-bottom))
             max(16px, env(safe-area-inset-left)) !important;
+    }
+
+    .dither-page-panel[data-page-archetype="discovery"]:not(.plane-hunter-panel),
+    :root[data-theme="dark"] .dither-page-panel[data-page-archetype="discovery"]:not(.plane-hunter-panel) {
+        padding: 0 0 calc(112px + env(safe-area-inset-bottom)) !important;
     }
 }
 
@@ -1456,101 +1473,663 @@ button.sidebar-telemetry-pill:hover {
 }
 
 /* ==========================================================================
-   HOME SHOWCASE (/) — APPLE ASYMMETRIC HERO + RADAR INSTRUMENT + BENTO GRID
-   Zero-blur 60fps satin Bento cards; Liquid Glass reserved for floating chrome.
+   HOME CINEMA SHOWCASE (/) — APPLE PROLED XDR-INSPIRED 3-ACT IMMERSION
+   Act I: Full-viewport cinema aviation montage + floating Liquid Glass dock
+   Act II: Interactive cinema highlights film carousel with Apple pill controls
+   Act III: Centered global airspace explorer stage + Bento network
    ========================================================================== */
 
-.home-showcase {
+.cinema-showcase {
     display: flex;
     flex-direction: column;
-    gap: 36px;
     width: 100%;
 }
 
-@media (min-width: 1024px) {
-    .home-showcase {
-        gap: 48px;
+.cinema-section-inner {
+    width: min(1180px, calc(100vw - 48px));
+    margin: 0 auto;
+}
+
+@media (max-width: 768px) {
+    .cinema-section-inner {
+        width: 100%;
+        padding-inline: max(16px, env(safe-area-inset-left))
+            max(16px, env(safe-area-inset-right));
     }
 }
 
-/* Asymmetric Hero Stage */
-.home-hero {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-    align-items: center;
-}
-
-@media (min-width: 1024px) {
-    .home-hero {
-        grid-template-columns: minmax(0, 1.24fr) minmax(0, 0.96fr);
-        gap: 44px;
-        padding-top: 8px;
-    }
-}
-
-.home-hero__primary {
+/* ACT I — Full-Viewport Cinema Stage Hero */
+.cinema-hero {
+    position: relative;
     display: flex;
     flex-direction: column;
-    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: clamp(18px, 2.4vh, 28px);
+    min-height: 100svh;
+    width: 100%;
+    padding: clamp(64px, 7.5vh, 92px) 24px clamp(26px, 3.6vh, 42px);
+    overflow: hidden;
 }
 
-.home-brand-lockup {
+.cinema-hero--compact {
+    min-height: 0;
+    justify-content: flex-start;
+    gap: 20px;
+    padding-bottom: 24px;
+}
+
+@media (max-width: 768px) {
+    .cinema-hero {
+        min-height: auto;
+        justify-content: flex-start;
+        gap: 18px;
+        padding:
+            max(20px, calc(12px + env(safe-area-inset-top)))
+            max(16px, env(safe-area-inset-right))
+            24px
+            max(16px, env(safe-area-inset-left));
+    }
+}
+
+.cinema-hero__header {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    max-width: 820px;
+}
+
+.cinema-brand-lockup {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
-    margin-bottom: 16px;
+    gap: 9px;
+    margin-bottom: 10px;
 }
 
-.home-brand-lockup__logo {
-    width: 28px;
-    height: 28px;
+.cinema-brand-lockup__logo {
+    width: 24px;
+    height: 24px;
     flex: none;
-    border-radius: 7.5px;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+    border-radius: 6.5px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
-.home-brand-lockup__name {
-    font-size: 16px;
-    font-weight: 700;
-    letter-spacing: -0.025em;
+.cinema-brand-lockup__name {
+    font-size: 17px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
     color: var(--soft-reading-ink);
 }
 
-.home-hero__headline {
+.cinema-hero__headline {
     margin: 0;
-    font-size: clamp(32px, 4.4vw, 54px);
+    font-size: clamp(36px, 5.6vw, 72px);
     font-weight: 700;
-    line-height: 1.08;
-    letter-spacing: -0.04em;
+    line-height: 1.05;
+    letter-spacing: -0.042em;
     color: var(--soft-reading-ink);
 }
 
-:root[data-theme="dark"] .home-hero__headline {
-    background: linear-gradient(180deg, #ffffff 0%, #c8c8cf 100%);
+:root[data-theme="dark"] .cinema-hero__headline {
+    background: linear-gradient(180deg, #ffffff 0%, #f5f5f7 58%, #b8b8c2 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
 }
 
-.home-hero__subtitle {
-    margin: 14px 0 0;
-    max-width: 56ch;
-    font-size: 15px;
-    line-height: 1.6;
+.cinema-hero__subtitle {
+    margin: 12px 0 0;
+    max-width: 58ch;
+    font-size: clamp(14px, 1.35vw, 16.5px);
+    line-height: 1.55;
     color: var(--soft-label);
 }
 
+/* Centerpiece Aviation Cinema Frame */
+.cinema-hero__stage {
+    position: relative;
+    z-index: 1;
+    width: min(1140px, 94vw);
+    display: flex;
+    justify-content: center;
+}
+
+.cinema-hero__glow {
+    position: absolute;
+    inset: 10% 6% -14% 6%;
+    pointer-events: none;
+    border-radius: 50%;
+    background: radial-gradient(
+        ellipse at 50% 60%,
+        rgba(255, 190, 96, 0.22) 0%,
+        rgba(96, 136, 214, 0.1) 42%,
+        transparent 74%
+    );
+    filter: blur(46px);
+    opacity: 0;
+}
+
+:root[data-theme="dark"] .cinema-hero__glow {
+    opacity: 0.95;
+}
+
+.cinema-hero__frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    max-height: 55vh;
+    border-radius: 30px;
+    corner-shape: round;
+    overflow: hidden;
+    background: #060709;
+    box-shadow:
+        0 26px 68px rgba(15, 23, 34, 0.18),
+        0 2px 10px rgba(15, 23, 34, 0.08);
+}
+
+:root[data-theme="dark"] .cinema-hero__frame {
+    border-radius: 28px;
+    box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.09),
+        0 34px 90px rgba(0, 0, 0, 0.88);
+}
+
 @media (max-width: 768px) {
-    .home-brand-lockup {
-        margin-bottom: 12px;
+    .cinema-hero__stage {
+        width: 100%;
     }
 
-    .home-hero__subtitle {
-        margin-top: 10px;
-        font-size: 14px;
-        line-height: 1.55;
+    .cinema-hero__frame {
+        aspect-ratio: 16 / 10;
+        max-height: none;
+        border-radius: 24px;
     }
+}
+
+.cinema-hero__video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: none !important;
+    transform: translateZ(0);
+}
+
+.cinema-hero__vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        linear-gradient(180deg, rgba(0, 0, 0, 0.24) 0%, transparent 24%, transparent 68%, rgba(0, 0, 0, 0.52) 100%),
+        radial-gradient(110% 100% at 50% 50%, transparent 56%, rgba(0, 0, 0, 0.42) 100%);
+}
+
+:root[data-theme="dark"] .cinema-hero__vignette {
+    background:
+        linear-gradient(180deg, rgba(0, 0, 0, 0.42) 0%, transparent 22%, transparent 66%, rgba(0, 0, 0, 0.72) 100%),
+        radial-gradient(108% 100% at 50% 50%, transparent 52%, rgba(0, 0, 0, 0.56) 100%);
+}
+
+.cinema-hero__hud-top {
+    position: absolute;
+    top: 16px;
+    left: 18px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 11px;
+    border-radius: 9999px;
+    background: rgba(10, 11, 14, 0.46);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: rgba(255, 255, 255, 0.84);
+    pointer-events: none;
+}
+
+.cinema-hero__live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: #34d399;
+    box-shadow: 0 0 8px rgba(52, 211, 153, 0.72);
+}
+
+.cinema-hero__film-toggle {
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(16, 17, 20, 0.56);
+    color: rgba(255, 255, 255, 0.9);
+    cursor: pointer;
+    transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.cinema-hero__film-toggle:hover {
+    background: rgba(28, 30, 36, 0.8);
+    transform: scale(1.06);
+}
+
+/* Floating Bottom Liquid Glass Command Dock */
+.cinema-hero__dock {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 680px;
+}
+
+.cinema-command-bar {
+    margin-top: 0;
+    max-width: 660px;
+}
+
+.cinema-quick-jumps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    margin-top: 12px;
+}
+
+.cinema-body-flow {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.cinema-search-wrap {
+    width: min(680px, calc(100vw - 32px));
+    margin: 0 auto;
+}
+
+/* ==========================================================================
+   ACT II — APPLE "GET THE HIGHLIGHTS." INTERACTIVE CINEMA CAROUSEL
+   ========================================================================== */
+
+.cinema-highlights {
+    width: 100%;
+    padding: clamp(64px, 9vh, 112px) 0 clamp(56px, 8vh, 96px);
+}
+
+:root[data-theme="dark"] .cinema-highlights {
+    background: linear-gradient(180deg, #000000 0%, #0b0b0d 18%, #0b0b0d 86%, #000000 100%);
+}
+
+.cinema-highlights__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px 24px;
+    margin-bottom: clamp(24px, 3.2vh, 38px);
+}
+
+.cinema-highlights__title {
+    margin: 0;
+    font-size: clamp(28px, 4vw, 48px);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.036em;
+    color: var(--soft-reading-ink);
+}
+
+.cinema-highlights__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 2px;
+    border: 0;
+    background: transparent;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--soft-label);
+    cursor: pointer;
+    transition: color 160ms ease;
+}
+
+.cinema-highlights__cta:hover {
+    color: var(--soft-reading-ink);
+}
+
+.cinema-reel-stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    max-height: 680px;
+    border-radius: 32px;
+    corner-shape: round;
+    overflow: hidden;
+    background: #08090c;
+    border: 1px solid rgba(15, 23, 34, 0.08);
+    box-shadow: 0 24px 64px rgba(15, 23, 34, 0.14);
+}
+
+:root[data-theme="dark"] .cinema-reel-stage {
+    border-color: rgba(255, 255, 255, 0.09);
+    box-shadow: 0 32px 84px rgba(0, 0, 0, 0.65);
+}
+
+@media (max-width: 768px) {
+    .cinema-reel-stage {
+        aspect-ratio: 4 / 5;
+        border-radius: 26px;
+    }
+}
+
+.cinema-reel-stage__video {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: none !important;
+    animation: cinema-reel-fade-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cinema-reel-stage__scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: linear-gradient(
+        96deg,
+        rgba(0, 0, 0, 0.84) 0%,
+        rgba(0, 0, 0, 0.54) 40%,
+        rgba(0, 0, 0, 0.14) 70%,
+        transparent 100%
+    );
+}
+
+@media (max-width: 768px) {
+    .cinema-reel-stage__scrim {
+        background: linear-gradient(
+            180deg,
+            rgba(0, 0, 0, 0.14) 0%,
+            rgba(0, 0, 0, 0.28) 44%,
+            rgba(0, 0, 0, 0.86) 100%
+        );
+    }
+}
+
+.cinema-reel-stage__copy {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    padding: clamp(28px, 5vw, 64px);
+    max-width: 630px;
+    animation: cinema-copy-rise 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (max-width: 768px) {
+    .cinema-reel-stage__copy {
+        justify-content: flex-end;
+        padding: 24px 22px 26px;
+        max-width: none;
+    }
+}
+
+.cinema-reel-stage__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: rgba(255, 255, 255, 0.78);
+}
+
+.cinema-reel-stage__headline {
+    margin: 0;
+    font-size: clamp(20px, 2.35vw, 31px);
+    font-weight: 650;
+    line-height: 1.3;
+    letter-spacing: -0.025em;
+    color: #ffffff;
+    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
+}
+
+.cinema-reel-stage__telemetry {
+    position: absolute;
+    top: 20px;
+    right: 22px;
+    z-index: 3;
+    padding: 5px 11px;
+    border-radius: 9999px;
+    background: rgba(10, 11, 14, 0.54);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: rgba(255, 255, 255, 0.86);
+}
+
+@keyframes cinema-reel-fade-in {
+    from {
+        opacity: 0.4;
+        transform: scale(1.015);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes cinema-copy-rise {
+    from {
+        opacity: 0.35;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Apple Floating Pill Progress Scrubber + Play/Pause Button */
+.cinema-reel-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.cinema-reel-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    height: 46px;
+    padding: 0 20px;
+    border-radius: 9999px;
+    background: rgba(15, 23, 34, 0.08);
+    border: 1px solid rgba(15, 23, 34, 0.08);
+}
+
+:root[data-theme="dark"] .cinema-reel-dots {
+    background: rgba(42, 42, 46, 0.84);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+.cinema-reel-dot {
+    position: relative;
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border: 0;
+    border-radius: 9999px;
+    background: rgba(15, 23, 34, 0.28);
+    cursor: pointer;
+    overflow: hidden;
+    transition: width 280ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease;
+}
+
+:root[data-theme="dark"] .cinema-reel-dot {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+.cinema-reel-dot.is-active {
+    width: 44px;
+    background: rgba(15, 23, 34, 0.16);
+}
+
+:root[data-theme="dark"] .cinema-reel-dot.is-active {
+    background: rgba(255, 255, 255, 0.22);
+}
+
+.cinema-reel-dot__fill {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--soft-reading-ink);
+    transform-origin: left center;
+    transform: scaleX(1);
+}
+
+.cinema-reel-dot__fill.is-running {
+    animation-name: cinema-dot-progress;
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+}
+
+@keyframes cinema-dot-progress {
+    from {
+        transform: scaleX(0);
+    }
+    to {
+        transform: scaleX(1);
+    }
+}
+
+.cinema-reel-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 9999px;
+    border: 1px solid rgba(15, 23, 34, 0.08);
+    background: rgba(15, 23, 34, 0.08);
+    color: var(--soft-reading-ink);
+    cursor: pointer;
+    transition: background-color 160ms ease, transform 160ms ease;
+}
+
+:root[data-theme="dark"] .cinema-reel-toggle {
+    background: rgba(42, 42, 46, 0.84);
+    border-color: rgba(255, 255, 255, 0.08);
+    color: #f5f5f7;
+}
+
+.cinema-reel-toggle:hover {
+    transform: scale(1.05);
+}
+
+/* ==========================================================================
+   ACT III — GLOBAL AIRSPACE EXPLORER STAGE
+   ========================================================================== */
+
+.cinema-explore {
+    width: 100%;
+    padding: clamp(56px, 8vh, 96px) 0 0;
+}
+
+.cinema-explore__header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    margin-bottom: clamp(32px, 4.5vh, 48px);
+}
+
+.cinema-explore__eyebrow {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: var(--soft-label);
+    margin-bottom: 10px;
+}
+
+.cinema-explore__title {
+    margin: 0;
+    max-width: 24ch;
+    font-size: clamp(30px, 4.2vw, 52px);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.038em;
+    color: var(--soft-reading-ink);
+}
+
+.cinema-explore__subtitle {
+    margin: 14px 0 0;
+    max-width: 54ch;
+    font-size: 15px;
+    line-height: 1.58;
+    color: var(--soft-label);
+}
+
+.cinema-explore__pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 24px;
+}
+
+.cinema-filter-pill {
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 9999px;
+    border: 1px solid rgba(15, 23, 34, 0.1);
+    background: rgba(255, 255, 255, 0.82);
+    color: var(--soft-label);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+:root[data-theme="dark"] .cinema-filter-pill {
+    border-color: rgba(255, 255, 255, 0.1);
+    background: rgba(28, 28, 32, 0.82);
+    color: rgba(255, 255, 255, 0.72);
+}
+
+.cinema-filter-pill:hover {
+    color: var(--soft-reading-ink);
+    border-color: var(--soft-accent-rim);
+}
+
+.cinema-filter-pill.is-active {
+    background: var(--soft-reading-ink);
+    border-color: transparent;
+    color: #ffffff;
+}
+
+:root[data-theme="dark"] .cinema-filter-pill.is-active {
+    background: #f5f5f7;
+    color: #09090b;
 }
 
 /* Command Row: Liquid Glass Search Capsule + Near Me Pill */
@@ -1558,9 +2137,8 @@ button.sidebar-telemetry-pill:hover {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin-top: 24px;
     width: 100%;
-    max-width: 600px;
+    max-width: 640px;
 }
 
 @media (max-width: 768px) {
@@ -1568,7 +2146,6 @@ button.sidebar-telemetry-pill:hover {
         position: sticky;
         top: max(12px, env(safe-area-inset-top));
         z-index: var(--z-index-sticky);
-        margin-top: 18px;
         max-width: none;
     }
 }
