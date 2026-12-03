@@ -1979,6 +1979,34 @@ button.sidebar-telemetry-pill:hover {
 }
 
 @media (max-width: 768px) {
+    .dither-page-shell:not(.plane-hunter-shell)::before {
+        content: "";
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: calc(env(safe-area-inset-top) + 64px);
+        pointer-events: none;
+        z-index: 25;
+        background: linear-gradient(
+            to bottom,
+            #ffffff 0%,
+            rgba(255, 255, 255, 0.72) 28%,
+            rgba(255, 255, 255, 0.24) 64%,
+            rgba(255, 255, 255, 0) 100%
+        );
+    }
+
+    :root[data-theme="dark"] .dither-page-shell:not(.plane-hunter-shell)::before {
+        background: linear-gradient(
+            to bottom,
+            #000000 0%,
+            rgba(0, 0, 0, 0.76) 28%,
+            rgba(0, 0, 0, 0.28) 64%,
+            rgba(0, 0, 0, 0) 100%
+        );
+    }
+
     .cinema-hero {
         min-height: 100dvh;
         justify-content: center;
@@ -1988,6 +2016,32 @@ button.sidebar-telemetry-pill:hover {
             max(16px, env(safe-area-inset-right))
             calc(98px + env(safe-area-inset-bottom))
             max(16px, env(safe-area-inset-left));
+    }
+
+    .cinema-hero::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 168px;
+        pointer-events: none;
+        z-index: 0;
+        background: linear-gradient(
+            to bottom,
+            #ffffff 0%,
+            rgba(255, 255, 255, 0.65) 35%,
+            rgba(255, 255, 255, 0) 100%
+        );
+    }
+
+    :root[data-theme="dark"] .cinema-hero::before {
+        background: linear-gradient(
+            to bottom,
+            #000000 0%,
+            rgba(0, 0, 0, 0.65) 35%,
+            rgba(0, 0, 0, 0) 100%
+        );
     }
 
     .cinema-hero--compact {
@@ -2671,17 +2725,46 @@ button.sidebar-telemetry-pill:hover {
    ========================================================================== */
 
 .subpage-cinema-hero {
+    position: relative;
     width: 100%;
     padding: clamp(72px, 8.5vh, 108px) 0 clamp(36px, 5vh, 56px);
 }
 
 @media (max-width: 768px) {
     .subpage-cinema-hero {
-        padding: max(22px, calc(12px + env(safe-area-inset-top))) 0 28px;
+        padding: max(68px, calc(56px + env(safe-area-inset-top))) 0 32px;
+    }
+
+    .subpage-cinema-hero::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 168px;
+        pointer-events: none;
+        z-index: 0;
+        background: linear-gradient(
+            to bottom,
+            #ffffff 0%,
+            rgba(255, 255, 255, 0.65) 35%,
+            rgba(255, 255, 255, 0) 100%
+        );
+    }
+
+    :root[data-theme="dark"] .subpage-cinema-hero::before {
+        background: linear-gradient(
+            to bottom,
+            #000000 0%,
+            rgba(0, 0, 0, 0.65) 35%,
+            rgba(0, 0, 0, 0) 100%
+        );
     }
 }
 
 .subpage-cinema-hero__inner {
+    position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
