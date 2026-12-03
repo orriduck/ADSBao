@@ -4,6 +4,7 @@ import { Glass } from "glisse";
 import { AIRPORT_EXPLORER_UI_CONFIG } from "@/config/aviation";
 import { usePrefersReducedMotion } from "@/components/effects/usePrefersReducedMotion";
 import { AviationLoadingIndicator } from "@/components/loading/AviationLoadingState";
+import PatternWavesCanvas from "@/components/loading/PatternWavesCanvas";
 import {
   getLoadingOverlayExitDelay,
   resolveAircraftLoadingOverlayState,
@@ -218,6 +219,7 @@ export default function MapLoadingOverlay({
         </Glass>
       ) : (
         <>
+          <PatternWavesCanvas active={visible} />
           <AviationLoadingIndicator
             label={loadingLabel}
           />
