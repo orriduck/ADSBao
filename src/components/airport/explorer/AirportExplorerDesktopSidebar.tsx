@@ -7,9 +7,11 @@ export default function AirportExplorerDesktopSidebar({
 }) {
   return (
     <div
-      className="airport-desktop-sidebar relative isolate shrink-0 overflow-hidden transition-[width] duration-300 ease-in-out"
+      className="airport-desktop-sidebar relative isolate shrink-0"
       data-open={open ? "true" : "false"}
-      style={{ width: open ? width : "0" }}
+      aria-hidden={!open}
+      inert={!open ? true : undefined}
+      style={{ width }}
     >
       <div className="app-panel-transition h-full" style={{ width }}>
         <AirportSidebar {...sidebarProps} />

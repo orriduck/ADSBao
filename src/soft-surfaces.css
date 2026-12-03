@@ -488,7 +488,9 @@
     max-height: min(248px, 31dvh);
 }
 
-/* Desktop map outer sidebar container: completely invisible wrapper */
+/* Desktop map outer sidebar container: completely invisible floating wrapper
+   that animates purely on GPU transform/opacity without clipping Liquid Glass
+   shadows or triggering map camera jumps. */
 .airport-map-kit .airport-desktop-sidebar {
     position: absolute;
     top: 14px;
@@ -506,10 +508,15 @@
     box-shadow: none !important;
     overflow: visible !important;
     pointer-events: none;
+    opacity: 1;
+    visibility: visible;
+    transform: translate3d(0, 0, 0) scale(1);
+    transform-origin: top left;
+    will-change: transform, opacity;
     transition:
-        width 240ms cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 180ms ease,
-        transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+        transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 240ms cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0ms linear 0ms;
     z-index: var(--z-index-map-panel);
 }
 
@@ -519,11 +526,48 @@
 }
 
 .airport-map-kit .airport-desktop-sidebar[data-open="false"] {
-    width: 0 !important;
     opacity: 0;
-    transform: translateX(-16px);
+    visibility: hidden;
+    transform: translate3d(calc(-100% - 20px), 0, 0) scale(0.965);
     pointer-events: none;
-    overflow: hidden !important;
+    transition:
+        transform 280ms cubic-bezier(0.32, 0.72, 0, 1),
+        opacity 200ms cubic-bezier(0.32, 0.72, 0, 1),
+        visibility 0ms linear 280ms;
+}
+
+.airport-map-kit .airport-desktop-sidebar .floating-island {
+    transition:
+        transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.airport-map-kit .airport-desktop-sidebar[data-open="true"] .floating-island:nth-child(2) {
+    transition-delay: 26ms;
+}
+
+.airport-map-kit .airport-desktop-sidebar[data-open="true"] .floating-island:nth-child(3) {
+    transition-delay: 52ms;
+}
+
+.airport-map-kit .airport-desktop-sidebar[data-open="false"] .floating-island {
+    opacity: 0;
+    transform: translate3d(-10px, 0, 0) scale(0.98);
+    transition:
+        transform 220ms cubic-bezier(0.32, 0.72, 0, 1),
+        opacity 160ms cubic-bezier(0.32, 0.72, 0, 1);
+    transition-delay: 0ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .airport-map-kit .airport-desktop-sidebar,
+    .airport-map-kit .airport-desktop-sidebar[data-open="false"],
+    .airport-map-kit .airport-desktop-sidebar .floating-island,
+    .airport-map-kit .airport-desktop-sidebar[data-open="false"] .floating-island {
+        transition-duration: 0.01ms !important;
+        transition-delay: 0ms !important;
+        transform: none !important;
+    }
 }
 
 .airport-map-kit .airport-desktop-sidebar > .h-full,
@@ -1140,6 +1184,35 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
     border-radius: 9999px !important;
     corner-shape: round;
     z-index: var(--z-index-map-ui-floating);
+    opacity: 1;
+    visibility: visible;
+    transform: translate3d(0, 0, 0) scale(1);
+    transform-origin: top left;
+    will-change: transform, opacity;
+    transition:
+        transform 320ms cubic-bezier(0.22, 1, 0.36, 1) 110ms,
+        opacity 220ms cubic-bezier(0.22, 1, 0.36, 1) 110ms,
+        visibility 0ms linear 110ms;
+}
+
+.airport-sidebar-reopen-trigger[data-visible="false"] {
+    opacity: 0;
+    visibility: hidden;
+    transform: translate3d(-10px, 0, 0) scale(0.84);
+    pointer-events: none;
+    transition:
+        transform 180ms cubic-bezier(0.32, 0.72, 0, 1) 0ms,
+        opacity 150ms cubic-bezier(0.32, 0.72, 0, 1) 0ms,
+        visibility 0ms linear 180ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .airport-sidebar-reopen-trigger,
+    .airport-sidebar-reopen-trigger[data-visible="false"] {
+        transition-duration: 0.01ms !important;
+        transition-delay: 0ms !important;
+        transform: none !important;
+    }
 }
 
 .airport-sidebar-reopen-trigger > .lg-button {

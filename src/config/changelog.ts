@@ -50,15 +50,15 @@ export const CHANGELOG_TOTAL_COUNT = 85;
 
 export const CHANGELOG_RECENT: ChangelogEntry[] = [
   {
-    version: "v3.25.0",
+    version: "v3.25.1",
     kind: "feat",
     title: {
       en: "Immersive aviation cinema showcase across Home, About, and Backroom",
       zh: "全站沉浸式航空影像展示页（首页、关于与 Backroom）并精简导航",
     },
     summary: {
-      en: "Home, About, and Backroom are redesigned as full-bleed Apple PROLED-inspired cinema showcases anchored by color-graded, locally hosted aviation film montages and off-screen-paused hardware-decoded playback. Home introduces a three-act structure with a full-viewport aviation montage hero, floating Liquid Glass command dock, an interactive highlights film carousel with Apple pill progress controls, and a filterable global airspace hub stage. About upgrades to a 21:9 twilight cinema banner, spec triptych, and filterable open-data card grid, Backroom adopts an interactive split-stage architecture explorer with a flight-deck cinema banner, and the standalone Changelog route and navigation icon are retired.",
-      zh: "首页、关于与 Backroom 全面重构为参考 Apple PROLED 风格的全幅航空影像展示页，内置本地托管、电影调色且支持离屏自动暂停的实拍混剪影片。首页采用三幕式结构：全视口黑场航空混剪剧场与底部悬浮液态玻璃指令栏、带胶囊进度条的交互式亮点影片轮播，以及支持分类筛选的全球空域探索舞台；关于页升级为 21:9 暮色航空头图、规格三联卡片与可筛选数据源网格，Backroom 升级为驾驶舱进近头图与交互式分栏架构舞台，并彻底移除了更新日志页面与导航入口。",
+      en: "Home, About, and Backroom are redesigned as full-bleed Apple PROLED-inspired cinema showcases anchored by color-graded, locally hosted aviation film montages and off-screen-paused hardware-decoded playback. Home introduces a three-act structure with a full-viewport aviation montage hero, floating Liquid Glass command dock, an interactive highlights film carousel with Apple pill progress controls, and a filterable global airspace hub stage. About upgrades to a 21:9 twilight cinema banner, spec triptych, and filterable open-data card grid, Backroom adopts an interactive split-stage architecture explorer with a flight-deck cinema banner, the standalone Changelog route and navigation icon are retired, and toggling the desktop map sidebar now animates smoothly without jumping the map camera.",
+      zh: "首页、关于与 Backroom 全面重构为参考 Apple PROLED 风格的全幅航空影像展示页，内置本地托管、电影调色且支持离屏自动暂停的实拍混剪影片。首页采用三幕式结构：全视口黑场航空混剪剧场与底部悬浮液态玻璃指令栏、带胶囊进度条的交互式亮点影片轮播，以及支持分类筛选的全球空域探索舞台；关于页升级为 21:9 暮色航空头图、规格三联卡片与可筛选数据源网格，Backroom 升级为驾驶舱进近头图与交互式分栏架构舞台，并彻底移除了更新日志页面与导航入口；同时桌面端地图侧栏的收起/展开升级为平滑动效且不再触发地图视角跳变。",
     },
     highlights: [],
   },
