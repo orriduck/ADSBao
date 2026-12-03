@@ -99,21 +99,6 @@ export function resolveFlightFocalLifecycle({
   return "loading";
 }
 
-export function shouldShowFlightTrackingLoadingOverlay({
-  hasActiveFlight = false,
-  trackedAircraftSettled = false,
-  hasFocalPosition = true,
-}: FlightTrackingLoadingOverlayOptions = {}) {
-  if (!hasActiveFlight) return false;
-  return (
-    resolveFlightFocalLifecycle({
-      hasActiveFlight,
-      resolved: trackedAircraftSettled,
-      hasFocalPosition,
-    }) === "loading"
-  );
-}
-
 function roundCoordinate(value: number, precision: unknown) {
   const numericPrecision = Math.max(0, Math.min(6, Number(precision) || 0));
   const factor = 10 ** numericPrecision;

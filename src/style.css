@@ -151,7 +151,6 @@
        with a comfortable gap. Always defined here so the value still
        resolves between the 720px and the 768px Tailwind breakpoint. */
 }
-
 :root {
     --motion-ui-fast: 200ms;
     --motion-ui-med: 240ms;
@@ -170,7 +169,6 @@
         transform: translateY(0);
     }
 }
-
 .nearby-row-enter {
     animation: nearby-row-enter var(--motion-ui-med) var(--motion-ease-out) both;
 }
@@ -185,8 +183,7 @@
             transform: translateY(0);
         }
     }
-
-    .nearby-row-enter {
+.nearby-row-enter {
         animation-duration: 120ms;
         animation-name: nearby-row-enter-mobile;
     }
@@ -214,13 +211,6 @@
     }
 }
 
-/* Page-shell entrance — compositor-driven so it can't be starved into a crawl
-   by a busy boot thread (map and data hydration). opacity + transform
-   animate off the main thread; usePageEntrance only adds/removes these classes
-   and sets per-item animation-delay for the stagger. Content is NOT hidden
-   ahead of time — it paints as soon as React commits and fades in from there,
-   so the first screen never sits blank waiting for an idle frame. */
-
 @keyframes app-row-enter {
     from {
         opacity: 0;
@@ -231,22 +221,10 @@
         transform: translateY(0);
     }
 }
-
-/* fill-mode `backwards` (not `both`): the entrance animation still plays
-   identically, but once it ends the element reverts to its base state
-   (no transform) instead of holding the final keyframe's identity
-   transform. A persistent transform on these wrappers establishes a
-   backdrop-root that BREAKS `backdrop-filter` on every floating panel
-   nested inside (toolbar, sidebar, preview) — the frosted glass can't
-   blur the map through a transformed ancestor. Reverting to no transform
-   after the entrance restores the frost. The final keyframe equals the
-   base state visually, so there is no jump. */
 .app-route-transition {
     animation: app-route-enter var(--motion-ui-slow) var(--motion-ease-snap)
         backwards;
-    /* opacity only — `will-change: transform` would promote a layer that
-       some Chrome versions treat as a backdrop-root, breaking the frost
-       on nested floating panels. */
+    
     will-change: opacity;
 }
 
@@ -304,10 +282,8 @@
         transform: translateY(0) scale(1);
     }
 }
-
 .app-preview-transition {
-    /* backwards, not both — see .app-route-transition above: a held
-       identity transform would break the preview card's backdrop-filter. */
+    
     animation: app-preview-enter var(--motion-ui-med) var(--motion-ease-out)
         backwards;
     will-change: opacity;
@@ -349,7 +325,6 @@
         transform: translate(-50%, 0);
     }
 }
-
 .candidate-watching-spot-preview-motion {
     animation: candidate-watching-spot-preview-enter 380ms
         cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -368,7 +343,6 @@
         transform: translateY(0);
     }
 }
-
 .candidate-watching-spot-dot {
     animation: candidate-watching-spot-marker-enter 340ms
         cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -411,7 +385,6 @@
         transform: translateY(0) scale(1);
     }
 }
-
 .mobile-preview-card-enter {
     transform: translate(-50%, 0);
     animation: mobile-preview-card-enter var(--motion-ui-med)
@@ -564,7 +537,6 @@
         opacity: 0;
     }
 }
-
 .map-settings-sheet {
     will-change: transform, opacity;
 }
@@ -595,58 +567,39 @@
 }
 @media (prefers-reduced-motion: reduce) {
 .nearby-row-enter,
-    .app-route-transition,
-    .app-panel-transition,
-    .app-preview-transition,
-    .app-list-motion > *,
-    .mobile-preview-card-enter,
-    .candidate-watching-spot-preview-motion,
-    .candidate-watching-spot-dot,
-    .preview-async-status-dot,
-    .map-settings-sheet[data-state],
-    .map-settings-sheet-overlay[data-state],
-    .adsb-loading-overlay.is-exiting {
+.app-route-transition,
+.app-panel-transition,
+.app-preview-transition,
+.app-list-motion > *,
+.mobile-preview-card-enter,
+.candidate-watching-spot-preview-motion,
+.candidate-watching-spot-dot,
+.preview-async-status-dot,
+.map-settings-sheet[data-state],
+.map-settings-sheet-overlay[data-state],
+.adsb-loading-overlay.is-exiting {
         animation: none;
         transition: none;
     }
 
-    .mobile-preview-card-enter {
+.mobile-preview-card-enter {
         transform: translateX(-50%);
     }
 
-    .app-preview-transition:not(.mobile-preview-card-enter),
-    .nearby-row-enter,
-    .app-route-transition,
-    .app-panel-transition,
-    .app-list-motion > *,
-    .candidate-watching-spot-preview-motion,
-    .candidate-watching-spot-dot,
-    .preview-async-status-dot,
-    .map-settings-sheet,
-    .map-settings-sheet-overlay {
+.app-preview-transition:not(.mobile-preview-card-enter),
+.nearby-row-enter,
+.app-route-transition,
+.app-panel-transition,
+.app-list-motion > *,
+.candidate-watching-spot-preview-motion,
+.candidate-watching-spot-dot,
+.preview-async-status-dot,
+.map-settings-sheet,
+.map-settings-sheet-overlay {
         transform: none;
     }
 }
 
-/* Toolbar mount animation: center seed expands to full pill, children
-   pop in place. clip-path so neighbours don't reflow. The animation has
-   to *over-expand* at the final keyframe — clip-path clips box-shadow and
-   child dropdowns, so an end-state of inset(0) would erase the toolbar's
-   floating shadow and a shallow overflow would crop menu panels. */
-
-/* Primary color tokens. Two tones cover every accent usage in the app:
-     --primary-bright : solid fills for tabs, chips, CTAs, focused-row
-                        text on ink, brand mark. Saturated, high
-                        luminance so it sits on ink/grey backgrounds.
-     --primary-deep   : darker variant used as selected-primary text on the
-                        light-mode grey paper (where --primary-bright
-                        would be unreadable).
-     --primary-ink    : dark companion surface with the same color
-                        temperature as the primary.
-     --theme-sidebar-* : sidebar-only surfaces; every page sidebar uses the
-                        same theme-controlled surface.
-   The redesigned shell intentionally keeps one neutral accent family:
-   near-black in light mode and near-white in dark mode. */
 :root {
     --theme-font-sans:
         "Figtree", "Noto Sans SC", system-ui, sans-serif;
@@ -660,7 +613,6 @@
         "Figtree", "Noto Sans SC", system-ui, sans-serif;
     --theme-font-code:
         "Figtree", "Noto Sans SC", system-ui, sans-serif;
-    --app-page-chrome-bg: var(--theme-sidebar-bg);
     --primary-bright: var(--theme-primary-bright);
     --primary-ink: var(--theme-primary-ink);
 }
@@ -714,11 +666,7 @@
         transparent
     );
     --airspace-label-text: var(--airspace-boundary-label);
-    --aviation-trace-line: var(--atc-signal-accent);
-    --aviation-trace-glow: color-mix(in oklab, var(--atc-signal-accent) 58%, white);
-    --aviation-trace-point: var(--atc-signal-accent);
-    --aircraft-trace-line: var(--aviation-trace-line);
-    --runway-approach-line: var(--aviation-runway-approach-line);
+--runway-approach-line: var(--aviation-runway-approach-line);
     --runway-night-line: var(--aviation-runway-night-line);
     --runway-night-beam: var(--aviation-runway-night-beam);
     --nearby-runway-line: var(--aviation-nearby-runway-line);
@@ -737,8 +685,7 @@
         var(--atc-text) 94%,
         transparent
     );
-    --map-entity-badge-fg: var(--atc-card);
-    --map-entity-badge-edge: color-mix(
+--map-entity-badge-edge: color-mix(
         in oklab,
         var(--atc-card) 72%,
         var(--atc-text)
@@ -819,11 +766,6 @@
     --atc-action-primary-shadow:
         0 8px 16px color-mix(in oklab, var(--primary-bright) 16%, transparent),
         inset 0 -2px 0 color-mix(in oklab, var(--primary-ink) 28%, transparent);
-    --atc-action-focus-ring: color-mix(
-        in oklab,
-        var(--primary-bright) 72%,
-        white
-    );
     --atc-preview-card-inset: inset 0 1px 0
         color-mix(in oklab, var(--atc-text) 8%, transparent);
     --map-label-shadow: var(--aviation-map-label-shadow);
@@ -840,9 +782,6 @@
         transparent
     );
     --airspace-label-text: var(--airspace-boundary-label);
-    --aviation-trace-line: var(--atc-signal-accent);
-    --aviation-trace-glow: color-mix(in oklab, var(--atc-signal-accent) 64%, white);
-    --aviation-trace-point: var(--atc-signal-accent);
     --runway-approach-line: var(--aviation-runway-approach-line);
     --nearby-runway-line: var(--aviation-nearby-runway-line);
     --airport-surface-runway-fill: color-mix(
@@ -917,11 +856,6 @@ body {
     color: var(--atc-text);
     font-family: var(--font-sans);
 }
-
-/* Monochrome calibration pass. Keep hierarchy in luminance rather than hue
-   while the product's long-term signal palette is reviewed. Semantic token
-   names remain intact so individual colors can be restored deliberately
-   without changing components or interaction behavior. */
 :root {
     --theme-primary-bright: oklch(0.22 0 0);
     --theme-primary-deep: oklch(0.22 0 0);
@@ -939,15 +873,13 @@ body {
     --atc-red: oklch(0.49 0 0);
     --atc-text: oklch(0.17 0 0);
     --atc-focus-bg: oklch(0.985 0 0);
---aviation-map-label-shadow: rgb(245 245 245 / 0.95);
     --aviation-map-attribution: rgb(26 26 26 / 0.45);
---aviation-map-range-text: rgb(26 26 26);
---airspace-restricted-stroke: oklch(0.48 0 0);
---aviation-runway-yellow: #ffd066;
+    --airspace-restricted-stroke: oklch(0.48 0 0);
+    --aviation-runway-yellow: #ffd066;
     --aviation-runway-annotation-line: oklch(0.17 0 0);
     --aviation-runway-approach-line: oklch(0.17 0 0 / 0.62);
     --aviation-runway-approach-beam: #ffc857;
---atc-runway-light-white: #fff4d2;
+    --atc-runway-light-white: #fff4d2;
     --atc-runway-light-amber: #ffbe2e;
     --atc-runway-light-green: #38f28d;
     --atc-runway-light-blue: #3b82ff;
@@ -958,10 +890,6 @@ body {
     --airport-surface-taxilane-line: oklch(0.46 0 0 / 0.74);
     --airport-surface-apron-fill: oklch(0.5 0 0 / 0.34);
     --airport-surface-apron-stroke: oklch(0.64 0 0 / 0.55);
-    --aircraft-departure: oklch(0.2 0 0);
-    --aircraft-arrival: oklch(0.2 0 0);
-    --aircraft-unknown: oklch(0.2 0 0);
-    --aircraft-ground: oklch(0.34 0 0);
 }
 
 :root[data-theme="dark"] {
@@ -977,15 +905,13 @@ body {
     --atc-red: oklch(0.68 0 0);
     --atc-text: oklch(0.91 0 0);
     --atc-focus-bg: oklch(0.95 0 0);
---aviation-map-label-shadow: rgb(26 26 26);
     --aviation-map-attribution: rgb(245 245 245 / 0.3);
---aviation-map-range-text: rgb(245 245 245);
---airspace-restricted-stroke: oklch(0.77 0 0);
---aviation-runway-annotation-line: var(--aviation-runway-yellow);
+    --airspace-restricted-stroke: oklch(0.77 0 0);
+    --aviation-runway-annotation-line: var(--aviation-runway-yellow);
     --aviation-runway-approach-line: rgba(255, 214, 122, 0.78);
     --aviation-runway-approach-beam: #ffc857;
     --aviation-nearby-runway-line: var(--aviation-runway-yellow);
---atc-runway-light-white: #fff4d2;
+    --atc-runway-light-white: #fff4d2;
     --atc-runway-light-amber: #ffbe2e;
     --atc-runway-light-green: #38f28d;
     --atc-runway-light-blue: #3b82ff;
@@ -993,10 +919,6 @@ body {
     --airport-surface-taxilane-line: oklch(0.66 0 0 / 0.64);
     --airport-surface-apron-fill: oklch(0.66 0 0 / 0.34);
     --airport-surface-apron-stroke: oklch(0.52 0 0 / 0.6);
-    --aircraft-departure: oklch(0.86 0 0);
-    --aircraft-arrival: oklch(0.86 0 0);
-    --aircraft-unknown: oklch(0.86 0 0);
-    --aircraft-ground: oklch(0.72 0 0);
 }
 
 img,
@@ -1005,23 +927,14 @@ canvas {
     filter: grayscale(1);
 }
 
-/* Aircraft colours are already resolved from the grayscale map palette before
-   drawing. Avoid filtering the completed bitmap again: CSS filters can force a
-   second raster/composite pass and soften small rotated silhouettes. */
 canvas.aircraft-canvas-layer {
     filter: none;
 }
 
-/* Photography remains a source artifact rather than interface chrome. Its
-   original color survives the monochrome UI calibration. */
 .media-photo-color {
     filter: none !important;
 }
 
-/* Airport wayfinding experiment. These tokens preserve the established
-   sidebar width and material polarity while giving the header a consistent
-   sign-system grammar: one primary airport rail, neutral metric rails, one
-   secondary provider row, and a single content surface per theme. */
 .airport-map-kit .sidebar-shell {
     --airport-wayfinding-rail-width: var(--wayfinding-rail-width);
     --airport-wayfinding-content-inset: var(--wayfinding-content-inset);
@@ -1037,12 +950,7 @@ canvas.aircraft-canvas-layer {
         var(--atc-text) 17%,
         var(--app-frost-tint)
     );
-    --airport-wayfinding-neutral-rail-active: color-mix(
-        in oklab,
-        var(--atc-text) 42%,
-        var(--app-frost-tint)
-    );
-    --airport-wayfinding-neutral-rail-fg: color-mix(
+--airport-wayfinding-neutral-rail-fg: color-mix(
         in oklab,
         var(--atc-text) 86%,
         transparent
@@ -1065,10 +973,6 @@ canvas.aircraft-canvas-layer {
     --airport-wayfinding-neutral-rail-fg: var(--atc-text);
 }
 
-/* The traffic controls continue the full-width sign stack instead of
-   floating as inset cards. Text keeps its normal reading inset, while the
-   search field and 2x2 filter matrix meet both sidebar edges. */
-
 .airport-map-kit .airport-desktop-sidebar,
 .airport-map-kit .sidebar-shell,
 .airport-map-kit .sidebar-shell-body,
@@ -1080,11 +984,6 @@ canvas.aircraft-canvas-layer {
     background: var(--airport-wayfinding-column-bg);
 }
 
-/* iOS Safari rubber-bands the document body even when the app owns its
-   own scroll container. Lock document overscroll while a full-viewport
-   app shell is mounted; static pages still scroll through
-   `.dither-page-panel`, while map gestures stay live because we don't
-   touch `touch-action`. */
 html:has(.app-detail-shell),
 body:has(.app-detail-shell),
 html:has(.airport-map-kit),
@@ -1108,9 +1007,6 @@ body:has(.dither-page-shell) {
     --atc-line-strong: var(--sidebar-border);
 }
 
-/* Mono remains a semantic role rather than a second typeface. Tabular figures
-   keep telemetry columns steady while the shared family keeps the interface
-   visually continuous. */
 .font-mono,
 [class*="font-mono"] {
     font-feature-settings:
@@ -1119,28 +1015,30 @@ body:has(.dither-page-shell) {
     letter-spacing: 0.02em;
 }
 
-/* Scrollbar */
 ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
 }
+
 ::-webkit-scrollbar-track {
     background: transparent;
 }
+
 ::-webkit-scrollbar-thumb {
     background: color-mix(in oklab, var(--atc-text) 12%, transparent);
     border-radius: 999px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
     background: color-mix(in oklab, var(--atc-text) 22%, transparent);
 }
+
 * {
     scrollbar-width: thin;
     scrollbar-color: color-mix(in oklab, var(--atc-text) 12%, transparent)
         transparent;
 }
 
-/* Sidebar scroll owners keep touch/wheel scrolling but hide painted scrollbars. */
 .sidebar-shell,
 .dither-page-panel,
 .airport-desktop-sidebar > .h-full,
@@ -1160,28 +1058,19 @@ body:has(.dither-page-shell) {
     display: none;
 }
 
-/* ============================================================
-   Leaflet — chart-paper aesthetic.
-   Canvas matches the sidebar bg exactly so the two regions read
-   as one surface. Base tiles blend into the canvas as ghosted
-   monochrome manual lines. City labels recede to a hairline ink.
-   ============================================================ */
-
 .leaflet-container {
     background: var(--atc-bg) !important;
 }
 
 .airport-map-surface.leaflet-container {
-    /* Lock map surface against all browser touch gestures so mobile Safari
-       can't rubber-band the document and expose white edges. The swipe-to-
-       dismiss preview-card gesture listens on the document separately. */
+    
     touch-action: none;
 }
 
-/* Basemap colors are authored in mapTileLanguageModel, without a second
-   canvas filter that would erase the sage/ivory palette. */
 .atc-tile-base { filter: none; mix-blend-mode: normal; }
+
 canvas.maplibregl-canvas { filter: none; }
+
 .runway-end-label {
     align-items: center;
     box-shadow: 0 6px 16px rgb(0 0 0 / 0.24);
@@ -1292,8 +1181,6 @@ canvas.maplibregl-canvas { filter: none; }
     mix-blend-mode: multiply;
 }
 
-/* Light-theme approach: dashed extended centerline replaces the dark
-   theme's glowing wedge — reads cleaner on the bright basemap. */
 .runway-approach-line {
     filter: drop-shadow(
         0 0 1px color-mix(in oklab, var(--atc-card) 60%, transparent)
@@ -1427,8 +1314,7 @@ canvas.maplibregl-canvas { filter: none; }
 }
 
 .navaid-count-icon--light .navaid-count-marker {
-    /* Material is now theme-aware via --atc-toolbar-surface, so the light
-       variant inherits the same milky pill — no per-theme override needed. */
+    
     text-shadow: none;
 }
 
@@ -1452,17 +1338,12 @@ canvas.maplibregl-canvas { filter: none; }
     }
 }
 
-/* Transitions */
-
-/* Shared screen background — search + about. Plain canvas with a
-   top-left masked grid overlay (see ::before below). The grid fades
-   to fully transparent past ~half the panel so it doesn't compete
-   with list content. */
 .search-screen {
     background: var(--atc-bg);
     isolation: isolate;
     position: relative;
 }
+
 .dither-page-shell {
     isolation: isolate;
     overflow: hidden;
@@ -1475,22 +1356,18 @@ canvas.maplibregl-canvas { filter: none; }
     z-index: var(--z-index-sticky);
 }
 
-/* Right-side decorative pane — a low-contrast photographic motion field.
-   It never carries page controls, so it can stay strictly behind the split
-   workspace and preserve the operational hierarchy of the left panel. */
 .dither-page-background {
     min-width: 0;
     overflow: hidden;
     pointer-events: none;
     z-index: 0;
 }
-
 @media (max-width: 720px) {
 .dither-page-background {
         display: none;
     }
 
-    .dither-page-background.plane-hunter-stage {
+.dither-page-background.plane-hunter-stage {
         border-radius: 0;
         display: block;
         flex: 1 1 auto;
@@ -1499,11 +1376,7 @@ canvas.maplibregl-canvas { filter: none; }
         width: 100vw;
     }
 
-    /* Compound `.dither-page-shell.plane-hunter-shell` so this rule wins
-       the specificity race against the later `.dither-page-shell { height: auto }`
-       reset (same single-class specificity loses to source order). Without
-       this, the camera stage collapses to 0×0 on mobile. */
-    .dither-page-shell.plane-hunter-shell {
+.dither-page-shell.plane-hunter-shell {
         background: var(--plane-hunter-surface);
         gap: 0;
         height: var(--app-viewport-height, 100dvh) !important;
@@ -1511,33 +1384,25 @@ canvas.maplibregl-canvas { filter: none; }
         overflow: hidden;
         padding: 0;
         position: relative;
-        /* Photo stage and control card are flex siblings on mobile —
-           the card's own height pushes the stage up. A small inset
-           keeps the captured image from kissing the card's top edge. */
+        
 }
 
-    /* Camera viewfinder is a natural flex child — it claims whatever
-       vertical space the floating control card below doesn't need, so
-       photo + settings never overlap regardless of card content size. */
-    .plane-hunter-shell .dither-page-background.plane-hunter-stage {
+.plane-hunter-shell .dither-page-background.plane-hunter-stage {
         border-radius: 0;
         box-shadow: none;
         flex: 1 1 auto;
         margin: 0;
-        /* Guard against the card growing tall enough to swallow the
-           whole photo — keep at least ~30dvh for the viewfinder. */
+        
         min-height: 32dvh;
         position: relative;
         width: 100vw;
     }
 
-    .plane-hunter-shell .dither-page-panel.plane-hunter-panel {
+.plane-hunter-shell .dither-page-panel.plane-hunter-panel {
         background: #fff;
         border: 1px solid color-mix(in oklab, var(--atc-line-strong) 82%, transparent);
         border-radius: var(--atc-radius-card);
-        /* The shared preview-card surface is semi-opaque, so frost the
-           studio modal too — otherwise the camera viewfinder behind it
-           bleeds through the panel. */
+        
         -webkit-backdrop-filter: var(--app-frost-strong);
         backdrop-filter: var(--app-frost-strong);
         box-shadow: var(--app-floating-shadow), var(--atc-preview-card-inset);
@@ -1545,58 +1410,45 @@ canvas.maplibregl-canvas { filter: none; }
         margin: 0 auto max(10px, var(--app-bottom-safe-area));
         max-height: min(58dvh, 460px);
         max-width: min(390px, calc(100vw - 20px));
-        /* Card grows to fit content up to max-height; scroll only if
-           the photographer ever exceeds it (e.g. very small device with
-           settings + maps + meta toggles all expanded). */
+        
         overflow-y: auto;
-        /* Studio is a modal dialog — the global mobile rule reserves
-           room for the floating toolbar that isn't shown here, so
-           reset the padding to keep the card compact. */
+        
         padding-bottom: 0;
         position: relative;
         width: 100%;
         z-index: 1;
     }
 
-    .plane-hunter-shell .dither-page-panel.plane-hunter-panel > .flex-1.overflow-y-auto {
+.plane-hunter-shell .dither-page-panel.plane-hunter-panel > .flex-1.overflow-y-auto {
         flex: 0 0 auto;
         min-height: 0;
         overflow: visible;
     }
 
-    /* Mobile static pages keep the outer shell locked to the viewport;
-       the frosted panel remains the scroll owner so the sticky brand
-       dock can compact while content moves underneath it. */
-    .dither-page-shell {
+.dither-page-shell {
         height: var(--app-viewport-height, 100dvh) !important;
         min-height: var(--app-viewport-height, 100dvh);
         overflow: hidden;
     }
 
-    .dither-page-panel {
+.dither-page-panel {
         background: var(--atc-bg);
         box-shadow: none;
         width: 100vw !important;
-        /* Static-page sidebars use the same visible scroll-end placeholder
-           as map sidebars so the final source/update rows clear the
-           bottom-pinned page toolbar. */
+        
         padding-bottom: var(--sidebar-mobile-bottom-placeholder);
         scroll-padding-bottom: var(--sidebar-mobile-bottom-placeholder);
     }
 
-    /* Inner panels normally use `flex-1 overflow-y-auto`; mobile keeps
-       them in natural flow so the outer frosted panel owns scrolling. */
-    .dither-page-panel > .flex-1.overflow-y-auto,
-    .dither-page-panel main.flex-1.overflow-y-auto,
-    .dither-page-panel .dither-list.flex-1.overflow-y-auto {
+.dither-page-panel > .flex-1.overflow-y-auto,
+.dither-page-panel main.flex-1.overflow-y-auto,
+.dither-page-panel .dither-list.flex-1.overflow-y-auto {
         flex: 0 0 auto;
         overflow: visible;
     }
 
-    .page-nav-dock {
-        /* Mobile: pin the toolbar pill to the bottom center, matching
-           the explorer map toolbar so navigation stays in one place
-           across the app. */
+.page-nav-dock {
+        
         justify-content: center;
         left: 50%;
         right: auto;
@@ -1610,10 +1462,6 @@ canvas.maplibregl-canvas { filter: none; }
     position: relative;
     z-index: 1;
 }
-
-/* Pill chips — theme toggle + about link share one surface */
-
-/* Selectable rows — featured search rows + about data-source rows */
 
 .airport-desktop-sidebar {
     width: var(--app-sidebar-width);
@@ -1629,8 +1477,7 @@ canvas.maplibregl-canvas { filter: none; }
         display: none;
     }
 
-    .airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"]
-        .airport-desktop-sidebar {
+.airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"] .airport-desktop-sidebar {
         display: block;
     }
 }
@@ -1675,19 +1522,13 @@ canvas.maplibregl-canvas { filter: none; }
     -webkit-backdrop-filter: brightness(1) saturate(1);
     backdrop-filter: brightness(1) saturate(1);
 }
-
-/* Desktop explorer maps are full-bleed behind a floating sidebar. Centre the
-   flight loading/terminal copy in the unobstructed map area, matching the
-   offset-aware camera rather than the full viewport behind the sidebar. */
 @media (min-width: 768px) {
-.airport-map-kit--sidebar-open:has(.airport-desktop-sidebar)
-        :is(.adsb-loading-overlay--flight, .adsb-loading-overlay--airport) {
+.airport-map-kit--sidebar-open:has(.airport-desktop-sidebar) :is(.adsb-loading-overlay--flight, .adsb-loading-overlay--airport) {
         padding-left: var(--app-sidebar-width);
     }
 }
 
-.airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"].airport-map-kit--sidebar-open:has(.airport-desktop-sidebar)
-    :is(.adsb-loading-overlay--flight, .adsb-loading-overlay--airport) {
+.airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"].airport-map-kit--sidebar-open:has(.airport-desktop-sidebar) :is(.adsb-loading-overlay--flight, .adsb-loading-overlay--airport) {
     padding-left: calc(
         var(--app-sidebar-width) + var(--app-safe-area-left, 0px)
     );
@@ -1704,14 +1545,11 @@ canvas.maplibregl-canvas { filter: none; }
     transform: translateY(-4px);
 }
 
-/* A notice lives in the same centre-map status layer as loading, not in its
-   own card. The map stays legible and the status stays contextual. */
 .adsb-loading-overlay--notice {
     background: transparent;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
 }
-
 .map-context-notice {
     align-items: center;
     display: flex;
@@ -1719,7 +1557,6 @@ canvas.maplibregl-canvas { filter: none; }
     max-width: min(19rem, calc(100vw - 3rem));
     pointer-events: auto;
     text-align: center;
-    text-shadow: 0 1px 12px color-mix(in oklab, var(--atc-bg) 70%, transparent);
 }
 
 .map-context-notice__eyebrow {
@@ -1754,9 +1591,6 @@ canvas.maplibregl-canvas { filter: none; }
     margin-top: 16px;
 }
 
-/* Here cannot establish a workspace without a device position. This is a
-   route-level state, not a map-context overlay: no fallback map, sidebar, or
-   traffic stream should remain visible behind it. */
 .near-me-permission-screen {
     align-items: center;
     background: var(--atc-bg);
@@ -1770,6 +1604,7 @@ canvas.maplibregl-canvas { filter: none; }
         max(24px, env(safe-area-inset-bottom))
         max(24px, env(safe-area-inset-left));
 }
+
 .near-me-permission-screen__content {
     align-items: center;
     display: flex;
@@ -1781,19 +1616,6 @@ canvas.maplibregl-canvas { filter: none; }
     from { opacity: 1; }
     to { opacity: 0; }
 }
-
-/* Raw-METAR block sits underneath the STATION / ISSUED / WIND / VIS
-   token strip and adopts the same flat treatment: small uppercase mono
-   label on top, larger mono value below, no surface chrome. Keeping the
-   block borderless lets the whole METAR slide read as one cohesive
-   instrument instead of "summary tokens + a separate card", which the
-   user explicitly preferred. */
-
-/* Shared weather-instrument token — small uppercase mono label on top,
-   larger mono value below. Used by every cell on the wind / temp /
-   flight-rules / local cards, plus the METAR token strip, so the briefing
-   stack reads as one coherent instrument family in both themes. */
-
 .frule-seg {
     position: relative;
     flex: 1;
@@ -1827,12 +1649,6 @@ canvas.maplibregl-canvas { filter: none; }
     }
 }
 
-/* ============================================================
-   2026 consumer-flight modernization layer.
-   Spotify informs rounded app geometry; Uber informs geometric type.
-   This layer intentionally overrides the older cockpit motifs
-   without changing data, provider, map, auth, or tracking behavior.
-   ============================================================ */
 :root {
     --app-sidebar-width: 20.75rem;
     --sb-title-scale: 0.8;
@@ -1842,33 +1658,16 @@ canvas.maplibregl-canvas { filter: none; }
     --atc-radius-card: 13px;
     --atc-radius-control: 999px;
     --atc-radius-pill: 999px;
-    --atc-signal-accent-soft: color-mix(in oklab, var(--atc-signal-accent) 10%, transparent);
-    --atc-control-border: color-mix(
+--atc-control-border: color-mix(
         in oklab,
         var(--atc-text) 13%,
         transparent
     );
-    --atc-control-divider: color-mix(
-        in oklab,
-        var(--atc-text) 7%,
-        transparent
-    );
-    --atc-action-primary-border: color-mix(
-        in oklab,
-        var(--atc-signal-accent) 82%,
-        var(--atc-text) 8%
-    );
-    --atc-action-primary-shadow:
+--atc-action-primary-shadow:
         0 3px 10px
             color-mix(in oklab, var(--atc-signal-accent) 16%, transparent),
         inset 0 1px 0
             color-mix(in oklab, var(--atc-signal-accent-fg) 24%, transparent);
-    --atc-action-focus-ring: color-mix(
-        in oklab,
-        var(--atc-signal-accent) 66%,
-        var(--atc-bg)
-    );
-    --atc-signal-secondary: oklch(0.3 0.005 100);
     --fs-title-font: var(--font-sans);
     --fs-title-size: 17px;
     --fs-title-weight: var(--weight-medium);
@@ -1921,11 +1720,7 @@ canvas.maplibregl-canvas { filter: none; }
     --atc-toolbar-inset-shadow:
         inset 0 1px 0 color-mix(in oklab, white 92%, transparent),
         inset 0 0 0 1px color-mix(in oklab, white 38%, transparent);
-    --atc-control-active-shadow:
-        inset 0 -1px 0 var(--sidebar-tile-edge-glow),
-        inset 0 -12px 20px
-            color-mix(in oklab, var(--atc-click-fg) 7%, transparent);
-    --atc-glass-active-bg:
+--atc-glass-active-bg:
         radial-gradient(
             120% 70% at 50% 130%,
             color-mix(in oklab, white 8%, transparent) 0%,
@@ -1958,18 +1753,12 @@ canvas.maplibregl-canvas { filter: none; }
         0 10px 26px color-mix(in oklab, var(--atc-text) 4%, transparent),
         0 3px 10px color-mix(in oklab, var(--atc-text) 3%, transparent),
         0 1px 2px color-mix(in oklab, var(--atc-text) 2.5%, transparent);
-    --sidebar-tile-edge-glow: color-mix(
-        in oklab,
-        var(--atc-click-fg) 70%,
-        transparent
-    );
-    --app-toolbar-shadow:
+--app-toolbar-shadow:
         0 8px 18px rgba(0, 0, 0, 0.04), 0 2px 6px rgba(0, 0, 0, 0.03),
         0 1px 2px rgba(0, 0, 0, 0.03);
 }
 
 :root[data-theme="dark"] {
-    --atc-signal-secondary: #f5f5f7;
     --app-frost-border: rgba(255, 255, 255, 0.10);
     --app-frost-tint: #1c1c1e;
     --app-panel-shadow:
@@ -2040,7 +1829,6 @@ body {
     overscroll-behavior-y: contain;
     -webkit-overflow-scrolling: touch;
 }
-
 :root[data-theme="dark"] .dither-page-panel:not(.plane-hunter-panel) {
     --atc-bg: oklch(0.17 0.003 100);
     --atc-card: color-mix(in oklab, oklch(0.235 0.003 100) 76%, transparent);
@@ -2085,15 +1873,7 @@ body {
         inset 0 1px 0 color-mix(in oklab, var(--atc-click-fg) 24%, transparent),
         inset 0 0 0 1px color-mix(in oklab, var(--atc-click-fg) 10%, transparent),
         0 8px 18px color-mix(in oklab, oklch(0.08 0.003 100) 28%, transparent);
-    background: linear-gradient(
-        180deg,
-        color-mix(in oklab, oklch(0.215 0.003 100) 88%, transparent),
-        color-mix(in oklab, oklch(0.145 0.003 100) 90%, transparent)
-    );
     border-right: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
-    box-shadow:
-        inset -1px 0 0 color-mix(in oklab, var(--atc-text) 6%, transparent),
-        0 18px 42px color-mix(in oklab, oklch(0.08 0.003 100) 32%, transparent);
 }
 
 :root[data-theme="dark"] .dither-page-panel {
@@ -2103,6 +1883,7 @@ body {
         color-mix(in oklab, var(--app-frost-tint) 88%, transparent)
     );
 }
+
 .dither-page-panel:not(.plane-hunter-panel) {
     color: var(--atc-text);
 }
@@ -2116,6 +1897,7 @@ body {
 .dither-page-panel:not(.plane-hunter-panel) .dither-page-description {
     color: var(--atc-dim) !important;
 }
+
 .dither-page-panel:not(.plane-hunter-panel) .text-atc-faint {
     color: var(--atc-faint) !important;
 }
@@ -2132,11 +1914,8 @@ body {
     position: relative;
 }
 
-.dither-page-shell[data-client-horizontal-obstruction="true"][data-client-orientation="landscape"]
-    .dither-page-panel {
-    /* Mirror the detail sidebar: widen the panel by the Dynamic-Island inset
-       and push the content clear of the island, so the first screen and detail
-       page render at the same width and inset. */
+.dither-page-shell[data-client-horizontal-obstruction="true"][data-client-orientation="landscape"] .dither-page-panel {
+    
     box-sizing: border-box;
     width: calc(var(--app-sidebar-width) + var(--app-safe-area-left, 0px));
     padding-left: var(--app-safe-area-left, 0px);
@@ -2146,9 +1925,8 @@ body {
         --app-sidebar-width: 18.8rem;
     }
 
-    .dither-page-shell[data-client-mobile-device="true"][data-client-orientation="landscape"] {
-        /* Match the airport detail sidebar width in landscape (.airport-map-kit
-           uses 20rem) so the first screen and detail page line up. */
+.dither-page-shell[data-client-mobile-device="true"][data-client-orientation="landscape"] {
+        
         --app-sidebar-width: 20rem;
     }
 }
@@ -2158,6 +1936,7 @@ body {
         --app-sidebar-width: 18rem;
     }
 }
+
 .dither-page-background.plane-hunter-stage {
     background: var(--plane-hunter-surface);
     display: block;
@@ -2165,9 +1944,6 @@ body {
     position: relative;
 }
 
-/* Capture mode is a deliberate darkroom exception to Operational Wayfinding.
-   Its surface, ink, signal, line, and rounded-control vocabulary stay local
-   to the studio instead of leaking into shared sidebar or preview tokens. */
 .plane-hunter-panel {
     --plane-hunter-ink: rgb(20 20 18);
     --plane-hunter-paper: rgb(242 243 238);
@@ -2203,20 +1979,15 @@ body {
     letter-spacing: normal;
 }
 
-/* Home discovery search sits two sizes down from the global 16px (which
-   stays elsewhere to guard against iOS focus-zoom on in-app search). */
-
 .airport-sidebar-panel,
 .flight-sidebar-panel,
 .sidebar-shell {
-    /* Sidebars carry layout and scrolling only. Their structural parent owns
-       the solid column background, so these surfaces need no fill at all. */
+    
     background: none;
     border-right: 0;
     box-shadow: none;
 }
 
-/* Dark theme: deep-gray frosted glass with the bright-on-dark capsule. */
 :root[data-theme="dark"] .airport-map-kit .airport-desktop-sidebar .sidebar-shell,
 :root[data-theme="dark"] .airport-map-kit .airport-desktop-sidebar .airport-sidebar-panel,
 :root[data-theme="dark"] .airport-map-kit .airport-desktop-sidebar .flight-sidebar-panel,
@@ -2321,10 +2092,7 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
 .airport-desktop-sidebar > .h-full,
 .airport-desktop-sidebar .sidebar-shell {
     border-radius: var(--atc-radius-shell);
-    /* The panel itself clips; the brand + identity + filters stay fixed and
-       only the nearby list scrolls internally, so the virtualizer can window
-       (render ~20 rows) instead of mounting the whole 100+ row list. Matches
-       the mobile-overlay layout. */
+    
     overflow: hidden;
     overscroll-behavior-y: contain;
     -webkit-overflow-scrolling: touch;
@@ -2336,37 +2104,11 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     box-shadow: none;
 }
 
-.airport-sidebar-panel--mobile .sidebar-top-dock,
-.flight-sidebar-panel--mobile .sidebar-top-dock {
-    /* The sidebar dock floats at the bottom of the viewport on mobile
-       so the app always exposes a single bottom-pinned toolbar. The
-       dock's pill stays clickable via the Toolbar primitive's own
-       pointer-events: auto.
-
-       `position: fixed` (not absolute) because the panel itself owns
-       the vertical scroll on mobile — an absolute child would scroll
-       along with the panel's content and slide off-screen. Fixed pins
-       to the viewport regardless of inner scroll position. No
-       ancestor uses transform/filter/will-change, so the fixed
-       containing block resolves to the viewport. */
-    align-items: flex-end;
-    height: auto;
-    inset: auto 0 var(--app-bottom-dock-offset);
-    padding: 0 16px;
-    position: fixed;
-    z-index: var(--z-index-map-ui-floating);
-}
-
-/* Sidebar's top toolbar dock — transparent slot that absolutely
-   positions the floating Toolbar pill (sidebar mobile overlay) at the
-   top of the sidebar. Visually invisible itself; pointer-events: none
-   so clicks pass through to the toolbar pill (which restores
-   pointer-events via the Toolbar primitive's pointer-events-auto). */
 .sidebar-top-dock {
     align-items: flex-start;
     box-sizing: border-box;
     display: flex;
-    /* Just clears the Toolbar pill with 5px breathing room above. */
+    
     height: calc(var(--atc-toolbar-shell-min-height) + 5px);
     inset: 0 0 auto;
     justify-content: center;
@@ -2381,9 +2123,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     text-transform: none;
 }
 
-/* Tracking for the "AIRPORT" / "POSITION" eyebrow. The text is uppercased
-   in JSX (the global .atc-kicker reset forces text-transform: none
-   !important), so only the letter-spacing needs an !important override. */
 .airport-sidebar-display-mono {
     font-style: normal;
 }
@@ -2393,13 +2132,9 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
 .aircraft-preview-card__media-slot {
     animation: none;
 }
+
 .aircraft-preview-card__track-btn {
     border-color: var(--atc-click-border);
-}
-
-:root[data-theme="dark"] .aircraft-preview-card__track-btn,
-:root[data-theme="dark"] .aircraft-preview-card__track-btn:visited {
-    color: var(--atc-click-fg);
 }
 @media (max-width: 720px) {
 .dither-page-panel {
@@ -2408,37 +2143,11 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
         max-height: none;
     }
 
-    .airport-desktop-sidebar {
+.airport-desktop-sidebar {
         padding: 0;
     }
 }
 
-/* Wind background — when a "wind" slide is rendered (either the active
- * carousel slide or as the wind card inside the briefing stack), the whole
- * card surface is filled with a tiled aircraft-pointer arrow (the same
- * kite-shape the map's aircraft markers fall back to). The streaks live at
- * the card-shell level so they extend behind the WIND heading, padding, and
- * description copy — not just the metrics area. */
-
-/* Wind card uses the shared weather-token-strip; the streaks layer sits at
-   z-index 0 so the tokens need to stay above it. */
-
-/* Temperature card — three inline metrics, with the cold→hot scale running
- * along the bottom of the card as a thin gradient bar. Two markers show
- * where the current temperature and dew point sit on the scale, so the
- * relationship between them is legible at a glance without forcing the
- * numbers into a separate grid row. */
-
-/* Margin only; grid layout comes from .weather-token-strip--cols-2. */
-
-/* ――――――――― Hourly forecast + tomorrow ――――――――― */
-
-/* Two-column grid keeps every weather metric legible in the narrow rail. */
-
-/* ――――――――― Tomorrow card ――――――――― */
-
-/* Near-me refresh bar — sits at top-right of the map stage,
-   matching the airport-map-menu positioning but lightweight. */
 .near-me-refresh__link {
     background: none;
     border: 0;
@@ -2460,12 +2169,8 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     cursor: not-allowed;
     opacity: .35;
 }
-
 .airport-map-menu {
     align-items: center;
-    -webkit-backdrop-filter: var(--app-frost-strong);
-    backdrop-filter: var(--app-frost-strong);
-    background: var(--atc-toolbar-surface);
     border-bottom: 1px solid var(--atc-line-strong);
     box-sizing: border-box;
     display: flex;
@@ -2479,22 +2184,10 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
 :root[data-theme="dark"] .airport-map-menu {
     border-bottom-color: var(--atc-line-strong);
 }
-
-.airport-map-menu--desktop {
-    justify-content: flex-end;
-}
-
-.airport-map-menu--mobile {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    justify-content: center;
-}
-
 .map-ctrl-zone {
     align-items: center;
     display: flex;
     height: 100%;
-    position: relative;
     width: max-content;
     z-index: 1;
 }
@@ -2639,11 +2332,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     );
 }
 
-/* Compact left-aligned card pinned just off a trace sample point. The
- * container hugs its content (inline-flex, auto width) so the card never
- * stretches to the divIcon's bounding box. Subpixel border + soft outer
- * shadow lift it off the trail; surface tone keeps it readable on either
- * basemap. */
 .aircraft-trace-label {
     align-items: flex-start;
     background: color-mix(in oklab, var(--atc-card) 86%, transparent);
@@ -2656,7 +2344,7 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     display: inline-flex;
     flex-direction: column;
     font-family: var(--font-mono);
-    /* !important is needed to beat Leaflet's iconSize inline width/height. */
+    
     height: max-content !important;
     line-height: 1;
     opacity: 0;
@@ -2711,10 +2399,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     );
 }
 
-/* Airline logo thumbnail in route rows. Neutral light pad so logos
-   designed against either light or dark backgrounds stay legible, no
-   border so it doesn't compete with the row's typography, and a tiny
-   margin so the route text doesn't crowd it. */
 .aircraft-table-airline-logo {
     background: #f5f3ee;
     border-radius: 2px;
@@ -2726,9 +2410,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     width: 19px;
 }
 
-/* Inside an active selected row the light pad still keeps the
-   logo readable — no override needed, but suppress any inherited
-   filters / opacity dimming from the row. */
 .aircraft-table-row--active .aircraft-table-airline-logo {
     opacity: 1;
 }
@@ -2737,34 +2418,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     display: block;
     min-width: 0;
 }
-
-/* Pinned-aircraft slot above the scroll list. The inner row already
- * paints the active state via .aircraft-table-row--active, so the pin
- * itself only contributes a bottom hairline divider — no extra
- * background or border-left rail to avoid double-framing the row. */
-/* Pinned aircraft slot — the selected row promoted above the scrolling
-   list. Visually mirrors the WEATHER / FLIGHTS metric tile's selected
-   state: theme-click-bg fill, a bottom-up edge glow that climbs the
-   card, and the same inset highlight on the bottom rail. The pinned row
-   keeps the list's full width (a chosen aircraft is still a list item,
-   not a detached tile), so border-radius stays 0 — the visual signal is
-   the glow + colour swap, not the geometry. The signal lead rail that
-   the in-list active state uses is hidden here because the row's
-   position above the scroll already signals selection. */
-
-/* Bottom-up glow that fades upward — same gradient the metric tile uses
-   on its own ::after. Sits behind the row's content (z-index: 0) while
-   text / glyphs render at z-index: 1 via the existing aircraft-table-row-shell
-   stacking. */
-
-/* The default .aircraft-table-row--active uses --atc-solid-accent-fg as bg and --atc-solid-accent
-   for child text — in light theme that's a light surface with dark text.
-   The pinned row inverts to --atc-click-bg (dark) + --atc-click-fg
-   (light) so it reads as a metric-tile peer, but those existing child
-   overrides still force text-atc-text → --atc-solid-accent (dark on dark in
-   light theme, the bug the user spotted). Re-target every coloured child
-   to the click palette so the inverted surface stays legible in both
-   themes. */
 
 .content-swap {
     isolation: isolate;
@@ -2845,11 +2498,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
         opacity: 1;
     }
 }
-
-/* Re-sortable browse list swap. The slot stays put; when its occupant changes
-   GSAP fades the content out/in while useContentSwap swaps the value between
-   phases. This avoids transform contention with virtualized row positioning
-   and nearby-row enter animations. */
 .card-flip-slot .content-swap__content--erasing {
     animation: none;
 }
@@ -2863,7 +2511,7 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
 }
 @media (prefers-reduced-motion: reduce) {
 .card-flip-slot .content-swap__content--erasing,
-    .card-flip-slot .content-swap__content--revealing {
+.card-flip-slot .content-swap__content--revealing {
         animation: none;
     }
 }
@@ -2912,12 +2560,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
         opacity: 0;
     }
 }
-
-/* =====================================================================
-   Right-pane media background — fades in on mount so the home → about /
-   changelog transitions don't snap.
-   ===================================================================== */
-
 .dither-page-background > div {
     animation: waves-fade-in 520ms ease-out both;
 }
@@ -2938,11 +2580,11 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
 
 @media (prefers-reduced-motion: reduce) {
 .content-swap--replacing::before,
-    .content-swap--replacing::after {
+.content-swap--replacing::after {
         display: none;
     }
 
-    .content-swap {
+.content-swap {
         animation: none;
         transition: none;
     }
@@ -2953,12 +2595,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     min-height: 42px;
     padding-block: 5px;
 }
-
-/* Two-line compact row: callsign + distance on top, route + altitude below.
-   Height grows from the single-line 42px to fit both lines; the metric column
-   shares one unit-width so distance and altitude align on their number/unit
-   split. The virtualizer measures the real height per element, so this min is
-   just a floor. */
 
 .aircraft-table-list-card {
     background: transparent;
@@ -3014,13 +2650,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     box-shadow: none !important;
 }
 
-.airport-map-kit .aircraft-table-row--selected .aircraft-table-row-glyph,
-.airport-map-kit .aircraft-table-row--selected.aircraft-table-row--active
-    .aircraft-table-row-glyph {
-    background: var(--airport-wayfinding-neutral-rail-active);
-    color: var(--airport-wayfinding-neutral-rail-fg);
-}
-
 .aircraft-table-row-glyph svg {
     display: block;
     flex: 0 0 auto;
@@ -3032,9 +2661,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     color: var(--atc-solid-accent-fg);
 }
 
-/* Airport labels share their DOM between the focal tracking target and
-   contextual map references. The focal target receives a small accent edge
-   in soft-surfaces.css. */
 .airport-overlay-label {
     align-items: center;
     --map-badge-offset-x: 0px;
@@ -3104,11 +2730,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     opacity: 1;
 }
 
-/* Contextual map badges (navaid / nearby airport / reporting point /
-   candidate spot) read as the same milky frosted pill as the Toolbar —
-   full capsule, near-opaque luminous surface, backdrop blur, bright inner
-   hairline + soft drop. They are reference markers, so they stay NEUTRAL;
-   active targets use small structural cues. */
 .airport-overlay-label--map-badge .airport-overlay-label__code.atc-code-pill,
 .airport-overlay-label--map-badge .airport-overlay-label__detail {
     background: #fff;
@@ -3121,6 +2742,7 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     color: var(--atc-text);
     text-shadow: none;
 }
+
 .airport-overlay-label--map-badge .airport-overlay-label__code.atc-code-pill {
     gap: 1px;
     letter-spacing: 0.01em;
@@ -3141,7 +2763,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     color: var(--atc-dim);
 }
 
-/* The focal airport retains its compact label and legible identifier. */
 .airport-overlay-label:not(.airport-overlay-label--map-badge) {
     align-items: flex-start;
     filter: drop-shadow(
@@ -3149,6 +2770,7 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     );
     gap: 2px;
 }
+
 .airport-overlay-label:not(.airport-overlay-label--map-badge) .airport-overlay-label__code.atc-code-pill {
     border-left: 4px solid #fff;
     font-size: 8px;
@@ -3157,8 +2779,7 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     min-width: auto;
 }
 
-.airport-overlay-label:not(.airport-overlay-label--map-badge)
-    .airport-overlay-label__detail--near {
+.airport-overlay-label:not(.airport-overlay-label--map-badge) .airport-overlay-label__detail--near {
     background: #fff;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -3171,9 +2792,7 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     padding: 2px 4px 2px 3px;
 }
 
-:root[data-theme="dark"]
-    .airport-overlay-label:not(.airport-overlay-label--map-badge)
-    .airport-overlay-label__detail--near {
+:root[data-theme="dark"] .airport-overlay-label:not(.airport-overlay-label--map-badge) .airport-overlay-label__detail--near {
     background: #000;
 }
 
@@ -3264,36 +2883,31 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
 .aircraft-trace-label {
         transition: none;
     }
+
 .adsb-loading-overlay.is-exiting {
         animation: none;
     }
 
-    .adsb-loading-overlay.is-exiting {
+.adsb-loading-overlay.is-exiting {
         opacity: 0;
     }
 
-    .adsb-loading-overlay,
-    .airport-map-surface,
-    .map-attribution {
+.adsb-loading-overlay,
+.airport-map-surface,
+.map-attribution {
         transition: none;
     }
 }
-
-/* ============================================================
-   Sidebar layout (v0.9 redesign)
-   Two-column shell: fixed sidebar + flexible map. Sidebar surface
-   is bare — hairlines and grid only.
-   ============================================================ */
 
 .sidebar-loading-skeleton {
     display: flex;
     flex-direction: column;
     min-width: 0;
 }
+
 .sidebar-loading-skeleton__bar {
     height: 7px;
 }
-
 @media (prefers-reduced-motion: no-preference) {
 .sidebar-loading-skeleton__bar {
         animation: sidebar-skeleton-pulse 1.5s ease-in-out infinite alternate;
@@ -3311,12 +2925,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
 .sidebar-loading-skeleton__filter:nth-child(odd) {
     border-right: 1px solid var(--airport-wayfinding-divider);
 }
-.sidebar-loading-skeleton__row-copy {
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-    padding: 0 12px;
-}
 
 .sidebar-loading-skeleton__search {
     border-bottom: 1px solid var(--airport-wayfinding-divider);
@@ -3327,14 +2935,11 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     border-bottom: 1px solid var(--airport-wayfinding-divider);
     min-height: var(--wayfinding-filter-row-height);
 }
-
 .sidebar-loading-skeleton__row {
-    border-bottom: 1px solid var(--airport-wayfinding-divider);
     min-height: var(--wayfinding-traffic-row-height);
 }
 
 .sidebar-loading-skeleton__row-copy {
-    display: grid;
     grid-template-columns: minmax(0, 1fr) 38px 44px;
 }
 
@@ -3342,7 +2947,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     from { opacity: 0.38; }
     to { opacity: 0.88; }
 }
-
 .app-route-loading-workspace {
     --app-sidebar-width: 18.8rem;
     display: flex;
@@ -3377,10 +2981,7 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
 
 .airport-sidebar-panel--mobile,
 .flight-sidebar-panel--mobile {
-    /* SidebarShell on mobile relies on the panel itself owning the vertical
-       scroll (the body wrapper uses overflow:visible). Without this rule the
-       flight sidebar's header + nearby-traffic table can run past the
-       viewport with no way to reach the bottom. */
+    
     border-right: 0;
     box-shadow: 0 0 0 1px var(--atc-line-strong);
     overflow-y: auto;
@@ -3389,24 +2990,13 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     scroll-padding-bottom: var(--sidebar-mobile-bottom-placeholder);
 }
 
-/* Scroll-end clearance for the bottom-pinned floating toolbar. It must live on
-   the content leaf that actually sizes to its own content (the view root),
-   because every wrapper above it is a flex-constrained, overflow:visible box —
-   padding on those sits inside their fixed box, above the overflowing content,
-   so the last row (e.g. the spotting list) stays hidden under the dock. */
 .airport-sidebar-panel--mobile .airport-sidebar-content > *,
 .flight-sidebar-panel--mobile .airport-sidebar-content > * {
     padding-bottom: var(--sidebar-mobile-bottom-placeholder);
 }
 
 .sidebar-shell {
-    /* Shared baseline tokens for every sidebar variant: padding inset and
-       the typography stack. Defined on the shell so AircraftTable rows
-       (which read --airport-sidebar-inset for horizontal padding) align
-       identically on the airport and flight pages. The
-       --sidebar-tile-bottom-glow / edge-glow tokens used to live here but
-       are now hoisted to :root so the Toolbar / ToolbarButton primitives
-       (which render outside the sidebar) can reuse the same glow. */
+    
     --airport-sidebar-inset: 28px;
     --airport-sidebar-sans: var(--font-sans);
     font-family: var(--airport-sidebar-sans);
@@ -3443,10 +3033,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     transform-origin: center;
 }
 
-/* The toolbar uses the circular crop as a physical brand badge. A quiet rim
-   keeps its pale outer ring legible over either toolbar material; only the
-   light theme adds a short contact shadow so it lifts from bright imagery. */
-
 @keyframes brand-logo-mark-enter {
     from {
         opacity: 0;
@@ -3463,33 +3049,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     }
 }
 
-/* Quiet capsule segment that switches the weather column between the METAR
-   (operating-picture) view and the friendly Local view. Resting buttons are
-   transparent on a faint frosted track; the active button is the standard
-   glass capsule (--atc-glass-* via the data-[active] utilities on the JSX). */
-
-/* Real box (not display:contents) so the app-panel-enter fade replays on each
-   view switch. The cards stack inside via their own border-bottom dividers, so
-   the grid-vs-block-flow difference is invisible. */
-
-/* Scale weather-token values down to feel right inside the wider briefing
-   card. The base 22px sits well in the carousel slide; inside the
-   stacked card the supporting text is bigger so the metric typography
-   drops a touch to keep hierarchy. */
-
-/* Sidebar search mirrors the home search field, compressed for the dense
- * airport table controls. */
-/* The sidebar flight search reuses the home airport-search look: the milky
-   .search-input box plus a reset and a FIXED 13px input — matching that box's
-   typography exactly (the home search is `.search-screen .search-input input`,
-   a fixed 13px, NOT scaled by --sb-body-scale). The global default is 16px and
-   there's no .search-screen ancestor here, so this rule sets it directly. */
-
-/* The sidebar search lives on a white column, so it needs a fine luminous
-   perimeter in addition to the shared frosted-input material. */
-
-/* Override carousel slide flex to fit narrower sidebar column */
-
 .dark {
     --sidebar: var(--theme-sidebar-dark-bg);
     --sidebar-foreground: var(--atc-text);
@@ -3501,10 +3060,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     --sidebar-ring: var(--atc-accent);
 }
 
-/* Sonner toast — match the console-panel idiom used throughout the app:
-   dense padding, sharp 4px corners, design-token surface + border that
-   flip automatically with [data-theme]. Sonner's defaults live on
-   :where() selectors so a single-class override wins without !important. */
 .atc-toast[data-sonner-toast] {
     font-family: var(--font-sans);
     font-size: 12px;
@@ -3529,6 +3084,7 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     height: 14px;
     margin: 0;
 }
+
 .atc-toast[data-sonner-toast] [data-icon] > * {
     width: 14px;
     height: 14px;
@@ -3568,8 +3124,7 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     row-gap: 10px;
 }
 
-.atc-toast[data-sonner-toast][data-styled="true"]:has([data-button])
-    [data-icon] {
+.atc-toast[data-sonner-toast][data-styled="true"]:has([data-button]) [data-icon] {
     flex: 0 0 14px;
     width: 14px;
     height: 14px;
@@ -3578,8 +3133,7 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     margin-top: 2px;
 }
 
-.atc-toast[data-sonner-toast][data-styled="true"]:has([data-button])
-    [data-content] {
+.atc-toast[data-sonner-toast][data-styled="true"]:has([data-button]) [data-content] {
     flex: 1 1 calc(100% - 22px);
     max-width: calc(100% - 22px);
 }
@@ -3592,10 +3146,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
 .atc-toast[data-sonner-toast][data-styled="true"] [data-cancel] {
     margin-left: auto;
 }
-
-/* The update toast is persistent and actionable. On phones it belongs above
-   the bottom map/navigation rail, centred so neither side of the map is given
-   accidental visual priority. */
 @media (max-width: 600px) {
 .atc-toaster[data-sonner-toaster][data-x-position="right"] {
         top: auto;
@@ -3609,27 +3159,19 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
         );
     }
 
-    .atc-toaster[data-sonner-toaster][data-x-position="right"]
-        [data-sonner-toast] {
-        /* Sonner owns this element's vertical translateY animation. Keep that
-           transform intact; only the outer toaster handles centring. */
+.atc-toaster[data-sonner-toaster][data-x-position="right"] [data-sonner-toast] {
+        
         left: 0;
         right: 0;
         width: 100%;
     }
 
-    /* The shared toaster is declared top-right for desktop. On phones its
-       outer anchor moves to the dock-safe bottom, so its children must switch
-       from Sonner's top stack to the matching bottom stack as well. */
-    .atc-toaster[data-sonner-toaster][data-y-position="top"]
-        [data-sonner-toast] {
+.atc-toaster[data-sonner-toaster][data-y-position="top"] [data-sonner-toast] {
         bottom: 0;
         top: auto;
     }
 }
 
-/* The retained traffic extent is a geographic boundary, not a new card or
-   control surface. Keep it quiet enough for the map and aircraft to lead. */
 .airport-map__nearby-boundary {
     fill: color-mix(in oklab, var(--atc-signal-accent) 5%, transparent);
     pointer-events: none;
@@ -3637,11 +3179,7 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     stroke-dasharray: 5 7;
     stroke-width: 1.25px;
 }
-
-/* Aircraft preview placement. Its child cards own their own flat sign surface
-   so map placement never overwrites the operational material contract. */
 .aircraft-preview-card {
-    position: fixed;
     bottom: 20px;
     right: 20px;
     z-index: var(--z-index-popover);
@@ -3655,6 +3193,7 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     user-select: none;
     isolation: isolate;
 }
+
 .aircraft-preview-photo__credit {
     position: absolute;
     z-index: 1;
@@ -3669,10 +3208,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     white-space: nowrap;
 }
 
-/* Aircraft preview stack. The parent owns only fixed placement and
-   layering. The metadata card is always visible above the media card;
-   the media card is mounted only after the photo lookup resolves and
-   slides upward from behind the metadata card. */
 .aircraft-preview-card--airport {
     width: 360px;
 }
@@ -3739,7 +3274,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
         transform: translateY(0);
     }
 }
-
 .aircraft-preview-metadata-card {
     position: relative;
     z-index: 2;
@@ -3756,18 +3290,11 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     color: #090b0a;
     overflow: hidden;
 }
-
-:root[data-theme="dark"] .aircraft-preview-metadata-card {
-    background: #000;
-    color: #f4f4f1;
-}
-
 .aircraft-preview-wayfinding-rail {
     align-items: flex-start;
     background: var(--preview-wayfinding-neutral-rail);
     bottom: 0;
     color: var(--preview-wayfinding-neutral-rail-fg);
-    display: flex;
     justify-content: center;
     left: 0;
     padding-top: var(--wayfinding-rail-icon-top);
@@ -3782,9 +3309,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     width: 16px;
 }
 
-/* Aircraft previews are joined operational signs. The neutral rail belongs to
-   the identity band only; letting it position against the entire metadata
-   card creates a false full-height column and obscures the information order. */
 .aircraft-preview-card .aircraft-preview-metadata-card--airport,
 .aircraft-preview-card .aircraft-preview-metadata-card--airspace,
 .aircraft-preview-card .aircraft-preview-metadata-card--sign {
@@ -3792,9 +3316,7 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     backdrop-filter: none;
     padding: 0;
 }
-
 .aircraft-preview-identity-band {
-    display: grid;
     grid-template-columns: var(--wayfinding-rail-width) minmax(0, 1fr);
     min-width: 0;
 }
@@ -3806,67 +3328,30 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     top: auto;
     width: var(--wayfinding-rail-width);
 }
-
 .aircraft-preview-identity-content {
     min-width: 0;
-    padding: 14px 40px 11px var(--wayfinding-content-inset);
 }
 
 .aircraft-preview-identity-content > :first-child {
     margin-bottom: 0;
 }
 
-.aircraft-preview-detail-band {
-    border-top: 1px solid color-mix(in oklab, var(--atc-text) 14%, transparent);
-    padding: 11px 14px;
-}
-
-/* Airspace keeps its neutral identity rail in the title band only. Keeping it
-   out of the detail bands restores the full-width reading
-   surface and prevents the old absolute rail from covering the data. */
-.airspace-preview-detail-band,
-.airspace-preview-description-band,
-.airspace-preview-selector-band {
-    border-top: 1px solid color-mix(in oklab, var(--atc-text) 14%, transparent);
-}
-
-.airspace-preview-detail-band {
-    padding: 10px 14px;
-}
-
 .airspace-preview-description-band > p {
     margin: 0;
 }
 
-.airspace-preview-selector-band {
-    padding: 8px 14px;
-}
-
-/* The close control shares space with the heading only. Telemetry, selectors,
-   and actions below it retain the card's full content width. */
 .aircraft-preview-card--dismissible .aircraft-preview-metadata-card:not(.aircraft-preview-metadata-card--airport):not(.aircraft-preview-metadata-card--airspace) > .aircraft-preview-identity-band > .aircraft-preview-identity-content {
     padding-right: 48px;
 }
 
-/* Mobile previews are compact joined signs. The 36px signal rail is limited
-   to identity; data, selectors and actions span the entire card below. */
 [data-ui="mobile-preview-card"] {
     overflow: visible;
 }
-
-/* Desktop aircraft previews use the vertical space available over the map:
-   the photo becomes a calm, full-width lead image while the compact sign and
-   its 36px rail remain unchanged below. Phones keep the inline thumbnail. */
-[data-ui="mobile-preview-card"][data-placement="bottom-right"][data-has-top-media="true"]
-    .aircraft-preview-media-card {
-    height: 156px;
-    border: 0;
+[data-ui="mobile-preview-card"][data-placement="bottom-right"][data-has-top-media="true"] .aircraft-preview-media-card {
     border-bottom: 1px solid color-mix(in oklab, var(--atc-text) 14%, transparent);
-    border-radius: 0;
 }
 
-[data-ui="mobile-preview-card"][data-placement="bottom-right"][data-has-top-media="true"]
-    .aircraft-preview-media-card__image {
+[data-ui="mobile-preview-card"][data-placement="bottom-right"][data-has-top-media="true"] .aircraft-preview-media-card__image {
     height: 100%;
     min-height: 0;
     object-fit: cover;
@@ -3876,9 +3361,7 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     background: transparent;
     min-width: 0;
 }
-
 .mobile-preview-identity-band {
-    display: grid;
     grid-template-columns: 36px minmax(0, 1fr);
     min-width: 0;
 }
@@ -3887,7 +3370,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     align-items: flex-start;
     background: var(--preview-wayfinding-neutral-rail);
     color: var(--preview-wayfinding-neutral-rail-fg);
-    display: flex;
     justify-content: center;
     padding-top: 11px;
 }
@@ -3897,48 +3379,26 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     stroke-width: 1.8;
     width: 16px;
 }
-
 .mobile-preview-identity-content {
     min-width: 0;
-    padding: 10px 38px 9px 12px;
 }
+
 .mobile-preview-meta-line {
-    border-top: 1px solid color-mix(in oklab, var(--atc-text) 14%, transparent);
     min-height: 34px;
 }
 
-.mobile-preview-selector-row {
-    border-top: 1px solid color-mix(in oklab, var(--atc-text) 14%, transparent);
-    padding: 7px 12px;
-}
-
-.mobile-preview-actions {
-    background: color-mix(in oklab, var(--atc-text) 14%, transparent);
-}
-
-/* Primary CTA inside the preview card. Yellow is reserved for this action,
-   while the solid fill, shallow lift, and sidebar sans keep it restrained. */
 .aircraft-preview-card__track-btn {
-    display: block;
     box-sizing: border-box;
     width: 100%;
     margin-top: 14px;
     padding: 10px 14px;
-    border: 1px solid var(--atc-action-primary-border);
-    border-radius: var(--atc-radius-pill);
-    background: var(--atc-signal-accent);
-    box-shadow: var(--atc-action-primary-shadow);
-    color: var(--atc-signal-accent-fg);
     font-family: var(--font-sans);
-    font-size: 11px;
-    font-weight: 600;
     font-style: normal;
     letter-spacing: normal;
     line-height: 1.15;
     overflow-wrap: anywhere;
     text-align: center;
     text-decoration: none;
-    text-transform: uppercase;
     white-space: normal;
     cursor: pointer;
     pointer-events: auto;
@@ -3949,23 +3409,9 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
         transform 0.15s ease-out;
 }
 
-.aircraft-preview-card__track-btn:visited {
-    color: var(--atc-signal-accent-fg);
-}
-
-:root[data-theme="dark"] .aircraft-preview-card__track-btn,
-:root[data-theme="dark"] .aircraft-preview-card__track-btn:visited {
-    color: var(--atc-signal-accent-fg);
-}
-
 .aircraft-preview-card__track-btn:hover {
     filter: brightness(1.03);
     box-shadow: var(--atc-action-primary-shadow);
-}
-
-.aircraft-preview-card__track-btn:focus-visible {
-    outline: 2px solid var(--atc-action-focus-ring);
-    outline-offset: 3px;
 }
 
 .aircraft-preview-card__track-btn:active {
@@ -3978,9 +3424,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     opacity: 0.4;
 }
 
-/* Action row: primary Track (flex-fills) + square frosted icon buttons
-   (camera = Plane Hunter, raise-hand = suggest route correction). The icons
-   are neutral — the accent stays on the Track button only. */
 .aircraft-preview-card__actions {
     display: flex;
     align-items: stretch;
@@ -4008,8 +3451,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     margin-top: 0;
 }
 
-/* Mobile sheet grabber — rides the open edge (bottom in portrait top-sheets,
-   top in landscape bottom-sheets). Drag past the threshold or tap to toggle. */
 .mobile-preview-grabber {
     align-self: center;
     display: flex;
@@ -4048,6 +3489,7 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
 [data-expanded="true"] .mobile-preview-grabber__bar {
     background: color-mix(in oklab, var(--atc-text) 34%, transparent);
 }
+
 .aircraft-preview-media-card {
     position: relative;
     box-sizing: border-box;
@@ -4095,22 +3537,11 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     pointer-events: none;
 }
 
-/* Flight tracking sidebar — chrome, identity block, and metric grid are
-   all reused from the airport sidebar via SidebarShell, SidebarIdentityHero,
-   and SidebarMetric. No flight-specific layout CSS remains. */
-
-/* ============================================================
-   Shared system primitives.
-   ============================================================ */
-
 :root {
     --atc-solid-accent: var(--primary-bright);
     --atc-solid-accent-fg: var(--primary-ink);
 }
 
-/* First-screen type-scale utilities — every Home / About / Changelog /
-   Mechanism text role funnels through one of these so the four pages stay
-   in lockstep. Tune the --fs-* tokens, not these rules. */
 .fs-title {
     color: var(--fs-title-color);
     font-family: var(--fs-title-font);
@@ -4118,15 +3549,12 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     font-weight: var(--fs-title-weight);
     line-height: var(--fs-title-leading);
 }
+
 .fs-desc {
     color: var(--fs-desc-color);
     font-size: var(--fs-desc-size);
     line-height: var(--fs-desc-leading);
 }
-
-/* First-screen section-count headers adopt the eyebrow token too, so the
-   "Releases / Data sources / 系统剖面" labels match every group label.
-   Scoped to the dither pages so the airport sidebar kicker is untouched. */
 
 .atc-pill {
     align-items: center;
@@ -4176,10 +3604,10 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
 .aircraft-table-row--active .text-atc-faint {
     color: color-mix(in oklab, var(--atc-solid-accent) 72%, transparent);
 }
+
 .aircraft-table-row--selected,
 .aircraft-table-row--selected.aircraft-table-row--active {
-    /* Selected row: a faint theme-color wash + a 2px signal rail along the
-       left edge, not the smoke capsule. Text keeps its resting color. */
+    
     background: color-mix(in oklab, var(--atc-signal-accent) 12%, transparent);
     border-color: transparent;
     border-radius: 0;
@@ -4223,15 +3651,14 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     border-color: transparent;
     color: var(--atc-signal-accent);
 }
-
 @media (prefers-reduced-motion: reduce) {
 .aircraft-preview-card--desktop-reveal::before {
         display: none;
     }
 
-    .aircraft-preview-card--desktop-reveal > *,
-    .aircraft-preview-card--desktop-reveal .aircraft-preview-metadata-card,
-    .aircraft-preview-card__media-slot {
+.aircraft-preview-card--desktop-reveal > *,
+.aircraft-preview-card--desktop-reveal .aircraft-preview-metadata-card,
+.aircraft-preview-card__media-slot {
         transition: none;
         animation: none;
         clip-path: none;
@@ -4239,7 +3666,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     }
 }
 
-/* Modernization override must stay last. */
 [class*="uppercase"],
 [class*="tracking-"] {
     letter-spacing: normal !important;
@@ -4248,6 +3674,7 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
 [class*="uppercase"] {
     text-transform: none !important;
 }
+
 .atc-page-title,
 .atc-pill,
 .sidebar-shell button,
@@ -4263,43 +3690,23 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     border-radius: var(--atc-radius-pill) !important;
 }
 
-/* First-screen information pages reuse the same joined wayfinding grammar as
-   tracking: a 36px rail, one neutral content surface, and single dividers. */
-
-/* Categories remain scannable, but no longer introduce another full-width
-   heading band. The first source simply carries its quiet grouping label. */
-
-/* Group names remain as quiet context on the first relevant mechanism,
-   instead of creating competing full-width heading rows. */
-
-/* Empty traffic fills the available workspace without a decorative footer. */
 .airport-map-kit .aircraft-table-shell[data-empty-results="true"] {
     flex: 1 0 auto;
     min-height: 0;
 }
 
-.airport-map-kit
-    .aircraft-table-shell[data-empty-results="true"]
-    .aircraft-table-list-card,
-.airport-map-kit
-    .aircraft-table-shell[data-empty-results="true"]
-    .aircraft-table-scroll-shell {
+.airport-map-kit .aircraft-table-shell[data-empty-results="true"] .aircraft-table-list-card,
+.airport-map-kit .aircraft-table-shell[data-empty-results="true"] .aircraft-table-scroll-shell {
     flex: 1 0 auto;
 }
 
-.airport-map-kit
-    .aircraft-table-shell[data-empty-results="true"]
-    .aircraft-table-scroll-shell,
-.airport-map-kit
-    .aircraft-table-shell[data-empty-results="true"]
-    .aircraft-table-empty-state {
+.airport-map-kit .aircraft-table-shell[data-empty-results="true"] .aircraft-table-scroll-shell,
+.airport-map-kit .aircraft-table-shell[data-empty-results="true"] .aircraft-table-empty-state {
     display: flex;
     flex-direction: column;
 }
 
-.airport-map-kit
-    .aircraft-table-shell[data-empty-results="true"]
-    .aircraft-table-empty-state {
+.airport-map-kit .aircraft-table-shell[data-empty-results="true"] .aircraft-table-empty-state {
     align-items: center;
     flex: 1 0 auto;
     justify-content: center;
@@ -4310,10 +3717,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     padding: 0 var(--airport-sidebar-inset, 24px) 18px;
 }
 
-/* Density is rhythm, not uniform compression: rows inside a group stay tight,
-   but a deliberately larger gap separates one group from the next so the
-   whitespace itself does the grouping (no dividing lines). The quiet eyebrow
-   label sits in that gap and reads as a new group header on its own. */
 .dither-content-stack > section + section {
     margin-top: 10px;
     padding-top: 22px;
@@ -4324,6 +3727,7 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     margin-block: 0;
     padding-inline: 0;
 }
+
 .dither-section-flow {
     min-width: 0;
 }
@@ -4381,6 +3785,7 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     margin: 0;
     padding: 0;
 }
+
 .map-settings-row-rail {
     background: color-mix(in oklab, var(--atc-text) 8%, transparent);
 }
@@ -4480,9 +3885,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     padding: 10px 12px;
 }
 
-/* Plane Hunter keeps ADSBao wayfinding in its top identity bar, while the
-   capture controls follow the familiar iOS camera hierarchy. The live compass
-   aircraft marker is the studio's only chromatic cue. */
 .plane-hunter-panel {
     --plane-hunter-surface: #000;
     --plane-hunter-signal: var(--plane-hunter-paper);
@@ -4540,6 +3942,7 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     outline: 2px solid var(--plane-hunter-paper-soft);
     outline-offset: 2px;
 }
+
 .plane-hunter-stage-header__rail {
     align-items: flex-start;
     color: var(--plane-hunter-paper-strong);
@@ -4571,11 +3974,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     white-space: nowrap;
 }
 
-.plane-hunter-review-dock__tool + .plane-hunter-review-dock__tool,
-.plane-hunter-review-dock__share {
-    border-left-width: 1px;
-}
-
 .plane-hunter-review-dock__share {
     justify-content: center;
 }
@@ -4587,39 +3985,36 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
         padding-top: 52px;
     }
 
-    .plane-hunter-tool-strip {
+.plane-hunter-tool-strip {
         gap: 6px;
     }
 
-    .plane-hunter-wayfinding-control {
+.plane-hunter-wayfinding-control {
         height: 40px;
         min-height: 40px;
     }
 
-    .plane-hunter-wayfinding-dock > .grid {
+.plane-hunter-wayfinding-dock > .grid {
         gap: 12px;
     }
 
-    .plane-hunter-capture-control {
+.plane-hunter-capture-control {
         height: 44px;
         width: 44px;
     }
 
-    .plane-hunter-shutter {
+.plane-hunter-shutter {
         height: 66px;
         width: 66px;
     }
 }
 
-/* iPhone landscape viewports can be slightly shorter than 360 CSS pixels.
-   Keep the captured photo dominant at every landscape height instead of
-   falling back to the large portrait action row. */
 @media (orientation: landscape) {
 .plane-hunter-review-layout {
         flex-direction: row;
     }
 
-    .plane-hunter-review-dock {
+.plane-hunter-review-dock {
         border-left-width: 1px;
         border-top-width: 0;
         display: flex;
@@ -4630,8 +4025,8 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
         width: 136px;
     }
 
-    .plane-hunter-review-dock__tool,
-    .plane-hunter-review-dock__share {
+.plane-hunter-review-dock__tool,
+.plane-hunter-review-dock__share {
         flex: 0 0 48px;
         justify-content: center;
         padding-left: 10px;
@@ -4639,8 +4034,8 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
         width: 100%;
     }
 
-    .plane-hunter-review-dock__tool + .plane-hunter-review-dock__tool,
-    .plane-hunter-review-dock__share {
+.plane-hunter-review-dock__tool + .plane-hunter-review-dock__tool,
+.plane-hunter-review-dock__share {
         border-left-width: 1px;
         border-top-width: 1px;
     }
@@ -4648,126 +4043,110 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
 
 @media (min-width: 768px) {
 .dither-page-shell {
-        /* Match the detail page sidebar (.airport-map-kit stays at 18.8rem
-           from min-width:640px) so the rail width doesn't jump between the
-           first screen and airport/aircraft detail. */
+        
         --app-sidebar-width: 18.8rem;
         --atc-radius-shell: 8px;
         --atc-radius-panel: 6px;
         --atc-radius-card: 6px;
     }
 
-    .dither-page-panel {
+.dither-page-panel {
         --airport-sidebar-inset: 16px;
         border-radius: 0;
         margin: 0;
         max-height: var(--app-viewport-height, 100dvh);
     }
 
-    .dither-page-background {
+.dither-page-background {
         border-radius: 0;
         margin: 0;
     }
 
-    .dither-page-header {
+.dither-page-header {
         padding: 18px 16px 15px;
     }
 
-    .dither-page-header > .flex {
+.dither-page-header > .flex {
         gap: 10px;
     }
 
-    .dither-page-header .atc-page-title {
+.dither-page-header .atc-page-title {
         font-size: calc(22px * var(--sb-title-scale));
         line-height: 1.16;
         margin-top: 13px;
     }
 
-    .dither-page-header .dither-page-description {
+.dither-page-header .dither-page-description {
         font-size: calc(10px * var(--sb-body-scale));
         line-height: 1.65;
         margin-top: 10px;
     }
 
-    .dither-content-stack {
+.dither-content-stack {
         gap: 8px;
         padding: 0 var(--airport-sidebar-inset, 16px) 16px;
     }
+
 .dither-section-flow [data-ui="text-pill-list-item"] {
         margin-left: 0;
         margin-right: 0;
         width: 100%;
     }
 
-    .dither-page-panel .atc-code-pill {
+.dither-page-panel .atc-code-pill {
         font-size: 10px;
         min-width: 45px;
         padding: 4px 8px;
     }
 
-    .aircraft-preview-card {
+.aircraft-preview-card {
         bottom: 16px;
         max-width: calc(100vw - 26px);
         right: 16px;
         width: 264px;
     }
 
-    .aircraft-preview-card__media-slot {
+.aircraft-preview-card__media-slot {
         bottom: calc(100% - 18px);
     }
 
-    .aircraft-preview-metadata-card {
+.aircraft-preview-metadata-card {
         padding: 14px;
     }
 
-    .aircraft-preview-media-card {
+.aircraft-preview-media-card {
         height: 93px;
     }
+
 .aircraft-preview-meta-row__label {
         font-size: 7px;
     }
 
-    .aircraft-preview-metadata {
+.aircraft-preview-metadata {
         gap: 3px;
     }
 
-    .aircraft-preview-meta-row {
+.aircraft-preview-meta-row {
         gap: 10px;
     }
 
-    .aircraft-preview-meta-row__value {
+.aircraft-preview-meta-row__value {
         font-size: 9px;
     }
 
-    .aircraft-preview-card__track-btn {
+.aircraft-preview-card__track-btn {
         font-size: 10px;
         margin-top: 11px;
         padding: 9px 11px;
     }
 }
 
-/* Home search input rail. The discovery / search rows below own their own
-   grid (see AirportListRow); these vars now only drive the search field's
-.search-screen .dither-content-stack {
-    padding-inline: 20px;
-}
-
-/* The page-title tick is structural, not a live operational signal. */
-
-/* Group rhythm: whitespace does the grouping (no boxes / dividing lines) —
-   tight rows inside a group, a 22px gap between one group and the next. */
-
-/* Breathing room between a group's header (tick + label) and its first row.
-   .dither-list zeroes margin-block globally, so scope the gap to the home
-   directory rather than fighting it with a utility class. */
 @media (min-width: 768px) {
 .search-screen .dither-content-stack {
         padding-inline: var(--airport-sidebar-inset, 16px);
     }
 }
 
-/* Floating map kit composition. Desktop explorer pages now treat the map as
-   the full canvas and lift navigation chrome over it as independent panels. */
 .airport-map-kit {
     --map-kit-inset: 10px;
     --map-plane-inset: 0px;
@@ -4798,13 +4177,8 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     z-index: 0;
 }
 
-/* The phone workspace is a full-bleed map. Its stage already terminates at
-   the physical viewport, so the desktop composition outline reads as an
-   accidental frame on iOS. */
 .airport-map-kit[data-client-mobile-device="true"] .airport-map-stage,
-:root[data-theme="dark"]
-    .airport-map-kit[data-client-mobile-device="true"]
-    .airport-map-stage {
+:root[data-theme="dark"] .airport-map-kit[data-client-mobile-device="true"] .airport-map-stage {
     border-width: 0;
     box-shadow: none;
 }
@@ -4839,35 +4213,18 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     border-radius: 0;
 }
 
-/* Leaflet ships `.leaflet-map-pane` at z-index: 400 — that single value
-   pulls the entire map (every tile / overlay / marker pane underneath)
-   above any sibling page-level UI in the same stacking context. Every
-   .leaflet-container in this app (desktop airport-map-kit, mobile detail
-   pages, flight explorer) needs the same compression, otherwise the map
-   chrome hit-tests on top of the toolbar / sidebar overlay. The map
-   container already owns a stacking context, so the relative ordering of
-   Leaflet's child panes is contained; collapsing just the map-pane to a
-   local single-digit z keeps every --z-index-* token (≥ 20) above the
-   map without touching the internal pane order Leaflet relies on. */
 .leaflet-map-pane {
     z-index: 1;
 }
-
-/* The bottom-left range scale clears the full-width desktop sidebar on
-   desktop/tablet and mobile landscape. Portrait uses a bottom-sheet sidebar. */
 @media (min-width: 768px) {
-.airport-map-kit:has(.airport-desktop-sidebar)
-        .z-map-legend {
+.airport-map-kit:has(.airport-desktop-sidebar) .z-map-legend {
         left: calc(
             var(--app-sidebar-width) + var(--app-safe-area-left, 0px) + 16px
         );
     }
 }
 
-/* Landscape phones below 768px still show the desktop sidebar via the mobile
-   landscape exception, so offset there too. */
-.airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"]:has(.airport-desktop-sidebar)
-    .z-map-legend {
+.airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"]:has(.airport-desktop-sidebar) .z-map-legend {
     left: calc(
         var(--app-sidebar-width) + var(--app-safe-area-left, 0px) + 16px
     );
@@ -4876,11 +4233,8 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
 .airport-map-kit--sidebar-open .airport-desktop-sidebar {
     box-shadow: var(--app-map-sidebar-shadow);
 }
-
 .airport-map-kit .airport-desktop-sidebar > .h-full,
 .airport-map-kit .airport-desktop-sidebar .sidebar-shell {
-    border-radius: calc(var(--atc-radius-shell) - 2px);
-    height: 100%;
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior-y: contain;
@@ -4955,10 +4309,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     padding-top: 2px;
 }
 
-/* Detail filters are one joined matrix, matching the airport metrics. The
-   wrapper owns the sole milky surface, border, rim, and rounded perimeter;
-   cells sit flush so this reads as one ordered control rather than four cards. */
-
 .airport-sidebar-panel [data-ui="metric-card"],
 .flight-sidebar-panel [data-ui="metric-card"],
 .flight-sidebar-panel [data-ui="metric-card"] {
@@ -4982,9 +4332,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
 .flight-sidebar-panel [data-ui="filter-card"]:not([data-active="true"]):not([data-state="open"]) {
     background: transparent;
 }
-
-/* Resting filter cells inherit the shell's shared frosted field. A selected
-   or open cell uses only a light signal wash, never a separate card surface. */
 
 .airport-sidebar-panel [data-ui="metric-card"]:nth-child(odd),
 .flight-sidebar-panel [data-ui="metric-card"]:nth-child(odd) {
@@ -5018,9 +4365,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     opacity: 0;
 }
 
-/* The active filter tile is a subtle --atc-text wash (not the ink capsule),
-   so its value/label must stay in resting ink — NOT --atc-click-fg, which is
-   near-white and vanishes on the light wash in light theme. */
 .airport-sidebar-panel [data-ui="filter-card"][data-active="true"] [data-ui="filter-value"],
 .airport-sidebar-panel [data-ui="filter-card"][data-state="open"] [data-ui="filter-value"],
 .flight-sidebar-panel [data-ui="filter-card"][data-active="true"] [data-ui="filter-value"],
@@ -5035,8 +4379,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     color: var(--atc-dim);
 }
 
-/* Route is a secondary toggle. A neutral-gray wash marks its active state
-   without competing with the tracked target. */
 .airport-sidebar-panel [data-ui="filter-card"][data-tone="accent"][data-active="true"],
 .flight-sidebar-panel [data-ui="filter-card"][data-tone="accent"][data-active="true"] {
     background: color-mix(in oklab, var(--atc-text) 10%, var(--atc-control-surface));
@@ -5120,12 +4462,7 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
 .flight-sidebar-panel [data-ui="filter-card"] {
     min-height: 46px;
 }
-
 .airport-map-kit .airport-map-menu {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background: transparent;
-    border: 0;
     height: auto;
     inset: var(--map-kit-inset)
         calc(var(--map-kit-inset) + var(--app-safe-area-right, 0px)) auto auto;
@@ -5147,61 +4484,50 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
         --map-kit-gap: 10px;
     }
 
-    .airport-map-kit .sidebar-shell,
-    .airport-map-kit .airport-sidebar-panel {
+.airport-map-kit .sidebar-shell,
+.airport-map-kit .airport-sidebar-panel {
         --airport-sidebar-inset: 14px;
     }
 
-    /* Inner shell shares the outer wrapper's radius so the glass-panel
-       feels coherent with the home page's dither panel. Previously the
-       inner used the full shell value (2px larger than the outer's
-       clipped radius) which made the inner corners look inflated
-       against the home page's fully-aligned dither panel. */
-    .airport-map-kit .airport-desktop-sidebar > .h-full,
-    .airport-map-kit .airport-desktop-sidebar .sidebar-shell {
+.airport-map-kit .airport-desktop-sidebar > .h-full,
+.airport-map-kit .airport-desktop-sidebar .sidebar-shell {
         border-radius: var(--atc-radius-shell);
     }
 
-    .airport-map-kit .sidebar-top-dock {
+.airport-map-kit .sidebar-top-dock {
         background: transparent;
         height: 42px;
         padding: 0 14px;
     }
 
-    /* h1 is the CODE line (primary), the following div is the airport name
-       (recedes), and .font-mono carries the city/country · coordinates meta
-       line. */
-
-    .airport-map-kit .aircraft-table-card {
+.airport-map-kit .aircraft-table-card {
         height: 42px;
         min-height: 42px;
         padding-block: 5px;
     }
 
-    .airport-map-kit .aircraft-table-row-glyph {
+.airport-map-kit .aircraft-table-row-glyph {
         border-radius: 3px;
         height: 14px;
         width: 14px;
     }
 
-    .airport-map-kit .aircraft-table-row-glyph svg {
+.airport-map-kit .aircraft-table-row-glyph svg {
         height: 10px;
         width: 10px;
     }
 
-    .airport-map-kit .aircraft-table-callsign {
+.airport-map-kit .aircraft-table-callsign {
         font-size: calc(10px * var(--sb-body-scale)) !important;
     }
 
-    .airport-map-kit .aircraft-table-airline-logo {
+.airport-map-kit .aircraft-table-airline-logo {
         height: 10px;
         margin-right: 0;
         width: 16px;
     }
 
-    .airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"]
-        .airport-desktop-sidebar
-        .sidebar-shell {
+.airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"] .airport-desktop-sidebar .sidebar-shell {
         overflow-x: hidden;
         overflow-y: auto;
         overscroll-behavior-y: contain;
@@ -5210,29 +4536,20 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
         -webkit-overflow-scrolling: touch;
     }
 
-    .airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"]
-        .sidebar-shell-body,
-    .airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"]
-        .sidebar-shell-main,
-    .airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"]
-        .airport-sidebar-content,
-    .airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"]
-        .aircraft-table-shell,
-    .airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"]
-        .aircraft-table-scroll-shell {
+.airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"] .sidebar-shell-body,
+.airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"] .sidebar-shell-main,
+.airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"] .airport-sidebar-content,
+.airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"] .aircraft-table-shell,
+.airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"] .aircraft-table-scroll-shell {
         flex: none;
         height: auto;
         min-height: 0;
         overflow: visible;
     }
 
-    .airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"]
-        .app-panel-transition,
-    .airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"]
-        .nearby-row-enter,
-    .airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"]
-        .app-list-motion
-        > * {
+.airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"] .app-panel-transition,
+.airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"] .nearby-row-enter,
+.airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"] .app-list-motion > * {
         animation: none;
         transform: none;
         transition: none;
@@ -5245,15 +4562,11 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
         gap: 0;
     }
 
-    .airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"] {
+.airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"] {
         --app-sidebar-width: 20rem;
     }
 
-    /* h1 is the CODE line (primary), the following div is the airport name
-       (recedes), and .font-mono carries the city/country · coordinates meta
-       line. */
-
-    .airport-map-kit .airport-desktop-sidebar {
+.airport-map-kit .airport-desktop-sidebar {
         bottom: auto;
         border-radius: 0 var(--atc-radius-shell) var(--atc-radius-shell) 0;
         flex: 0 0 var(--app-sidebar-width);
@@ -5265,91 +4578,69 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
         top: auto;
     }
 
-    .airport-map-kit .airport-desktop-sidebar > .h-full,
-    .airport-map-kit .airport-desktop-sidebar .sidebar-shell {
+.airport-map-kit .airport-desktop-sidebar > .h-full,
+.airport-map-kit .airport-desktop-sidebar .sidebar-shell {
         border-radius: 0 var(--atc-radius-shell) var(--atc-radius-shell) 0;
     }
 
-    .airport-map-kit .airport-sidebar-panel,
-    .airport-map-kit .flight-sidebar-panel,
-    .airport-map-kit .sidebar-shell {
+.airport-map-kit .airport-sidebar-panel,
+.airport-map-kit .flight-sidebar-panel,
+.airport-map-kit .sidebar-shell {
         box-shadow:
             1px 0 0 color-mix(in oklab, var(--atc-line-strong) 56%, transparent),
             14px 0 32px color-mix(in oklab, var(--atc-text) 5%, transparent);
     }
 
-    /* Full-bleed map: the plane spans the whole kit and sits UNDER the
-       floating sidebar (z:0 vs sidebar z:300), so the sidebar's translucent
-       glass reveals the live map behind it. mapViewportOffset.ts already
-       compensates the fit/center by the sidebar occlusion width, so the
-       airport focus stays clear of the panel. */
-    .airport-map-kit .airport-map-stage {
+.airport-map-kit .airport-map-stage {
         height: auto;
         inset: 0;
         position: absolute;
         width: auto;
     }
 
-    .airport-map-kit[data-client-horizontal-obstruction="true"][data-client-orientation="landscape"]
-        .airport-desktop-sidebar {
+.airport-map-kit[data-client-horizontal-obstruction="true"][data-client-orientation="landscape"] .airport-desktop-sidebar {
         box-sizing: border-box;
         left: auto;
-        /* Widen the panel by the Dynamic-Island inset so insetting the content
-           past the island below does not steal room from the content area. */
+        
         flex-basis: calc(
             var(--app-sidebar-width) + var(--app-safe-area-left, 0px)
         );
         padding-left: 0;
     }
 
-    .airport-map-kit[data-client-horizontal-obstruction="true"][data-client-orientation="landscape"]
-        .airport-desktop-sidebar
-        > .h-full {
+.airport-map-kit[data-client-horizontal-obstruction="true"][data-client-orientation="landscape"] .airport-desktop-sidebar > .h-full {
         width: 100% !important;
     }
 
-    /* The frosted shell bleeds to the screen edge; only the content inside is
-       inset past the Dynamic Island. Padding on the frosted element keeps the
-       blur filling the safe-area strip while the logo/cards/text clear the
-       island. */
-    .airport-map-kit[data-client-horizontal-obstruction="true"][data-client-orientation="landscape"]
-        .airport-desktop-sidebar
-        .sidebar-shell {
+.airport-map-kit[data-client-horizontal-obstruction="true"][data-client-orientation="landscape"] .airport-desktop-sidebar .sidebar-shell {
         box-sizing: border-box;
         padding-left: var(--app-safe-area-left, 0px);
     }
 
-    .airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"]
-        [data-ui="metric-grid"] {
+.airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"] [data-ui="metric-grid"] {
         margin-bottom: 5px;
     }
 
-    .airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"]
-        [data-ui="metric-card"] {
+.airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"] [data-ui="metric-card"] {
         min-height: 32px;
     }
 
-    .airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"]
-        [data-ui="metric-card"][data-layout="split"] {
+.airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"] [data-ui="metric-card"][data-layout="split"] {
         gap: 5px;
         min-height: 32px;
         padding-left: 8px;
         padding-right: 8px;
     }
 
-    .airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"]
-        [data-ui="metric-card"][data-layout="split"]
-        [data-ui="metric-value"] {
+.airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"] [data-ui="metric-card"][data-layout="split"] [data-ui="metric-value"] {
         font-size: 16px;
     }
 
-    .airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"]
-        [data-ui="filter-card"] {
+.airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"] [data-ui="filter-card"] {
         min-height: 32px;
     }
 
-    .airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"]
-        .aircraft-table-list-card {
+.airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"] .aircraft-table-list-card {
         margin-top: 3px;
     }
 }
@@ -5361,42 +4652,34 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
 }
 
 @media (min-width: 640px) and (max-height: 480px) {
-.airport-map-kit[data-client-orientation="landscape"]
-        [data-ui="metric-grid"] {
+.airport-map-kit[data-client-orientation="landscape"] [data-ui="metric-grid"] {
         margin-bottom: 4px;
     }
 
-    .airport-map-kit[data-client-orientation="landscape"]
-        [data-ui="metric-card"] {
+.airport-map-kit[data-client-orientation="landscape"] [data-ui="metric-card"] {
         min-height: 30px;
     }
 
-    .airport-map-kit[data-client-orientation="landscape"]
-        [data-ui="metric-card"][data-layout="split"] {
+.airport-map-kit[data-client-orientation="landscape"] [data-ui="metric-card"][data-layout="split"] {
         gap: 5px;
         min-height: 30px;
     }
 
-    .airport-map-kit[data-client-orientation="landscape"]
-        [data-ui="metric-card"][data-layout="split"]
-        [data-ui="metric-value"] {
+.airport-map-kit[data-client-orientation="landscape"] [data-ui="metric-card"][data-layout="split"] [data-ui="metric-value"] {
         font-size: 15px;
     }
 
-    .airport-map-kit[data-client-orientation="landscape"]
-        [data-ui="filter-grid"] {
+.airport-map-kit[data-client-orientation="landscape"] [data-ui="filter-grid"] {
         gap: 1px;
         padding-bottom: 1px;
         padding-top: 1px;
     }
 
-    .airport-map-kit[data-client-orientation="landscape"]
-        [data-ui="filter-card"] {
+.airport-map-kit[data-client-orientation="landscape"] [data-ui="filter-card"] {
         min-height: 28px;
     }
 
-    .airport-map-kit[data-client-orientation="landscape"]
-        .aircraft-table-list-card {
+.airport-map-kit[data-client-orientation="landscape"] .aircraft-table-list-card {
         margin-top: 2px;
     }
 }
@@ -5420,12 +4703,11 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
         padding: 0 16px;
         pointer-events: none;
         position: fixed;
-        /* Stays above the mobile sidebar overlay so the toolbar pill (with
-           the sidebar-close button) is always reachable from the list. */
+        
         z-index: var(--z-index-map-ui-floating);
     }
 
-    .airport-map-menu--mobile [data-ui="toolbar"] {
+.airport-map-menu--mobile [data-ui="toolbar"] {
         box-shadow:
             var(--app-toolbar-shadow),
             var(--atc-toolbar-inset-shadow),
@@ -5434,9 +4716,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     }
 }
 
-/* Visual cohesion pass: one quiet application shell, one map canvas, and one
-   compact control rail. These overrides intentionally replace the older
-   floating-card silhouette rather than adding a third treatment. */
 .dither-page-shell {
     background: var(--atc-bg);
 }
@@ -5465,29 +4744,16 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     border-radius: var(--atc-radius-card);
 }
 
-/* The map is the rich surface. The rail is a true solid column; its inner
-   controls, not its scrolling background, own the glass material. */
-
-.airport-map-kit .airport-desktop-sidebar > .h-full,
-.airport-map-kit .airport-desktop-sidebar .sidebar-shell {
-    border-radius: 0;
-}
-
 .airport-map-kit .airport-desktop-sidebar > .app-panel-transition {
     height: 100%;
 }
+
 .airport-desktop-sidebar {
     background: var(--app-page-chrome-bg);
     border-right: 1px solid color-mix(in oklab, var(--atc-text) 12%, transparent);
     box-shadow: 1px 0 0 color-mix(in oklab, var(--app-frost-tint) 72%, transparent);
 }
 
-/* A mobile detail overlay fills the map viewport, so it has no adjacent map
-   edge to separate. Keep the content surface free of desktop-only seams. */
-
-/* The dark desktop shell supplies a map-edge shadow with a more specific
-   selector. A full-width mobile overlay has no map edge, so explicitly keep
-   that desktop shadow out as well. */
 :root[data-theme="dark"] .airport-map-kit .sidebar-shell[data-mobile-overlay="true"] {
     box-shadow: none;
 }
@@ -5498,24 +4764,12 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     --atc-radius-shell: 16px;
 }
 
-.dither-page-panel:not(.plane-hunter-panel) {
-    background: var(--atc-control-surface);
-    box-shadow: var(--atc-control-inset-shadow), 1px 0 0 color-mix(in oklab, var(--atc-text) 10%, transparent);
-    -webkit-backdrop-filter: var(--app-frost-strong);
-    backdrop-filter: var(--app-frost-strong);
-}
-
-/* Home directory: identifiers provide hierarchy over a neutral photographic
-   backdrop. The surface treatment lives in soft-surfaces.css. */
 .search-screen {
 --lr-chip-col: 36px;
 }
 
-/* Shared first-screen wayfinding system. Static routes use the same 36px
-   identity rail and stable reading axes as airport and flight sidebars. */
 .dither-page-shell {
-    --home-wayfinding-content: #fff;
-    --home-wayfinding-divider: color-mix(
+--home-wayfinding-divider: color-mix(
         in oklab,
         var(--atc-text) 12%,
         transparent
@@ -5533,8 +4787,7 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
 }
 
 :root[data-theme="dark"] .dither-page-shell {
-    --home-wayfinding-content: #000;
-    --home-wayfinding-neutral-rail: color-mix(
+--home-wayfinding-neutral-rail: color-mix(
         in oklab,
         var(--atc-text) 18%,
         var(--app-frost-tint)
@@ -5542,25 +4795,12 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     --home-wayfinding-neutral-rail-fg: var(--atc-text);
 }
 
-.dither-page-panel:not(.plane-hunter-panel),
-:root[data-theme="dark"] .dither-page-panel:not(.plane-hunter-panel) {
-    background: var(--home-wayfinding-content);
-    box-shadow: 1px 0 0 var(--home-wayfinding-divider);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-}
-
-/* Shared rail-stage motion. First-screen and live tracking surfaces keep the
-   36px color block and content baselines static; only the glyph inside the rail
-   reports that its signal is online. */
 :is(.dither-page-shell, .sidebar-shell) [data-motion-rail="true"] {
     contain: paint;
     overflow: hidden;
 }
 
-:is(.dither-page-shell, .sidebar-shell)
-    [data-motion-rail="true"]
-    .wayfinding-rail-glyph {
+:is(.dither-page-shell, .sidebar-shell) [data-motion-rail="true"] .wayfinding-rail-glyph {
     animation-delay: var(--rail-motion-delay, 28ms);
     animation-duration: 240ms;
     animation-fill-mode: backwards;
@@ -5570,28 +4810,18 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
         opacity 150ms var(--motion-ease-out);
 }
 
-/* Mobile Safari can rasterize a transformed SVG glyph for a frame and leave
-   the first-screen identity mark visibly soft. All first-screen routes share
-   DitherPageShell, so keep their mobile rail stage and glyph fully static while
-   preserving the independent rail motion on desktop and live workspaces. */
-.dither-page-shell[data-client-mobile-device="true"]
-    [data-motion-rail="true"]
-    .wayfinding-rail-glyph {
+.dither-page-shell[data-client-mobile-device="true"] [data-motion-rail="true"] .wayfinding-rail-glyph {
     animation: none !important;
     transform: none !important;
     transition: none !important;
 }
 
-:is(.dither-page-shell, .sidebar-shell)
-    [data-motion-kind="identity"]
-    .wayfinding-rail-glyph,
+:is(.dither-page-shell, .sidebar-shell) [data-motion-kind="identity"] .wayfinding-rail-glyph,
 .dither-page-shell [data-motion-kind="navigation"] .wayfinding-rail-glyph {
     animation-name: rail-flight-signal-enter;
 }
 
-:is(.dither-page-shell, .sidebar-shell)
-    [data-motion-kind="search"]
-    .wayfinding-rail-glyph {
+:is(.dither-page-shell, .sidebar-shell) [data-motion-kind="search"] .wayfinding-rail-glyph {
     animation-name: rail-search-signal-enter;
 }
 
@@ -5610,21 +4840,12 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     animation-name: rail-code-signal-enter;
 }
 
-:is(.dither-page-shell, .sidebar-shell)
-    [data-motion-kind="instrument"]
-    .wayfinding-rail-glyph,
-:is(.dither-page-shell, .sidebar-shell)
-    [data-motion-kind="status"]
-    .wayfinding-rail-glyph {
+:is(.dither-page-shell, .sidebar-shell) [data-motion-kind="instrument"] .wayfinding-rail-glyph,
+:is(.dither-page-shell, .sidebar-shell) [data-motion-kind="status"] .wayfinding-rail-glyph {
     animation-name: rail-status-signal-enter;
 }
 
-/* A stroke replay is semantic, not ambient. Components remount the affected
-   glyph only after a filter action or an instrument-state transition. */
-:is(.dither-page-shell, .sidebar-shell)
-    .wayfinding-stroke-replay
-    svg
-    :is(path, line, polyline, polygon, circle, ellipse, rect) {
+:is(.dither-page-shell, .sidebar-shell) .wayfinding-stroke-replay svg :is(path, line, polyline, polygon, circle, ellipse, rect) {
     animation: rail-stroke-replay 420ms var(--motion-ease-out);
 }
 
@@ -5701,59 +4922,36 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
         stroke-dashoffset: 0;
     }
 }
-
-.search-screen .airport-list-row--nearby:hover
-    [data-motion-kind="navigation"]
-    .wayfinding-rail-glyph,
-.search-screen .airport-list-row--nearby:focus-visible
-    [data-motion-kind="navigation"]
-    .wayfinding-rail-glyph {
+.search-screen .airport-list-row--nearby:hover [data-motion-kind="navigation"] .wayfinding-rail-glyph,
+.search-screen .airport-list-row--nearby:focus-visible [data-motion-kind="navigation"] .wayfinding-rail-glyph {
     transform: translate3d(1px, -1px, 0) rotate(4deg) scale(1.04);
 }
 
-.search-screen .airport-list-row--directory:hover
-    [data-motion-kind="code"]
-    .wayfinding-rail-glyph,
-.search-screen .airport-list-row--directory:focus-visible
-    [data-motion-kind="code"]
-    .wayfinding-rail-glyph {
+.search-screen .airport-list-row--directory:hover [data-motion-kind="code"] .wayfinding-rail-glyph,
+.search-screen .airport-list-row--directory:focus-visible [data-motion-kind="code"] .wayfinding-rail-glyph {
     transform: translateY(-1px) scale(1.04);
 }
 
-/* Legacy list/page entrance hooks cannot move a first-screen reading surface;
-   the rail glyphs above own all route and search-state arrival feedback. */
 .dither-page-shell .app-list-motion > * {
     animation: none;
 }
 
-/* Live workspaces use the same stable-stage rule: changing views and incoming
-   list data must not re-enter the whole sidebar. Closing transitions and GSAP
-   reorder motion remain intact because those are interaction/state geometry. */
 .sidebar-shell .app-panel-transition,
 .sidebar-shell .app-list-motion > * {
     animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
-:is(.dither-page-shell, .sidebar-shell)
-        [data-motion-rail="true"]
-        .wayfinding-rail-glyph {
+:is(.dither-page-shell, .sidebar-shell) [data-motion-rail="true"] .wayfinding-rail-glyph {
         animation: none !important;
         transform: none !important;
         transition: none !important;
     }
 
-    :is(.dither-page-shell, .sidebar-shell)
-        .wayfinding-stroke-replay
-        svg
-        :is(path, line, polyline, polygon, circle, ellipse, rect) {
+:is(.dither-page-shell, .sidebar-shell) .wayfinding-stroke-replay svg :is(path, line, polyline, polygon, circle, ellipse, rect) {
         animation: none !important;
         stroke-dasharray: none !important;
         stroke-dashoffset: 0 !important;
     }
-}
-
-.dither-page-body {
-    background: var(--home-wayfinding-content);
 }
 
 .search-screen .dither-section-flow > .dither-list {
@@ -5779,11 +4977,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     color: var(--atc-dim);
 }
 
-/* Tracking wayfinding trial — research from MTA, Schiphol and airport
-   standards points to a consistent information grammar rather than a single
-   sign-board surface: compact identifiers, one clear primary reading, then
-   quiet operational metadata. The sidebar width remains the same everywhere;
-   hierarchy comes from type and sequence, never from a wider rail. */
 .search-screen .dither-content-stack {
     display: flex;
     padding-bottom: 0;
@@ -5835,9 +5028,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     margin-bottom: 2px;
 }
 
-/* Directory rows have no icon or code in the rail, but the wayfinding edge
-   must continue through the entire joined list. This visual-only strip keeps
-   the 36px rail and 48px content axis intact without inventing row semantics. */
 .search-screen .airport-discovery-topic .dither-list .group[data-has-pill="false"]::before,
 .search-screen .airport-search-results .dither-list .group[data-has-pill="false"]::before {
     background: var(--home-wayfinding-neutral-rail);
@@ -5865,13 +5055,13 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     padding: 10px 0 0;
     width: 100%;
 }
+
 .search-screen .dither-list .airport-list-row--directory > .airport-list-row__copy {
     padding-bottom: 17px;
     padding-top: 10px;
 }
 
-.search-screen .airport-discovery-topic .dither-list .group[data-has-pill="false"]
-    > span:first-child {
+.search-screen .airport-discovery-topic .dither-list .group[data-has-pill="false"] > span:first-child {
     align-self: center;
     background: transparent;
     color: inherit;
@@ -5916,8 +5106,7 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     width: 100%;
 }
 
-.search-screen .airport-search-results .dither-list .group[data-has-pill="false"]
-    > span:first-child {
+.search-screen .airport-search-results .dither-list .group[data-has-pill="false"] > span:first-child {
     align-self: center;
     background: transparent;
     color: inherit;
@@ -5939,16 +5128,10 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     width: 100%;
 }
 
-/* Final airport-wayfinding filter resolution. This must remain after the
-   legacy filter recipes above so each cell is a true full-height rail plus
-   one neutral content field. */
-
 .airport-map-kit .aircraft-table-list-card {
     margin-top: 0;
 }
 
-/* Nearby traffic is the continuation of the same sign stack. This late
-   resolution intentionally outranks older density overrides. */
 .airport-map-kit .aircraft-table-card {
     gap: 0 !important;
 }
@@ -5957,17 +5140,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     padding-top: 11px !important;
 }
 
-.airport-map-kit .aircraft-table-row--selected .aircraft-table-row-glyph,
-.airport-map-kit .aircraft-table-row--selected.aircraft-table-row--active
-    .aircraft-table-row-glyph {
-    background: var(--airport-wayfinding-neutral-rail-active) !important;
-    color: var(--airport-wayfinding-neutral-rail-fg) !important;
-}
-
-/* Here Debug is a floating instrument, but its internal construction follows
-   the joined wayfinding system: one 36px identity rail, flat fields, and one
-   continuous action row. The outer edge remains slightly softened so the
-   panel still reads as an overlay above the map. */
 .here-debug-panel {
     --here-debug-surface: #fff;
     --here-debug-divider: color-mix(
@@ -6158,16 +5330,12 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
 
 @media (prefers-reduced-motion: reduce) {
 .here-debug-panel__field,
-    .here-debug-panel__actions button {
+.here-debug-panel__actions button {
         transition: none;
     }
 }
 
-/* Neutral state and provider surfaces. The restrained UI accent lives in
-   soft-surfaces.css and does not recolor aircraft or trace geometry. */
 :root {
-    --atc-signal-accent: oklch(0.62 0 0);
-    --atc-signal-accent-fg: oklch(0.99 0 0);
     --atc-signal-secondary-action: oklch(0.48 0 0);
     --atc-signal-secondary-action-fg: oklch(0.97 0 0);
     --atc-provider-sign: color-mix(in oklab, var(--atc-text) 3%, var(--app-frost-tint));
@@ -6175,8 +5343,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
 }
 
 :root[data-theme="dark"] {
-    --atc-signal-accent: oklch(0.74 0 0);
-    --atc-signal-accent-fg: oklch(0.18 0 0);
     --atc-signal-secondary-action: oklch(0.52 0 0);
     --atc-signal-secondary-action-fg: oklch(0.97 0 0);
 }
@@ -6191,9 +5357,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     --airport-wayfinding-secondary: oklch(0.52 0 0);
 }
 
-/* Final typography resolution. The airport dashboard is the densest screen,
-   so its hierarchy is made explicit here without changing its geometry or
-   monochrome palette. */
 .leaflet-container {
     font-family: var(--font-sans);
 }
@@ -6220,6 +5383,7 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     font-size: calc(25px * var(--sb-body-scale));
     font-weight: var(--weight-medium);
 }
+
 .airport-map-kit .aircraft-table-callsign {
     font-size: calc(12.5px * var(--sb-body-scale));
 }
@@ -6232,10 +5396,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     font-weight: var(--weight-light);
 }
 
-/* A restrained smoked-glass finish for operational side rails. The material
-   is drawn entirely inside each existing color block: a hairline rim and a
-   broad, low-contrast sheen preserve the rail's state color and continuity
-   without turning in-flow wayfinding surfaces into floating glass cards. */
 :root {
     --wayfinding-rail-material:
         linear-gradient(
@@ -6271,6 +5431,7 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
             rgb(0 0 0 / 0.09) 100%
         );
 }
+
 .wayfinding-rail,
 .wayfinding-metric__rail,
 .aircraft-preview-wayfinding-rail,

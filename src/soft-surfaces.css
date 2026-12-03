@@ -215,32 +215,33 @@
     width: 18px;
     height: 18px;
 }
+
 @media (max-width: 768px) {
 .lg-toolbar {
         gap: 7px;
     }
 
-    .lg-toolbar-group.lg-glass {
+.lg-toolbar-group.lg-glass {
         height: 52px;
         gap: 2px;
         padding: 5px 8px;
         border-radius: 9999px;
     }
 
-    .lg-toolbar-item {
+.lg-toolbar-item {
         min-width: 46px;
         height: 42px;
         padding: 0 10px;
         border-radius: 9999px;
     }
 
-    .lg-toolbar-item > svg,
-    .lg-toolbar-item .adsbao-toolbar-badge-wrap > svg {
+.lg-toolbar-item > svg,
+.lg-toolbar-item .adsbao-toolbar-badge-wrap > svg {
         width: 22px;
         height: 22px;
     }
 
-    .lg-toolbar-item:only-child {
+.lg-toolbar-item:only-child {
         min-width: 52px;
         width: 52px;
         height: 52px;
@@ -249,7 +250,7 @@
         border-radius: 9999px;
     }
 
-    .lg-toolbar .lg-menu > .lg-button {
+.lg-toolbar .lg-menu > .lg-button {
         --lg-control-size: 52px;
         width: 52px;
         height: 52px;
@@ -258,13 +259,13 @@
         border-radius: 9999px;
     }
 
-    .lg-toolbar .lg-menu > .lg-button > svg {
+.lg-toolbar .lg-menu > .lg-button > svg {
         width: 22px;
         height: 22px;
     }
 
-    .home-search-bar .lg-input,
-    .aircraft-table-search-row .lg-input {
+.home-search-bar .lg-input,
+.aircraft-table-search-row .lg-input {
         --lg-control-size: 50px;
         --lg-control-pad: 16px;
         --lg-control-font: 16px;
@@ -272,21 +273,21 @@
         border-radius: 9999px;
     }
 
-    :is(.home-search-bar, .aircraft-table-search-row) .lg-input input {
+:is(.home-search-bar, .aircraft-table-search-row) .lg-input input {
         font-size: 16px;
     }
 
-    :is(.home-search-bar, .aircraft-table-search-row) .lg-input-icon {
+:is(.home-search-bar, .aircraft-table-search-row) .lg-input-icon {
         width: 20px;
         height: 20px;
     }
 
-    :is(.home-search-bar, .aircraft-table-search-row) .lg-input-clear {
+:is(.home-search-bar, .aircraft-table-search-row) .lg-input-clear {
         width: 36px;
         height: 36px;
     }
 
-    :is(.home-search-bar, .aircraft-table-search-row) .lg-input-clear svg {
+:is(.home-search-bar, .aircraft-table-search-row) .lg-input-clear svg {
         width: 16px;
         height: 16px;
     }
@@ -380,28 +381,25 @@
 .airport-map-kit {
     --wayfinding-traffic-row-height: 38px;
 }
+
 @media (max-width: 767px), (pointer: coarse) {
 .airport-map-kit .airport-map-stage::after {
         display: none;
     }
 }
 
-:root[data-theme] :is(.dither-page-panel:not(.plane-hunter-panel),
-    .airport-map-kit .sidebar-shell, .mobile-secondary-sheet, .map-settings-sheet,
-    [data-ui="mobile-preview-card"]) {
+:root[data-theme] :is(.dither-page-panel:not(.plane-hunter-panel), .airport-map-kit .sidebar-shell, .mobile-secondary-sheet, .map-settings-sheet, [data-ui="mobile-preview-card"]) {
     --atc-text: var(--soft-reading-ink);
     --atc-dim: var(--soft-label);
     --atc-faint: var(--soft-faint);
     --airport-wayfinding-content: transparent;
-    --home-wayfinding-content: transparent;
-    --app-frost-tint: var(--soft-paper);
+--app-frost-tint: var(--soft-paper);
     --sidebar: var(--soft-column);
 }
 
 /* ==========================================================================
    SEGMENTED FLOATING ISLANDS ARCHITECTURE (INVISIBLE STACK + DETACHED ISLANDS)
    ========================================================================== */
-
 .airport-map-kit,
 .dither-page-shell {
     --app-sidebar-width: min(320px, calc(100vw - 28px));
@@ -420,6 +418,7 @@
     backdrop-filter: none !important;
     pointer-events: none;
 }
+
 @media (max-width: 767px) {
 .floating-islands-stack {
         gap: 8px;
@@ -437,19 +436,7 @@
 
 /* Outer-only ambient lift + hairline meniscus outside Glisse's painted --lg-rim
    (zero inset shadow so Glisse's bright inner specular bevel stays 100% uncovered). */
-:is(
-    .floating-island,
-    .mobile-primary-pill,
-    .apple-loading-pill,
-    .map-settings-sheet,
-    [data-ui="mobile-preview-card"],
-    .aircraft-preview-card,
-    [data-ui="menu-surface"],
-    .adsbao-zoom-popover,
-    .soft-modal,
-    .app-status-card,
-    .map-context-notice
-).lg-glass[data-rim] {
+:is( .floating-island, .mobile-primary-pill, .apple-loading-pill, .map-settings-sheet, [data-ui="mobile-preview-card"], .aircraft-preview-card, [data-ui="menu-surface"], .adsbao-zoom-popover, .soft-modal, .app-status-card, .map-context-notice ).lg-glass[data-rim] {
     box-shadow:
         0 0 0 0.5px var(--lg-field-outline),
         0 10px 26px var(--lg-shadow),
@@ -458,34 +445,7 @@
 
 /* Single-layer backdrop-filter discipline: never double-blur descendants inside
    any floating island, popover, preview card, modal, or menu surface. */
-:is(
-    .floating-island,
-    .mobile-secondary-sheet,
-    .map-settings-sheet,
-    [data-ui="mobile-preview-card"],
-    .aircraft-preview-card,
-    .soft-modal,
-    [data-ui="menu-surface"]
-) :is(
-    .floating-island__scroll,
-    .mobile-sheet-overview,
-    .mobile-sheet-flight-list,
-    .mobile-sheet-secondary-scroll,
-    .sidebar-shell-body,
-    .aircraft-table-scroll-shell,
-    .aircraft-table-list-card,
-    .aircraft-table-card,
-    .dither-content-stack,
-    .dither-list,
-    .sidebar-filter-chip,
-    .map-settings-inner,
-    .map-settings-header,
-    .map-settings-body,
-    .map-settings-list-group,
-    .mobile-preview-sign,
-    [data-preview-content],
-    .aircraft-preview-metadata-card
-) {
+:is( .floating-island, .mobile-secondary-sheet, .map-settings-sheet, [data-ui="mobile-preview-card"], .aircraft-preview-card, .soft-modal, [data-ui="menu-surface"] ) :is( .floating-island__scroll, .mobile-sheet-overview, .mobile-sheet-flight-list, .mobile-sheet-secondary-scroll, .sidebar-shell-body, .aircraft-table-scroll-shell, .aircraft-table-list-card, .aircraft-table-card, .dither-content-stack, .dither-list, .sidebar-filter-chip, .map-settings-inner, .map-settings-header, .map-settings-body, .map-settings-list-group, .mobile-preview-sign, [data-preview-content], .aircraft-preview-metadata-card ) {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
 }
@@ -562,8 +522,7 @@
     z-index: var(--z-index-map-panel);
 }
 
-.airport-map-kit[data-client-horizontal-obstruction="true"][data-client-orientation="landscape"]
-    .airport-desktop-sidebar {
+.airport-map-kit[data-client-horizontal-obstruction="true"][data-client-orientation="landscape"] .airport-desktop-sidebar {
     left: calc(14px + var(--app-safe-area-left, 0px));
 }
 
@@ -600,11 +559,12 @@
         opacity 160ms cubic-bezier(0.32, 0.72, 0, 1);
     transition-delay: 0ms;
 }
+
 @media (prefers-reduced-motion: reduce) {
 .airport-map-kit .airport-desktop-sidebar,
-    .airport-map-kit .airport-desktop-sidebar[data-open="false"],
-    .airport-map-kit .airport-desktop-sidebar .floating-island,
-    .airport-map-kit .airport-desktop-sidebar[data-open="false"] .floating-island {
+.airport-map-kit .airport-desktop-sidebar[data-open="false"],
+.airport-map-kit .airport-desktop-sidebar .floating-island,
+.airport-map-kit .airport-desktop-sidebar[data-open="false"] .floating-island {
         transition-duration: 0.01ms !important;
         transition-delay: 0ms !important;
         transform: none !important;
@@ -633,7 +593,6 @@
 /* ==========================================================================
    MOBILE PRIMARY CONTEXT PILL + SECONDARY LIQUID GLASS SHEET (<= 768px)
    ========================================================================== */
-
 .mobile-primary-pill-anchor {
     position: fixed;
     top: max(12px, calc(12px + env(safe-area-inset-top)));
@@ -772,7 +731,6 @@
     from { opacity: 0; }
     to { opacity: 1; }
 }
-
 .mobile-status-card__header {
     display: flex;
     align-items: center;
@@ -1005,6 +963,7 @@
 .mobile-secondary-sheet .lg-sheet-panel[data-dragging] .mobile-secondary-sheet__viewport {
     transition: none;
 }
+
 @media (prefers-reduced-motion: reduce) {
 .mobile-secondary-sheet__viewport {
         transition: none;
@@ -1080,7 +1039,6 @@
 }
 
 /* Legacy mobile open sidebar fallback */
-
 .airport-map-kit .sidebar-shell[data-mobile-overlay="true"] {
     position: absolute;
     top: max(12px, env(safe-area-inset-top));
@@ -1094,19 +1052,20 @@
     pointer-events: none !important;
     overflow: visible !important;
 }
+
 @media (max-width: 768px) {
 .floating-island--flight-list > .floating-island__scroll,
-    .airport-map-kit .sidebar-shell[data-mobile-overlay="true"] .floating-island--flight-list > .floating-island__scroll {
+.airport-map-kit .sidebar-shell[data-mobile-overlay="true"] .floating-island--flight-list > .floating-island__scroll {
         max-height: min(216px, 26dvh);
     }
 
-    .flight-sidebar-panel .floating-island--flight-list > .floating-island__scroll,
-    .airport-map-kit .flight-sidebar-panel[data-mobile-overlay="true"] .floating-island--flight-list > .floating-island__scroll {
+.flight-sidebar-panel .floating-island--flight-list > .floating-island__scroll,
+.airport-map-kit .flight-sidebar-panel[data-mobile-overlay="true"] .floating-island--flight-list > .floating-island__scroll {
         max-height: min(168px, 21dvh);
     }
 
-    .floating-island--secondary > .floating-island__scroll,
-    .airport-map-kit .sidebar-shell[data-mobile-overlay="true"] .floating-island--secondary > .floating-island__scroll {
+.floating-island--secondary > .floating-island__scroll,
+.airport-map-kit .sidebar-shell[data-mobile-overlay="true"] .floating-island--secondary > .floating-island__scroll {
         max-height: min(224px, 27dvh);
     }
 }
@@ -1115,7 +1074,6 @@
    DISCOVERY (/) & EDITORIAL (/changelog, /about, /mechanism) FULL-VIEWPORT FLOW
    Natural document scrolling — zero 320px left-pinned cage or inner scroll clip!
    ========================================================================== */
-
 html:has(.dither-page-shell:not(.plane-hunter-shell)),
 body:has(.dither-page-shell:not(.plane-hunter-shell)) {
     overflow-x: hidden !important;
@@ -1225,8 +1183,7 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
 
 .dither-page-panel:not(.plane-hunter-panel),
 :root[data-theme="dark"] .dither-page-panel:not(.plane-hunter-panel),
-.dither-page-shell[data-client-horizontal-obstruction="true"][data-client-orientation="landscape"]
-    .dither-page-panel:not(.plane-hunter-panel) {
+.dither-page-shell[data-client-horizontal-obstruction="true"][data-client-orientation="landscape"] .dither-page-panel:not(.plane-hunter-panel) {
     position: relative;
     z-index: 2;
     display: flex;
@@ -1255,17 +1212,18 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
 :root[data-theme="dark"] .dither-page-shell[data-page-archetype="discovery"] .page-ambient-stage {
     opacity: 0;
 }
+
 @media (min-width: 769px) {
 .dither-page-panel[data-page-archetype="discovery"]:not(.plane-hunter-panel),
-    :root[data-theme="dark"] .dither-page-panel[data-page-archetype="discovery"]:not(.plane-hunter-panel) {
+:root[data-theme="dark"] .dither-page-panel[data-page-archetype="discovery"]:not(.plane-hunter-panel) {
         width: 100% !important;
         max-width: none !important;
         margin: 0 !important;
         padding: 0 0 112px !important;
     }
 
-    .dither-page-panel[data-page-archetype="editorial"]:not(.plane-hunter-panel),
-    :root[data-theme="dark"] .dither-page-panel[data-page-archetype="editorial"]:not(.plane-hunter-panel) {
+.dither-page-panel[data-page-archetype="editorial"]:not(.plane-hunter-panel),
+:root[data-theme="dark"] .dither-page-panel[data-page-archetype="editorial"]:not(.plane-hunter-panel) {
         width: min(680px, calc(100vw - 48px)) !important;
         max-width: 680px !important;
         margin: 0 auto !important;
@@ -1275,9 +1233,8 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
 
 @media (max-width: 768px) {
 .dither-page-panel:not(.plane-hunter-panel),
-    :root[data-theme="dark"] .dither-page-panel:not(.plane-hunter-panel),
-    .dither-page-shell[data-client-horizontal-obstruction="true"][data-client-orientation="landscape"]
-        .dither-page-panel:not(.plane-hunter-panel) {
+:root[data-theme="dark"] .dither-page-panel:not(.plane-hunter-panel),
+.dither-page-shell[data-client-horizontal-obstruction="true"][data-client-orientation="landscape"] .dither-page-panel:not(.plane-hunter-panel) {
         width: 100% !important;
         max-width: none !important;
         margin: 0 !important;
@@ -1288,15 +1245,15 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
             max(16px, env(safe-area-inset-left)) !important;
     }
 
-    .dither-page-panel[data-page-archetype="discovery"]:not(.plane-hunter-panel),
-    :root[data-theme="dark"] .dither-page-panel[data-page-archetype="discovery"]:not(.plane-hunter-panel) {
+.dither-page-panel[data-page-archetype="discovery"]:not(.plane-hunter-panel),
+:root[data-theme="dark"] .dither-page-panel[data-page-archetype="discovery"]:not(.plane-hunter-panel) {
         padding: 0 0 calc(112px + env(safe-area-inset-bottom)) !important;
     }
 }
 
 @media (prefers-reduced-transparency: reduce) {
 :root .here-debug-panel,
-    :root .atc-toast[data-sonner-toast] {
+:root .atc-toast[data-sonner-toast] {
         background: var(--soft-panel-solid) !important;
         -webkit-backdrop-filter: none !important;
         backdrop-filter: none !important;
@@ -1306,15 +1263,13 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
 .dither-page-body,
 .search-screen .dither-content-stack,
 .search-screen .airport-search-results > *,
-.airport-map-kit :is(.sidebar-shell-body, .sidebar-shell-main, .airport-sidebar-content,
-    .aircraft-table-shell, .aircraft-table-scroll-shell) {
+.airport-map-kit :is(.sidebar-shell-body, .sidebar-shell-main, .airport-sidebar-content, .aircraft-table-shell, .aircraft-table-scroll-shell) {
     background: transparent !important;
 }
 
 /* ==========================================================================
    LIQUID GLASS FLOATING TOOLBARS, REOPEN CIRCLE & POPOVERS
    ========================================================================== */
-
 .airport-map-kit .airport-map-menu,
 .airport-map-menu {
     background: transparent !important;
@@ -1358,6 +1313,7 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
     pointer-events: none;
     z-index: var(--z-index-map-ui-floating);
 }
+
 .map-ctrl-zone,
 .adsbao-glisse-toolbar {
     position: relative;
@@ -1383,6 +1339,7 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
 .page-nav-dock > * {
     pointer-events: auto;
 }
+
 @media (max-width: 768px) {
 .page-nav-dock {
         top: auto;
@@ -1428,9 +1385,10 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
         opacity 150ms cubic-bezier(0.32, 0.72, 0, 1) 0ms,
         visibility 0ms linear 180ms;
 }
+
 @media (prefers-reduced-motion: reduce) {
 .airport-sidebar-reopen-trigger,
-    .airport-sidebar-reopen-trigger[data-visible="false"] {
+.airport-sidebar-reopen-trigger[data-visible="false"] {
         transition-duration: 0.01ms !important;
         transition-delay: 0ms !important;
         transform: none !important;
@@ -1594,7 +1552,6 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
    Outer island R_outer = 28px; Collapse circle 32x32 (R_inner = 16px) at
    exact top: 12px, right: 12px (16 + 12 = 28); Single vertical left keyline = 18px.
    ========================================================================== */
-
 .sidebar-header-island {
     position: relative;
 }
@@ -1861,7 +1818,6 @@ button.sidebar-telemetry-pill:hover {
    Act II: Interactive cinema highlights film carousel with Apple pill controls
    Act III: Centered global airspace explorer stage + Bento network
    ========================================================================== */
-
 .cinema-showcase {
     display: flex;
     flex-direction: column;
@@ -1872,6 +1828,7 @@ button.sidebar-telemetry-pill:hover {
     width: min(1180px, calc(100vw - 48px));
     margin: 0 auto;
 }
+
 @media (max-width: 768px) {
 .cinema-section-inner {
         width: 100%;
@@ -1900,6 +1857,7 @@ button.sidebar-telemetry-pill:hover {
     gap: 20px;
     padding-bottom: 24px;
 }
+
 @media (max-width: 768px) {
 .cinema-hero {
         min-height: 100dvh;
@@ -1912,7 +1870,7 @@ button.sidebar-telemetry-pill:hover {
             max(16px, env(safe-area-inset-left));
     }
 
-    .cinema-hero--compact {
+.cinema-hero--compact {
         min-height: 0;
         justify-content: flex-start;
         padding-bottom: 20px;
@@ -2023,12 +1981,13 @@ button.sidebar-telemetry-pill:hover {
         inset 0 0 0 1px rgba(255, 255, 255, 0.09),
         0 34px 90px rgba(0, 0, 0, 0.88);
 }
+
 @media (max-width: 768px) {
 .cinema-hero__stage {
         width: 100%;
     }
 
-    .cinema-hero__frame {
+.cinema-hero__frame {
         aspect-ratio: 4 / 3;
         max-height: 44dvh;
         border-radius: 26px;
@@ -2106,6 +2065,7 @@ button.sidebar-telemetry-pill:hover {
     margin-top: 12px;
     max-width: 100%;
 }
+
 @media (max-width: 768px) {
 .cinema-quick-jumps {
         flex-wrap: nowrap;
@@ -2117,7 +2077,7 @@ button.sidebar-telemetry-pill:hover {
         padding: 0;
     }
 
-    .cinema-quick-jumps[data-fade-right="true"]:not([data-fade-left="true"]) {
+.cinema-quick-jumps[data-fade-right="true"]:not([data-fade-left="true"]) {
         -webkit-mask-image: linear-gradient(
             to right,
             #000 0,
@@ -2132,7 +2092,7 @@ button.sidebar-telemetry-pill:hover {
         );
     }
 
-    .cinema-quick-jumps[data-fade-left="true"]:not([data-fade-right="true"]) {
+.cinema-quick-jumps[data-fade-left="true"]:not([data-fade-right="true"]) {
         -webkit-mask-image: linear-gradient(
             to right,
             transparent 0,
@@ -2147,7 +2107,7 @@ button.sidebar-telemetry-pill:hover {
         );
     }
 
-    .cinema-quick-jumps[data-fade-left="true"][data-fade-right="true"] {
+.cinema-quick-jumps[data-fade-left="true"][data-fade-right="true"] {
         -webkit-mask-image: linear-gradient(
             to right,
             transparent 0,
@@ -2164,11 +2124,11 @@ button.sidebar-telemetry-pill:hover {
         );
     }
 
-    .cinema-quick-jumps::-webkit-scrollbar {
+.cinema-quick-jumps::-webkit-scrollbar {
         display: none;
     }
 
-    .cinema-quick-jumps .home-quick-jump-pill {
+.cinema-quick-jumps .home-quick-jump-pill {
         flex-shrink: 0;
     }
 }
@@ -2187,7 +2147,6 @@ button.sidebar-telemetry-pill:hover {
 /* ==========================================================================
    ACT II — APPLE "GET THE HIGHLIGHTS." INTERACTIVE CINEMA CAROUSEL
    ========================================================================== */
-
 .cinema-highlights {
     width: 100%;
     padding: clamp(64px, 9vh, 112px) 0 clamp(56px, 8vh, 96px);
@@ -2250,6 +2209,7 @@ button.sidebar-telemetry-pill:hover {
     border-color: rgba(255, 255, 255, 0.09);
     box-shadow: 0 32px 84px rgba(0, 0, 0, 0.65);
 }
+
 @media (max-width: 768px) {
 .cinema-reel-stage {
         aspect-ratio: 4 / 5;
@@ -2281,6 +2241,7 @@ button.sidebar-telemetry-pill:hover {
         transparent 100%
     );
 }
+
 @media (max-width: 768px) {
 .cinema-reel-stage__scrim {
         background: linear-gradient(
@@ -2304,6 +2265,7 @@ button.sidebar-telemetry-pill:hover {
     max-width: 630px;
     animation: cinema-copy-rise 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
 @media (max-width: 768px) {
 .cinema-reel-stage__copy {
         justify-content: flex-end;
@@ -2428,7 +2390,6 @@ button.sidebar-telemetry-pill:hover {
         transform: scaleX(1);
     }
 }
-
 .cinema-reel-toggle {
     display: inline-flex;
     align-items: center;
@@ -2456,7 +2417,6 @@ button.sidebar-telemetry-pill:hover {
 /* ==========================================================================
    ACT III — GLOBAL AIRSPACE EXPLORER STAGE
    ========================================================================== */
-
 .cinema-explore {
     width: 100%;
     padding: clamp(56px, 8vh, 96px) 0 0;
@@ -2543,12 +2503,12 @@ button.sidebar-telemetry-pill:hover {
    SUBPAGE CINEMA SHOWCASES (/about & /mechanism)
    Shared Apple PROLED 21:9 Cinema Banner + Stylized Showcase Stages
    ========================================================================== */
-
 .subpage-cinema-hero {
     position: relative;
     width: 100%;
     padding: clamp(72px, 8.5vh, 108px) 0 clamp(36px, 5vh, 56px);
 }
+
 @media (max-width: 768px) {
 .subpage-cinema-hero {
         padding: max(68px, calc(56px + env(safe-area-inset-top))) 0 32px;
@@ -2663,6 +2623,7 @@ button.sidebar-telemetry-pill:hover {
         inset 0 0 0 1px rgba(255, 255, 255, 0.09),
         0 34px 90px rgba(0, 0, 0, 0.85);
 }
+
 @media (max-width: 768px) {
 .subpage-cinema-frame {
         aspect-ratio: 16 / 10;
@@ -2692,6 +2653,7 @@ button.sidebar-telemetry-pill:hover {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
 }
+
 @media (min-width: 820px) {
 .about-cinema-spec-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2737,6 +2699,7 @@ button.sidebar-telemetry-pill:hover {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
 }
+
 @media (min-width: 680px) {
 .about-sources-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2937,6 +2900,7 @@ button.sidebar-telemetry-pill:hover {
     flex-direction: column;
     gap: 24px;
 }
+
 @media (min-width: 960px) {
 .mechanism-split-desktop {
         display: grid;
@@ -2945,7 +2909,7 @@ button.sidebar-telemetry-pill:hover {
         align-items: start;
     }
 
-    .mechanism-mobile-stack {
+.mechanism-mobile-stack {
         display: none;
     }
 }
@@ -3142,6 +3106,7 @@ button.sidebar-telemetry-pill:hover {
     width: 100%;
     max-width: 640px;
 }
+
 @media (max-width: 768px) {
 .home-command-bar {
         position: sticky;
@@ -3161,6 +3126,7 @@ button.sidebar-telemetry-pill:hover {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
 }
+
 @media (min-width: 769px) {
 .home-search-bar .lg-input {
         --lg-control-size: 50px;
@@ -3179,6 +3145,7 @@ button.sidebar-telemetry-pill:hover {
     white-space: nowrap;
     font-weight: 600;
 }
+
 @media (max-width: 768px) {
 .home-near-me-btn.lg-button {
         display: none;
@@ -3199,6 +3166,7 @@ button.sidebar-telemetry-pill:hover {
     cursor: pointer;
     transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease;
 }
+
 @media (min-width: 769px) {
 .home-mobile-near-me {
         display: none;
@@ -3234,7 +3202,6 @@ button.sidebar-telemetry-pill:hover {
 }
 
 /* Quick-Jump Pills */
-
 .home-quick-jump-pill {
     display: inline-flex;
     align-items: center;
@@ -3277,7 +3244,6 @@ button.sidebar-telemetry-pill:hover {
 /* Hero Right Visual: Sculpted Interactive Aviation Radar Scope Card */
 
 /* Directory & Bento Flow */
-
 .home-search-results-card {
     max-width: 720px;
 }
@@ -3324,6 +3290,7 @@ button.sidebar-telemetry-pill:hover {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
 }
+
 @media (min-width: 769px) {
 .home-featured-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -3452,6 +3419,7 @@ button.sidebar-telemetry-pill:hover {
     gap: 16px;
     align-items: stretch;
 }
+
 @media (min-width: 960px) {
 .home-bento-matrix {
         grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
@@ -3514,9 +3482,10 @@ button.sidebar-telemetry-pill:hover {
 .home-hubs-mobile-list {
     display: flex;
 }
+
 @media (max-width: 639px) {
 .home-bento-panel--hubs,
-    .search-screen .home-bento-panel--hubs.airport-discovery-topic {
+.search-screen .home-bento-panel--hubs.airport-discovery-topic {
         padding: 18px 10px 10px;
     }
 }
@@ -3529,7 +3498,7 @@ button.sidebar-telemetry-pill:hover {
         gap: 10px;
     }
 
-    .home-hubs-mobile-list {
+.home-hubs-mobile-list {
         display: none !important;
     }
 }
@@ -3751,6 +3720,7 @@ button.sidebar-telemetry-pill:hover {
     width: 20px;
     height: 20px;
 }
+
 @media (max-width: 768px) {
 .sidebar-filter-toggle {
         --lg-control-size: 50px;
@@ -3759,7 +3729,7 @@ button.sidebar-telemetry-pill:hover {
         min-width: 50px;
     }
 
-    .sidebar-filter-toggle svg {
+.sidebar-filter-toggle svg {
         width: 22px;
         height: 22px;
     }
@@ -3841,6 +3811,7 @@ button.sidebar-telemetry-pill:hover {
 }
 
 .soft-filter-select { position: relative; cursor: pointer; }
+
 .soft-filter-select > select {
     position: absolute;
     z-index: 3;
@@ -3850,6 +3821,7 @@ button.sidebar-telemetry-pill:hover {
     opacity: 0;
     cursor: pointer;
 }
+
 .soft-filter-select:has(select:focus-visible),
 .sidebar-filter-chip:focus-visible,
 .sidebar-filter-reset:focus-visible {
@@ -3954,10 +3926,12 @@ button.sidebar-telemetry-pill:hover {
     font-weight: 600;
     letter-spacing: -0.01em;
 }
+
 @media (prefers-reduced-motion: no-preference) {
 .airport-map-kit .airport-sidebar-content {
         animation: soft-view-enter 180ms ease-out backwards;
     }
+
     @keyframes soft-view-enter {
         from { opacity: 0.65; transform: translateY(2px); }
         to { opacity: 1; transform: translateY(0); }
@@ -3967,7 +3941,6 @@ button.sidebar-telemetry-pill:hover {
 /* ==========================================================================
    SECONDARY ISLANDS (WEATHER, TIME, ATC, SPOTTING, READING PAGES)
    ========================================================================== */
-
 .airport-map-kit .weather-wayfinding-hero {
     position: relative;
     margin: 0;
@@ -4089,15 +4062,25 @@ button.sidebar-telemetry-pill:hover {
     background: transparent !important;
     box-shadow: none;
 }
+
 .airport-time-panel__heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
 .airport-time-panel__heading h2 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.02em; color: var(--atc-text); }
+
 .airport-time-panel__heading svg { width: 17px; height: 17px; color: var(--atc-dim); }
+
 .airport-time-panel__difference { margin: 6px 0 16px; font-size: 14.5px; font-weight: 400; line-height: 1.4; letter-spacing: -0.015em; color: var(--atc-dim); }
+
 .airport-time-panel__clocks { display: grid; gap: 16px; margin: 0; }
+
 .airport-time-panel__clock dt { font-size: 12.5px; font-weight: 500; color: var(--atc-dim); }
+
 .airport-time-panel__clock dd { margin: 4px 0 0; }
+
 .airport-time-panel__value { font-size: 28px; font-weight: 400; line-height: 1.1; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; color: var(--atc-text); }
+
 .airport-time-panel__date { margin-top: 5px; font-size: 12.5px; color: var(--atc-dim); }
+
 .airport-time-panel__zone { margin-top: 2px; font-size: 12px; color: var(--atc-faint); overflow-wrap: anywhere; }
 
 .airport-map-kit :is(.atc-wayfinding-panel, .spotting-wayfinding-panel) {
@@ -4288,7 +4271,9 @@ button.sidebar-telemetry-pill:hover {
 }
 
 .soft-empty-state { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 20px 14px; }
+
 .soft-empty-state > span { align-self: center; display: grid; place-items: center; flex-shrink: 0; width: 18px; height: 18px; padding: 0; background: transparent !important; color: var(--soft-faint); }
+
 .soft-empty-state > p { margin: 0; padding: 0; background: transparent !important; font-size: 13px; line-height: 1.48; color: var(--atc-dim); }
 
 .weather-temperature-scale__fill { background: var(--soft-accent); }
@@ -4297,13 +4282,13 @@ button.sidebar-telemetry-pill:hover {
    EDITORIAL & UTILITY PAGES (/changelog, /about, /mechanism)
    Apple Release Notes / Technical Reference Caliber — Natural Document Scroll
    ========================================================================== */
-
 .editorial-page-header {
     display: flex;
     flex-direction: column;
     gap: 6px;
     padding: 4px 6px 22px;
 }
+
 @media (min-width: 769px) {
 .editorial-page-header {
         padding: 0 6px 28px;
@@ -4332,6 +4317,7 @@ button.sidebar-telemetry-pill:hover {
     line-height: 1.5 !important;
     color: var(--soft-label) !important;
 }
+
 .editorial-page-body {
     display: flex;
     flex-direction: column;
@@ -4378,7 +4364,6 @@ button.sidebar-telemetry-pill:hover {
 /* Changelog (/changelog) */
 
 /* About (/about) */
-
 .editorial-list > li + li:has(.about-source-row)::before {
     display: none !important;
 }
@@ -4466,6 +4451,7 @@ button.sidebar-telemetry-pill:hover {
     gap: 14px;
     padding: 4px 14px 16px 56px;
 }
+
 @media (max-width: 520px) {
 .mechanism-item__detail {
         padding: 4px 12px 16px 12px;
@@ -4773,6 +4759,7 @@ button.sidebar-telemetry-pill:hover {
     line-height: 1.3;
     color: var(--soft-label);
 }
+
 .map-settings-sheet :is(.map-settings-section-title, .map-settings-unit-row, .map-settings-rail-extension)::before {
     display: none !important;
 }
@@ -5037,7 +5024,6 @@ button.sidebar-telemetry-pill:hover {
         transform: translateX(130%);
     }
 }
-
 .sidebar-loading-skeleton__rows,
 .airport-map-kit .sidebar-loading-skeleton__rows {
     padding: 8px;
@@ -5112,14 +5098,15 @@ button.sidebar-telemetry-pill:hover {
 .aircraft-preview-media-card--photo[data-photo-loaded="true"] .aircraft-preview-media-card__image {
     opacity: 1;
 }
+
 @media (prefers-reduced-motion: reduce) {
 .sidebar-loading-skeleton__bar::after,
-    .aircraft-preview-media-card--photo::before {
+.aircraft-preview-media-card--photo::before {
         display: none !important;
         animation: none !important;
     }
 
-    .aircraft-preview-media-card--photo .aircraft-preview-media-card__image {
+.aircraft-preview-media-card--photo .aircraft-preview-media-card__image {
         transition: none;
         opacity: 1;
     }
@@ -5270,8 +5257,7 @@ button.sidebar-telemetry-pill:hover {
 }
 
 /* Framed top aircraft photo inside desktop bottom-right focused card (concentric 30 - 8 = 22px radius) */
-[data-ui="mobile-preview-card"][data-placement="bottom-right"][data-has-top-media="true"]
-    .aircraft-preview-media-card,
+[data-ui="mobile-preview-card"][data-placement="bottom-right"][data-has-top-media="true"] .aircraft-preview-media-card,
 .aircraft-preview-card__media-slot > .aircraft-preview-media-card {
     width: auto !important;
     max-width: none !important;
@@ -5296,8 +5282,7 @@ button.sidebar-telemetry-pill:hover {
     -webkit-backdrop-filter: blur(8px);
 }
 
-[data-ui="mobile-preview-card"][data-placement="bottom-right"][data-has-top-media="true"]
-    .mobile-preview-identity-content {
+[data-ui="mobile-preview-card"][data-placement="bottom-right"][data-has-top-media="true"] .mobile-preview-identity-content {
     padding-top: 12px !important;
     padding-right: 18px !important;
 }
@@ -5332,8 +5317,7 @@ button.sidebar-telemetry-pill:hover {
     color: var(--soft-reading-ink) !important;
 }
 
-[data-ui="mobile-preview-card"][data-placement="bottom-right"][data-has-top-media="true"]
-    > button[aria-label] {
+[data-ui="mobile-preview-card"][data-placement="bottom-right"][data-has-top-media="true"] > button[aria-label] {
     top: 14px !important;
     right: 14px !important;
     background: rgba(20, 20, 22, 0.56) !important;
@@ -5406,7 +5390,9 @@ button.sidebar-telemetry-pill:hover {
 }
 
 .mobile-preview-action-row { gap: 8px; align-items: center; }
+
 .mobile-preview-track-button { height: 40px; min-height: 40px; }
+
 .mobile-preview-icon-button {
     display: grid;
     place-items: center;
@@ -5423,10 +5409,14 @@ button.sidebar-telemetry-pill:hover {
     color: var(--soft-reading-ink) !important;
     box-shadow: none;
 }
+
 .mobile-preview-icon-button:hover { background: var(--soft-row-selected) !important; }
+
 .mobile-preview-icon-button:focus-visible { outline: 2px solid var(--soft-accent); outline-offset: -3px; }
+
 /* Mobile thumbnail at 18px inset inside 30px card -> border-radius: 12px (12 + 18 = 30px) */
 .mobile-preview-photo { border-radius: 12px; }
+
 .aircraft-preview-media-card { border: 0; border-radius: 22px; box-shadow: var(--soft-inset), var(--soft-lift); }
 
 /* Map airport / navaid / spot callout pills — sleek 9999px Apple Maps capsules
@@ -5501,6 +5491,7 @@ button.sidebar-telemetry-pill:hover {
 }
 
 .soft-modal-overlay { background: rgba(0, 0, 0, 0.2); backdrop-filter: none; -webkit-backdrop-filter: none; }
+
 :root[data-theme="dark"] .soft-modal-overlay { background: rgba(0, 0, 0, 0.44); }
 
 .soft-modal,
@@ -5526,22 +5517,41 @@ button.sidebar-telemetry-pill:hover {
 }
 
 .soft-modal { outline: none; }
+
 .soft-modal.absolute { position: absolute; }
+
 .soft-icon-well { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 9999px; background: var(--soft-icon-surface); color: var(--atc-dim); }
+
 .soft-modal-close { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 9999px !important; background: var(--soft-icon-surface); color: var(--atc-dim); }
+
 .soft-modal-close:hover { background: var(--soft-row-selected); color: var(--atc-text); }
-.soft-modal-close:focus-visible, .soft-button:focus-visible, .spot-navigation-link:focus-visible { outline: 2px solid var(--soft-accent); outline-offset: -2px; }
+
+.soft-modal-close:focus-visible,
+.soft-button:focus-visible,
+.spot-navigation-link:focus-visible { outline: 2px solid var(--soft-accent); outline-offset: -2px; }
+
 .soft-button { min-height: 34px; border: 1px solid var(--soft-edge); border-radius: 9999px !important; corner-shape: round; padding: 0 14px; color: var(--atc-text); background: var(--soft-icon-surface); font-size: 12px; font-weight: 500; }
+
 .soft-button:hover { background: var(--soft-row-selected); }
+
 .spot-navigation-modal { position: fixed; width: min(380px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; padding: 22px; }
+
 .spot-navigation-modal[data-mobile="true"] { width: auto; border-radius: var(--soft-popover-radius) var(--soft-popover-radius) 0 0 !important; max-height: calc(100dvh - 12px); padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+
 .spot-navigation-modal__heading { display: flex; align-items: center; gap: 14px; padding-right: 26px; }
+
 .spot-navigation-modal__place { margin: 16px 0; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+
 .spot-navigation-link { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 96px; padding: 14px 10px; border-radius: 22px; corner-shape: round; border: 1px solid var(--soft-edge); background: var(--soft-icon-surface); color: var(--atc-text); font-size: 12px; font-weight: 500; text-align: center; text-decoration: none; }
+
 .spot-navigation-link[data-primary="true"] { border-color: var(--soft-accent-rim); }
+
 .spot-navigation-link:hover { background: var(--soft-row-selected); }
+
 .app-status-card { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(320px, calc(100% - 32px)); padding: 24px; text-align: center; }
+
 .app-status-card .adsb-loading-overlay__label { padding: 0; }
+
 .app-loading-indicator {
     position: relative;
     z-index: 1;
@@ -5550,6 +5560,7 @@ button.sidebar-telemetry-pill:hover {
     justify-content: center;
     max-width: calc(100vw - 32px);
 }
+
 .apple-loading-pill.lg-glass {
     display: inline-flex;
     align-items: center;
@@ -5563,15 +5574,18 @@ button.sidebar-telemetry-pill:hover {
     color: var(--soft-reading-ink);
     pointer-events: none;
 }
+
 .apple-loading-pill--icon-only.lg-glass {
     width: 48px;
     height: 48px;
     min-height: 48px;
     padding: 0;
 }
+
 .apple-loading-pill__spinner {
     color: var(--soft-label);
 }
+
 .apple-loading-pill__label {
     min-width: 0;
     padding: 0;
@@ -5582,7 +5596,9 @@ button.sidebar-telemetry-pill:hover {
     color: var(--soft-reading-ink);
     text-align: left;
 }
+
 .app-status-card--error { align-items: flex-start; text-align: left; }
+
 :root .adsb-loading-overlay {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -5627,9 +5643,13 @@ button.sidebar-telemetry-pill:hover {
 }
 
 :root .adsb-loading-overlay--notice { background: transparent; }
+
 .map-context-notice { padding: 24px; }
+
 :root .atc-toast[data-sonner-toast] { padding: 12px 16px; border-radius: 24px !important; }
+
 .atc-toast[data-sonner-toast] [data-icon] > * { color: var(--atc-dim); }
+
 .atc-toast[data-sonner-toast][data-type="error"] [data-icon] > * { color: var(--atc-text); }
 
 /* Keep Plane Hunter camera stage dark with Liquid Glass floating capsule bar */
@@ -5643,6 +5663,7 @@ button.sidebar-telemetry-pill:hover {
     backdrop-filter: blur(24px) saturate(1.35);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), var(--plane-hunter-control-shadow);
 }
+
 .plane-hunter-stage-header__rail {
     align-self: center;
     display: grid;
@@ -5656,7 +5677,9 @@ button.sidebar-telemetry-pill:hover {
     background: rgba(255, 255, 255, 0.09);
     box-shadow: none;
 }
+
 .plane-hunter-stage-header__close { border: 0; border-radius: 9999px; background: transparent; }
+
 .plane-hunter-review-dock__tool + .plane-hunter-review-dock__tool,
 .plane-hunter-review-dock__share { border-left-width: 0; }
 
@@ -5685,23 +5708,33 @@ button.sidebar-telemetry-pill:hover {
   }
   100% { transform: translate(0, 0); opacity: 1; filter: blur(0); }
 }
-
 .t-digit-group { display: inline-flex; align-items: baseline; }
+
 .t-digit { display: inline-block; will-change: transform, opacity, filter; }
+
 .t-digit-group.is-animating .t-digit { animation: t-digit-pop-in var(--digit-dur) var(--digit-ease) both; }
+
 .t-digit-group.is-animating .t-digit[data-stagger="1"] { animation-delay: var(--digit-stagger); }
+
 .t-digit-group.is-animating .t-digit[data-stagger="2"] { animation-delay: calc(var(--digit-stagger) * 2); }
+
 @media (prefers-reduced-motion: reduce) {
 .t-digit-group .t-digit { animation: none !important; }
 }
 
-.animated-number, .animated-number__digits { display: inline-flex; align-items: baseline; font-variant-numeric: tabular-nums; }
-.animated-number--formatted, .animated-number--formatted > .animated-number__digits { display: inline; }
+.animated-number,
+.animated-number__digits { display: inline-flex; align-items: baseline; font-variant-numeric: tabular-nums; }
+
+.animated-number--formatted,
+.animated-number--formatted > .animated-number__digits { display: inline; }
+
 .here-explorer {
     --digit-distance: 10px;
     --digit-dur: 280ms;
 }
+
 .animated-number .t-digit { will-change: auto; }
+
 .animated-number .is-animating .t-digit { will-change: transform, opacity; }
 
 /* Apple 12-Tick Radial Activity Spinner (UIActivityIndicatorView / NSProgressIndicator) */
@@ -5752,7 +5785,6 @@ button.sidebar-telemetry-pill:hover {
         opacity: 0.12;
     }
 }
-
 .adsbao-refresh-icon {
     transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -5760,41 +5792,42 @@ button.sidebar-telemetry-pill:hover {
 .adsbao-refresh-icon--spinning {
     transform: rotate(180deg);
 }
+
 @media (prefers-reduced-motion: no-preference) {
 .apple-loading-pill-stage {
         animation: apple-loading-pill-enter 300ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
     }
 
-    .adsb-loading-overlay.is-exiting .apple-loading-pill-stage {
+.adsb-loading-overlay.is-exiting .apple-loading-pill-stage {
         animation: apple-loading-pill-exit 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    .soft-status-reveal {
+.soft-status-reveal {
         animation: soft-status-enter 220ms var(--soft-motion-ease);
     }
 
-    .floating-island--filters,
-    .adsbao-zoom-popover,
-    .app-status-card,
-    .map-context-notice {
+.floating-island--filters,
+.adsbao-zoom-popover,
+.app-status-card,
+.map-context-notice {
         animation: apple-surface-spring-enter 300ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
     }
 
-    [data-ui="menu-surface"] {
+[data-ui="menu-surface"] {
         transform-origin: top center;
         animation: soft-menu-enter var(--soft-motion-enter) var(--soft-motion-ease) backwards;
     }
 
-    [data-ui="menu-surface"][data-side="top"] {
+[data-ui="menu-surface"][data-side="top"] {
         transform-origin: bottom center;
     }
 
-    .soft-sheet-motion[data-state="open"] {
+.soft-sheet-motion[data-state="open"] {
         animation-duration: var(--soft-motion-enter);
         animation-timing-function: var(--soft-motion-ease);
     }
 
-    .soft-sheet-motion[data-state="closed"] {
+.soft-sheet-motion[data-state="closed"] {
         animation-duration: var(--soft-motion-exit);
         animation-timing-function: var(--soft-motion-ease);
     }
@@ -5863,33 +5896,39 @@ button.sidebar-telemetry-pill:hover {
         opacity: 0.3;
     }
 
-    .apple-activity-spinner__spoke:nth-child(1) {
+.apple-activity-spinner__spoke:nth-child(1) {
         opacity: 0.88;
     }
 
-    .apple-activity-spinner__spoke:nth-child(2),
-    .apple-activity-spinner__spoke:nth-child(12) {
+.apple-activity-spinner__spoke:nth-child(2),
+.apple-activity-spinner__spoke:nth-child(12) {
         opacity: 0.58;
     }
 
-    .adsbao-refresh-icon {
+.adsbao-refresh-icon {
         transition: none !important;
         transform: none !important;
     }
 }
 
 .soft-radio-row { position: relative; cursor: pointer; }
+
 .soft-radio-row input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+
 .soft-radio-row:has(input:focus-visible) { outline: 2px solid var(--soft-accent); outline-offset: -2px; }
+
 .soft-radio-row__check { align-self: center; color: var(--atc-text); }
 
 .soft-search-recovery { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 0 12px 12px; }
+
 @media (pointer: coarse) {
 .lg-input input { font-size: 16px; }
-    .aircraft-filter-menu [role="menuitemcheckbox"] { min-height: 44px; }
+
+.aircraft-filter-menu [role="menuitemcheckbox"] { min-height: 44px; }
 }
 
 @media (max-height: 480px) {
 .map-settings-sheet--mobile .map-settings-header { padding-block: 10px 8px; }
-    .map-settings-sheet--mobile .map-settings-footer { padding-top: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+
+.map-settings-sheet--mobile .map-settings-footer { padding-top: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
 }

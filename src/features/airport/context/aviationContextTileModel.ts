@@ -80,12 +80,6 @@ export function tileToBbox(tile: ContextTile) {
   };
 }
 
-export function bboxToOpenAipParam(bbox: ContextTileRecord = {}) {
-  return [bbox.west, bbox.south, bbox.east, bbox.north]
-    .map((value) => Number(value).toFixed(6))
-    .join(",");
-}
-
 export function buildContextTileCacheKey(resource: string, tile: ContextTile) {
   return `${resource}:${tile.z}:${tile.x}:${tile.y}`;
 }
