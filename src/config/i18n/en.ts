@@ -57,6 +57,11 @@ const en = {
         description:
           "Crowdsourced ADS-B positions feed for personal, non-commercial use. Cited with link to adsb.fi per the adsb.fi open data terms.",
       },
+      flyItalyAdsb: {
+        title: "FlyItalyADSB Aircraft Feed",
+        description:
+          "Backup crowdsourced ADS-B positions feed. Flight data: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0.",
+      },
       aircraftShapes: {
         title: "AircraftShapesSVG",
         description:

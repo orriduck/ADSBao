@@ -17,6 +17,12 @@ assert.deepEqual(buildMapSourceStatusDisplay({ feedSource: "adsb.lol" }), {
   cachedLabel: "",
 });
 
+assert.deepEqual(buildMapSourceStatusDisplay({ feedSource: "flyitalyadsb" }), {
+  feedSource: "FlyItalyADSB (CC BY-SA 4.0)",
+  feedSourceHref: "https://flyitalyadsb.com/",
+  cachedLabel: "",
+});
+
 assert.deepEqual(buildMapSourceStatusDisplay({
   feedSource: "live",
   liveLabel: "Live feed",

@@ -64,6 +64,18 @@ export const ABOUT_DATA_SOURCES: AboutDataSource[] = [
     licenseHref: "https://github.com/adsbfi/opendata#terms",
   },
   {
+    glyph: "ADS-B",
+    titleKey: "about.sources.flyItalyAdsb.title",
+    title: "FlyItalyADSB Aircraft Feed",
+    descriptionKey: "about.sources.flyItalyAdsb.description",
+    description:
+      "Backup crowdsourced ADS-B positions feed. Flight data: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0.",
+    host: "flyitalyadsb.com",
+    href: "https://flyitalyadsb.com/",
+    licenseLabel: "CC BY-SA 4.0",
+    licenseHref: "https://creativecommons.org/licenses/by-sa/4.0/",
+  },
+  {
     glyph: "METAR",
     titleKey: "about.sources.aviationWeather.title",
     title: "Aviation Weather METAR",

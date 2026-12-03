@@ -54,6 +54,11 @@ const zhCN = {
         description:
           "仅限个人非商业用途的众包 ADS-B 位置源，依 adsb.fi 开放数据条款署名并链接至 adsb.fi。",
       },
+      flyItalyAdsb: {
+        title: "FlyItalyADSB 飞机数据",
+        description:
+          "第三顺位众包 ADS-B 备用位置源。航班数据来源：FlyItalyADSB (flyitalyadsb.com)，采用 CC BY-SA 4.0 许可协议。",
+      },
       aircraftShapes: {
         title: "AircraftShapesSVG",
         description:

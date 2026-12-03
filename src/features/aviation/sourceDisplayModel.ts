@@ -51,6 +51,8 @@ export function getAircraftFeedProviderHref(value: unknown) {
       return "https://www.adsb.lol/";
     case "adsb.fi":
       return "https://adsb.fi/";
+    case "flyitalyadsb":
+      return "https://flyitalyadsb.com/";
     case "opensky":
       return "https://opensky-network.org/";
     case "fr24":
@@ -67,6 +69,8 @@ export function formatAircraftFeedProvider(value: unknown) {
       return "adsb.lol";
     case "adsb.fi":
       return "adsb.fi";
+    case "flyitalyadsb":
+      return "FlyItalyADSB (CC BY-SA 4.0)";
     case "opensky":
       return "OpenSky Network";
     case "fr24":
