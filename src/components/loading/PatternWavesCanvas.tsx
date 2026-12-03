@@ -1,5 +1,11 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { usePrefersReducedMotion } from "@/components/effects/usePrefersReducedMotion";
+
+// Shared monotonic epoch so handoffs between route Suspense (`AviationLoadingState`)
+// and map loading (`MapLoadingOverlay`) continue the exact same wave phase without
+// resetting back to t = 0 mid-load.
+const WAVE_CLOCK_EPOCH_MS =
+  typeof performance !== "undefined" ? performance.now() : 0;
 
 type PatternWavesCanvasProps = {
   active?: boolean;
@@ -127,7 +133,7 @@ export default function PatternWavesCanvas({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const prefersReducedMotion = usePrefersReducedMotion();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!active) return undefined;
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
@@ -208,24 +214,31 @@ export default function PatternWavesCanvas({
     resizeObserver?.observe(canvas);
 
     let rafId = 0;
-    const startTime = performance.now();
 
-    const drawFrame = (now: number) => {
+    const renderAt = (now: number) => {
       syncSize();
       const elapsedSec = prefersReducedMotion
         ? 1.4
-        : (now - startTime) * 0.001;
+        : Math.max(0, (now - WAVE_CLOCK_EPOCH_MS) * 0.001);
       gl.uniform2f(resLoc, width, height);
       gl.uniform1f(timeLoc, elapsedSec);
       gl.uniform1f(darkLoc, isDarkTheme() ? 1.0 : 0.0);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
+    };
 
+    const drawFrame = (now: number) => {
+      renderAt(now);
       if (!prefersReducedMotion) {
         rafId = window.requestAnimationFrame(drawFrame);
       }
     };
 
-    rafId = window.requestAnimationFrame(drawFrame);
+    // Paint the current continuous phase synchronously before the first composite
+    // so swapping loading overlays never flashes a blank frame or resets the wave.
+    renderAt(performance.now());
+    if (!prefersReducedMotion) {
+      rafId = window.requestAnimationFrame(drawFrame);
+    }
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
