@@ -1117,7 +1117,7 @@ function FlightExplorerContent({ callsign }) {
             hideMobileStatus={previewSelectionActive}
             {...toolbarContextProps}
           />
-          {isMobile &&
+          {(isMobile || clientDeviceLayout.useDesktopMobileLandscapeLayout) &&
           !sidebarOpen &&
           !flightTrackingLoadingActive &&
           !flightTerminalReason ? (

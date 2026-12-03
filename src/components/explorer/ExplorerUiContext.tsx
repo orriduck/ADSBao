@@ -75,16 +75,24 @@ function getExplorerLayoutProfile(clientDeviceProfile) {
   });
 }
 
-function getSidebarOpenForLayoutMode(mode: ClientLayoutMode) {
-  return mode === "desktop";
+function getSidebarOpenForLayoutMode(
+  mode: ClientLayoutMode,
+  compactLandscape = false,
+) {
+  return mode === "desktop" && !compactLandscape;
 }
 
 function getInitialUiState(clientDeviceProfile) {
-  const sidebarMode = getExplorerLayoutProfile(clientDeviceProfile).layoutMode;
+  const layoutProfile = getExplorerLayoutProfile(clientDeviceProfile);
+  const sidebarMode = layoutProfile.layoutMode;
   return {
     ...initialUiState,
     sidebarMode,
-    sidebarOpen: getSidebarOpenForLayoutMode(sidebarMode),
+    compactLandscape: layoutProfile.useDesktopMobileLandscapeLayout,
+    sidebarOpen: getSidebarOpenForLayoutMode(
+      sidebarMode,
+      layoutProfile.useDesktopMobileLandscapeLayout,
+    ),
   };
 }
 
@@ -138,12 +146,19 @@ function applyManualLayerToggle(state, layerKey, value) {
 function airportExplorerUiReducer(state, action) {
   switch (action.type) {
     case "setSidebarMode": {
-      if (state.sidebarMode === action.sidebarMode) return state;
+      const nextCompact = Boolean(action.compactLandscape);
+      if (
+        state.sidebarMode === action.sidebarMode &&
+        state.compactLandscape === nextCompact
+      ) {
+        return state;
+      }
 
       return {
         ...state,
         sidebarMode: action.sidebarMode,
-        sidebarOpen: getSidebarOpenForLayoutMode(action.sidebarMode),
+        compactLandscape: nextCompact,
+        sidebarOpen: getSidebarOpenForLayoutMode(action.sidebarMode, nextCompact),
       };
     }
     case "toggleSidebar":
@@ -510,8 +525,12 @@ export function ExplorerUiProvider({ children }) {
     dispatch({
       type: "setSidebarMode",
       sidebarMode: clientDeviceLayout.layoutMode,
+      compactLandscape: clientDeviceLayout.useDesktopMobileLandscapeLayout,
     });
-  }, [clientDeviceLayout.layoutMode]);
+  }, [
+    clientDeviceLayout.layoutMode,
+    clientDeviceLayout.useDesktopMobileLandscapeLayout,
+  ]);
 
   useEffect(() => {
     if (
