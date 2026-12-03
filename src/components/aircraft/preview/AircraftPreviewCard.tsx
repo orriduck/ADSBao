@@ -202,7 +202,11 @@ export default function AircraftPreviewCard({
   );
 
   const planeHunterDeviceAllowed =
-    shouldEnablePlaneHunterForClientDeviceProfile(clientDeviceProfile);
+    shouldEnablePlaneHunterForClientDeviceProfile(clientDeviceProfile) ||
+    (typeof window !== "undefined" &&
+      ["1", "true", "open"].includes(
+        new URLSearchParams(window.location.search).get("mockCamera") || "",
+      ));
   const showPlaneHunterTrigger =
     planeHunterDeviceAllowed && isAircraftPreview && Boolean(entity);
   const showMobilePlaneHunterTrigger = showMobilePreview && showPlaneHunterTrigger;

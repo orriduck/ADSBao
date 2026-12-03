@@ -1,4 +1,4 @@
-import { Component, Suspense, type ErrorInfo, type ReactNode } from "react";
+import { Component, Suspense, useState, type ErrorInfo, type ReactNode } from "react";
 import {
   Navigate,
   Route,
@@ -20,6 +20,25 @@ const MechanismPanel = lazyWithRetry(() => import("@/components/mechanism/Mechan
 const FlightScreen = lazyWithRetry(() => import("@/components/screens/FlightScreen"));
 const HomeScreen = lazyWithRetry(() => import("@/components/screens/HomeScreen"));
 const NearMeScreen = lazyWithRetry(() => import("@/components/screens/NearMeScreen"));
+const PlaneHunterStudio = lazyWithRetry(
+  () => import("@/components/aircraft/preview/PlaneHunterStudioModern"),
+);
+
+const MOCK_PLANE_HUNTER_AIRCRAFT = {
+  callsign: "DAL412",
+  icao24: "a4d91c",
+  type: "A359",
+  icaoType: "A359",
+  category: "A5",
+  registration: "N508DN",
+  origin: "BOS",
+  destination: "AMS",
+  velocity: 268,
+  altitude: 4250,
+  baroRate: 1850,
+  lat: 42.3656,
+  lon: -71.0096,
+};
 
 function FlightRoute() {
   const { callsign = "" } = useParams();
@@ -87,6 +106,24 @@ function NearMeRedirect() {
 }
 
 export default function App() {
+  const [mockCameraOpen, setMockCameraOpen] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).get("mockCamera") === "open",
+  );
+
+  if (mockCameraOpen) {
+    return (
+      <Suspense fallback={null}>
+        <PlaneHunterStudio
+          aircraft={MOCK_PLANE_HUNTER_AIRCRAFT}
+          open={mockCameraOpen}
+          onOpenChange={setMockCameraOpen}
+        />
+      </Suspense>
+    );
+  }
+
   return (
     <Routes>
       <Route
