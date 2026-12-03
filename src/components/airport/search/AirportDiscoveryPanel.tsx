@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, ChevronRight } from "lucide-react";
 import { AirportListRow } from "./AirportListRow";
 import {
@@ -25,121 +25,204 @@ export default function AirportDiscoveryPanel({
   onPrefetch,
 }) {
   const { locale, t } = useI18n();
+  const [selectedTopicId, setSelectedTopicId] = useState<string>("all");
+
   const featuredTopic = topics[0] || null;
   const hubsTopic = topics[1] || null;
   const secondaryTopics = topics.slice(2);
+  const activeSingleTopic =
+    selectedTopicId === "all"
+      ? null
+      : topics.find((topic) => topic.id === selectedTopicId) || null;
 
   return (
-    <div className="home-bento-flow">
-      {featuredTopic ? (
-        <section
-          className="home-bento-band"
-          aria-labelledby={`airport-discovery-${featuredTopic.id}`}
-        >
-          <div className="home-bento-band__head">
-            <h2
-              id={`airport-discovery-${featuredTopic.id}`}
-              className="home-bento-band__title"
+    <section
+      className="cinema-explore"
+      aria-labelledby="cinema-explore-heading"
+    >
+      <div className="cinema-section-inner">
+        <header className="cinema-explore__header">
+          <span className="cinema-explore__eyebrow">
+            {t("search.discovery.cinema.exploreEyebrow")}
+          </span>
+          <h2 id="cinema-explore-heading" className="cinema-explore__title">
+            {t("search.discovery.cinema.exploreTitle")}
+          </h2>
+          <p className="cinema-explore__subtitle">
+            {t("search.discovery.cinema.exploreSubtitle")}
+          </p>
+
+          {topics.length > 1 ? (
+            <div
+              className="cinema-explore__pills"
+              role="tablist"
+              aria-label={t("search.discovery.network.label")}
             >
-              {t(featuredTopic.titleKey)}
-            </h2>
-            {featuredTopic.descriptionKey ? (
-              <p className="home-bento-band__desc">
-                {t(featuredTopic.descriptionKey)}
-              </p>
-            ) : null}
-          </div>
-
-          <div className="home-featured-grid">
-            {featuredTopic.airports.map((airport) => (
-              <FeaturedAirportTile
-                key={airport.icao || airport.code || airport.name}
-                airport={airport}
-                locale={locale}
-                t={t}
-                onOpen={onOpen}
-                onPrefetch={onPrefetch}
-              />
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      {hubsTopic || secondaryTopics.length > 0 ? (
-        <div className="home-bento-matrix">
-          {hubsTopic ? (
-            <section
-              className="home-bento-panel apple-surface-card home-bento-panel--hubs"
-              aria-labelledby={`airport-discovery-${hubsTopic.id}`}
-            >
-              <div className="home-bento-panel__header">
-                <h2
-                  id={`airport-discovery-${hubsTopic.id}`}
-                  className="home-bento-panel__title"
-                >
-                  {t(hubsTopic.titleKey)}
-                </h2>
-                {hubsTopic.descriptionKey ? (
-                  <p className="home-bento-panel__desc">
-                    {t(hubsTopic.descriptionKey)}
-                  </p>
-                ) : null}
-              </div>
-
-              <div className="home-hubs-grid">
-                {hubsTopic.airports.map((airport) => (
-                  <HubAirportCell
-                    key={airport.icao || airport.code || airport.name}
-                    airport={airport}
-                    locale={locale}
-                    t={t}
-                    onOpen={onOpen}
-                    onPrefetch={onPrefetch}
-                  />
-                ))}
-              </div>
-            </section>
-          ) : null}
-
-          {secondaryTopics.length > 0 ? (
-            <div className="home-bento-side-stack">
-              {secondaryTopics.map((topic) => (
-                <section
+              <button
+                type="button"
+                role="tab"
+                aria-selected={selectedTopicId === "all"}
+                className={`cinema-filter-pill${selectedTopicId === "all" ? " is-active" : ""}`}
+                onClick={() => setSelectedTopicId("all")}
+              >
+                {t("search.discovery.cinema.filterAll")}
+              </button>
+              {topics.map((topic) => (
+                <button
                   key={topic.id}
-                  className="home-bento-panel apple-surface-card airport-discovery-topic"
-                  aria-labelledby={`airport-discovery-${topic.id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={selectedTopicId === topic.id}
+                  className={`cinema-filter-pill${selectedTopicId === topic.id ? " is-active" : ""}`}
+                  onClick={() => setSelectedTopicId(topic.id)}
                 >
-                  <div className="home-bento-panel__header">
-                    <h2
-                      id={`airport-discovery-${topic.id}`}
-                      className="home-bento-panel__title"
-                    >
-                      {t(topic.titleKey)}
-                    </h2>
-                    {topic.descriptionKey ? (
-                      <p className="home-bento-panel__desc">
-                        {t(topic.descriptionKey)}
-                      </p>
-                    ) : null}
-                  </div>
-
-                  <ul className="dither-list flex flex-col">
-                    {topic.airports.map((airport) => (
-                      <DirectoryAirportRow
-                        key={airport.icao || airport.code || airport.name}
-                        airport={airport}
-                        onOpen={onOpen}
-                        onPrefetch={onPrefetch}
-                      />
-                    ))}
-                  </ul>
-                </section>
+                  {t(topic.titleKey)}
+                </button>
               ))}
             </div>
           ) : null}
-        </div>
-      ) : null}
-    </div>
+        </header>
+
+        {activeSingleTopic ? (
+          <div className="home-bento-band">
+            <div className="home-bento-band__head">
+              <h3 className="home-bento-band__title">
+                {t(activeSingleTopic.titleKey)}
+              </h3>
+              {activeSingleTopic.descriptionKey ? (
+                <p className="home-bento-band__desc">
+                  {t(activeSingleTopic.descriptionKey)}
+                </p>
+              ) : null}
+            </div>
+            <div className="home-featured-grid">
+              {activeSingleTopic.airports.map((airport) => (
+                <FeaturedAirportTile
+                  key={airport.icao || airport.code || airport.name}
+                  airport={airport}
+                  locale={locale}
+                  t={t}
+                  onOpen={onOpen}
+                  onPrefetch={onPrefetch}
+                />
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="home-bento-flow">
+            {featuredTopic ? (
+              <section
+                className="home-bento-band"
+                aria-labelledby={`airport-discovery-${featuredTopic.id}`}
+              >
+                <div className="home-bento-band__head">
+                  <h3
+                    id={`airport-discovery-${featuredTopic.id}`}
+                    className="home-bento-band__title"
+                  >
+                    {t(featuredTopic.titleKey)}
+                  </h3>
+                  {featuredTopic.descriptionKey ? (
+                    <p className="home-bento-band__desc">
+                      {t(featuredTopic.descriptionKey)}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="home-featured-grid">
+                  {featuredTopic.airports.map((airport) => (
+                    <FeaturedAirportTile
+                      key={airport.icao || airport.code || airport.name}
+                      airport={airport}
+                      locale={locale}
+                      t={t}
+                      onOpen={onOpen}
+                      onPrefetch={onPrefetch}
+                    />
+                  ))}
+                </div>
+              </section>
+            ) : null}
+
+            {hubsTopic || secondaryTopics.length > 0 ? (
+              <div className="home-bento-matrix">
+                {hubsTopic ? (
+                  <section
+                    className="home-bento-panel apple-surface-card home-bento-panel--hubs"
+                    aria-labelledby={`airport-discovery-${hubsTopic.id}`}
+                  >
+                    <div className="home-bento-panel__header">
+                      <h3
+                        id={`airport-discovery-${hubsTopic.id}`}
+                        className="home-bento-panel__title"
+                      >
+                        {t(hubsTopic.titleKey)}
+                      </h3>
+                      {hubsTopic.descriptionKey ? (
+                        <p className="home-bento-panel__desc">
+                          {t(hubsTopic.descriptionKey)}
+                        </p>
+                      ) : null}
+                    </div>
+
+                    <div className="home-hubs-grid">
+                      {hubsTopic.airports.map((airport) => (
+                        <HubAirportCell
+                          key={airport.icao || airport.code || airport.name}
+                          airport={airport}
+                          locale={locale}
+                          t={t}
+                          onOpen={onOpen}
+                          onPrefetch={onPrefetch}
+                        />
+                      ))}
+                    </div>
+                  </section>
+                ) : null}
+
+                {secondaryTopics.length > 0 ? (
+                  <div className="home-bento-side-stack">
+                    {secondaryTopics.map((topic) => (
+                      <section
+                        key={topic.id}
+                        className="home-bento-panel apple-surface-card airport-discovery-topic"
+                        aria-labelledby={`airport-discovery-${topic.id}`}
+                      >
+                        <div className="home-bento-panel__header">
+                          <h3
+                            id={`airport-discovery-${topic.id}`}
+                            className="home-bento-panel__title"
+                          >
+                            {t(topic.titleKey)}
+                          </h3>
+                          {topic.descriptionKey ? (
+                            <p className="home-bento-panel__desc">
+                              {t(topic.descriptionKey)}
+                            </p>
+                          ) : null}
+                        </div>
+
+                        <ul className="dither-list flex flex-col">
+                          {topic.airports.map((airport) => (
+                            <DirectoryAirportRow
+                              key={airport.icao || airport.code || airport.name}
+                              airport={airport}
+                              locale={locale}
+                              onOpen={onOpen}
+                              onPrefetch={onPrefetch}
+                            />
+                          ))}
+                        </ul>
+                      </section>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -244,27 +327,36 @@ function HubAirportCell({ airport, locale, t, onOpen, onPrefetch }) {
         <ChevronRight className="home-hub-cell__chevron" aria-hidden="true" />
       </div>
       <span className="home-hub-cell__name">{name}</span>
-      {subtitle ? <span className="home-hub-cell__sub">{subtitle}</span> : null}
+      {subtitle ? (
+        <span className="home-hub-cell__subtitle">{subtitle}</span>
+      ) : null}
     </button>
   );
 }
 
-function DirectoryAirportRow({ airport, onOpen, onPrefetch }) {
-  const { locale } = useI18n();
-  const code = airportDirectoryCode(airport);
+function DirectoryAirportRow({ airport, locale, onOpen, onPrefetch }) {
   const prefetchHandlers = useAirportPrefetchIntent(airport, onPrefetch);
+  const code = airportDirectoryCode(airport);
+  const name = airportDisplayName(airport, locale);
+  const subtitle = airportSubtitle(airport, locale);
 
   return (
-    <li {...prefetchHandlers}>
+    <li>
       <AirportListRow
         as="button"
-        className="airport-list-row--directory"
-        onClick={() => onOpen(airport)}
+        type="button"
         pill={code}
         railMotionKind="code"
-        title={airportDisplayName(airport, locale)}
-        subtitle={airportSubtitle(airport, locale)}
-        trailing={<ChevronRight className="h-4 w-4" aria-hidden="true" />}
+        title={name}
+        subtitle={subtitle}
+        trailing={
+          <ChevronRight
+            className="size-3.5 opacity-45 transition-transform duration-150 group-hover:translate-x-0.5"
+            aria-hidden="true"
+          />
+        }
+        onClick={() => onOpen(airport)}
+        {...prefetchHandlers}
       />
     </li>
   );

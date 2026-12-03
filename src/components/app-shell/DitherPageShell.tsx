@@ -2,10 +2,6 @@ import { useEffect, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import PageNavigationDock from "@/components/navigation/PageNavigationDock";
-import {
-  ADSBAO_LATEST_CHANGELOG_VERSION,
-  CHANGELOG_TOTAL_COUNT,
-} from "@/config/changelog";
 import { SITE_DESCRIPTION } from "@/config/site";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { resolveClientDeviceLayoutProfile } from "@/features/app-shell/device/clientDeviceModel";
@@ -59,7 +55,11 @@ export default function DitherPageShell({
     typeof resolvedDescription === "string"
       ? resolvedDescription.trim().length > 0
       : Boolean(resolvedDescription);
-  const isHomeRoute = routeChrome.key === "home" && title === undefined;
+  const isShowcaseRoute =
+    (routeChrome.key === "home" ||
+      routeChrome.key === "about" ||
+      routeChrome.key === "mechanism") &&
+    title === undefined;
   const isPlaneHunter = resolvedClassName.includes("plane-hunter-shell");
 
   if (isPlaneHunter) {
@@ -116,7 +116,7 @@ export default function DitherPageShell({
       data-client-horizontal-obstruction={
         clientDeviceLayout.hasHorizontalViewportObstruction ? "true" : "false"
       }
-      data-page-archetype={isHomeRoute ? "discovery" : "editorial"}
+      data-page-archetype={isShowcaseRoute ? "discovery" : "editorial"}
       style={shellStyle}
       className={`dither-page-shell min-h-dvh text-atc-text ${resolvedClassName}`.trim()}
     >
@@ -128,10 +128,10 @@ export default function DitherPageShell({
 
       <main
         ref={shellRef}
-        data-page-archetype={isHomeRoute ? "discovery" : "editorial"}
+        data-page-archetype={isShowcaseRoute ? "discovery" : "editorial"}
         className="dither-page-panel app-route-transition"
       >
-        {isHomeRoute ? (
+        {isShowcaseRoute ? (
           <div className="dither-page-body home-discovery-body">
             {children}
           </div>
@@ -145,11 +145,6 @@ export default function DitherPageShell({
                 >
                   {resolvedTitle}
                 </h1>
-                {routeChrome.versionBadge ? (
-                  <span className="editorial-page-header__badge">
-                    {routeChrome.versionBadge}
-                  </span>
-                ) : null}
               </div>
               {hasDescription ? (
                 <p className="dither-page-description editorial-page-header__subtitle">
@@ -179,7 +174,6 @@ function resolveRouteChrome(
       className: "about-screen",
       title: t("app.aboutTitle"),
       description: t("app.aboutSubtitle"),
-      versionBadge: "",
     };
   }
 
@@ -189,20 +183,6 @@ function resolveRouteChrome(
       className: "mechanism-screen",
       title: t("app.mechanismTitle"),
       description: t("app.mechanismSubtitle"),
-      versionBadge: "",
-    };
-  }
-
-  if (segment === "changelog") {
-    const current = ADSBAO_LATEST_CHANGELOG_VERSION;
-    return {
-      key: "changelog",
-      className: "changelog-screen",
-      title: t("changelog.title"),
-      description: `${t("changelog.releases")} · ${t("changelog.total", {
-        count: CHANGELOG_TOTAL_COUNT,
-      })}`,
-      versionBadge: current || "",
     };
   }
 
@@ -211,6 +191,5 @@ function resolveRouteChrome(
     className: "search-screen",
     title: t("search.discovery.pageTitle"),
     description: t("search.discovery.pageDescription"),
-    versionBadge: "",
   };
 }

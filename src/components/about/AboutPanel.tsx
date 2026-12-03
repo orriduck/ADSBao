@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   ArrowUpRight,
   BookOpen,
@@ -15,6 +15,8 @@ import {
   Tag,
   TowerControl,
 } from "lucide-react";
+import BrandLogo from "@/components/brand/BrandLogo";
+import CinemaHeroBanner from "@/components/app-shell/CinemaHeroBanner";
 import {
   ABOUT_BUILD_META,
   ABOUT_DATA_SOURCES,
@@ -41,8 +43,9 @@ const SOURCE_CATEGORY: Record<string, string> = {
   MAP: "context",
   VIDEO: "context",
 };
-const CATEGORY_ORDER = ["traffic", "weather", "airport", "context"];
+const CATEGORY_ORDER = ["traffic", "weather", "airport", "context"] as const;
 const CATEGORY_LABEL: Record<string, { en: string; zh: string }> = {
+  all: { en: "All sources", zh: "全部来源" },
   traffic: { en: "Tracks", zh: "航迹" },
   weather: { en: "Weather", zh: "天气" },
   airport: { en: "Airports", zh: "机场" },
@@ -64,6 +67,8 @@ const SOURCE_ICON = {
 
 export default function AboutPanel() {
   const { locale, t } = useI18n();
+  const [activeCategory, setActiveCategory] = useState<string>("all");
+  const isZh = locale === "zh-CN";
 
   const openExternalLink = (event, href) => {
     const opened = window.open(href, "_blank");
@@ -73,121 +78,195 @@ export default function AboutPanel() {
   };
 
   const version = ABOUT_BUILD_META?.version;
+  const versionText = version ? resolveCopy(version, t) : "";
   const sections = Array.isArray(ABOUT_BUILD_META?.sections)
     ? ABOUT_BUILD_META.sections
     : [];
 
+  const filteredSources =
+    activeCategory === "all"
+      ? ABOUT_DATA_SOURCES
+      : ABOUT_DATA_SOURCES.filter(
+          (source) =>
+            (SOURCE_CATEGORY[source.glyph] || "context") === activeCategory,
+        );
+
   return (
-    <div className="editorial-section-stack">
-      <div className="apple-surface-card editorial-group-card about-spec-card">
-        <div className="about-spec-grid">
-          {version ? (
-            <InfoSpecTile
-              icon={<Tag className="size-4" aria-hidden="true" />}
-              label={version.labelKey ? t(version.labelKey) : version.label}
-              value={<span className="font-code">{resolveCopy(version, t)}</span>}
-            />
-          ) : null}
-          {sections.map((section, index) => (
-            <InfoSpecTile
-              key={section.label}
-              icon={
-                index === 0 ? (
-                  <Layers3 className="size-4" aria-hidden="true" />
-                ) : (
-                  <Network className="size-4" aria-hidden="true" />
-                )
-              }
-              label={section.labelKey ? t(section.labelKey) : section.label}
-              value={section.items.map((item) => resolveCopy(item, t)).join(" · ")}
-            />
-          ))}
+    <div className="cinema-showcase about-cinema-page">
+      <CinemaHeroBanner
+        eyebrow={
+          <span className="cinema-brand-lockup" style={{ marginBottom: 0 }}>
+            <BrandLogo size={22} className="cinema-brand-lockup__logo" />
+            <span className="cinema-brand-lockup__name">ADSBao</span>
+            {versionText ? (
+              <span className="subpage-version-pill">{versionText}</span>
+            ) : null}
+          </span>
+        }
+        title={t("app.aboutTitle")}
+        subtitle={t("app.aboutSubtitle")}
+        videoSrc="/media/reel-tracks.mp4"
+        posterSrc="/media/reel-tracks.jpg"
+        badgeText="OPEN AVIATION DATA"
+        footerMeta={
+          <span>
+            {ABOUT_DATA_SOURCES.length} {isZh ? "个公开航空与地图数据源" : "open aviation & map sources"}
+          </span>
+        }
+      />
+
+      {/* ACT II: Build & Architecture Spec Triptych */}
+      <section className="about-cinema-specs">
+        <div className="cinema-section-inner">
+          <div className="about-cinema-spec-grid">
+            {version ? (
+              <InfoSpecCard
+                icon={<Tag className="size-4" aria-hidden="true" />}
+                label={version.labelKey ? t(version.labelKey) : version.label}
+                value={<span className="font-code">{versionText}</span>}
+              />
+            ) : null}
+            {sections.map((section, index) => (
+              <InfoSpecCard
+                key={section.label}
+                icon={
+                  index === 0 ? (
+                    <Layers3 className="size-4" aria-hidden="true" />
+                  ) : (
+                    <Network className="size-4" aria-hidden="true" />
+                  )
+                }
+                label={section.labelKey ? t(section.labelKey) : section.label}
+                value={section.items
+                  .map((item) => resolveCopy(item, t))
+                  .join(" · ")}
+              />
+            ))}
+          </div>
         </div>
-      </div>
+      </section>
 
-      {CATEGORY_ORDER.map((category) => {
-        const sources = ABOUT_DATA_SOURCES.filter(
-          (source) => (SOURCE_CATEGORY[source.glyph] || "context") === category,
-        );
-        if (!sources.length) return null;
-        const label = CATEGORY_LABEL[category][locale === "zh-CN" ? "zh" : "en"];
-        return (
-          <section
-            key={category}
-            className="editorial-section"
-            aria-labelledby={`about-category-${category}`}
-          >
-            <h2
-              id={`about-category-${category}`}
-              className="editorial-section__heading"
-            >
-              {label}
-            </h2>
-            <div className="apple-surface-card editorial-group-card">
-              <ol className="editorial-list">
-                {sources.map((source) => {
-                  const SourceIcon = SOURCE_ICON[source.glyph];
-                  return (
-                    <li key={source.host || source.title || source.glyph}>
-                      <a
-                        {...getExternalLinkOpenTarget(source.href)}
-                        onClick={(event) => openExternalLink(event, source.href)}
-                        className="about-source-row group"
-                      >
-                        <span className="about-source-row__icon" aria-hidden="true">
-                          {SourceIcon ? <SourceIcon className="size-4" /> : null}
-                        </span>
-                        <span className="about-source-row__copy">
-                          <strong className="about-source-row__title">
-                            {source.titleKey ? t(source.titleKey) : source.title}
-                          </strong>
-                          <span className="about-source-row__desc">
-                            {source.descriptionKey
-                              ? t(source.descriptionKey)
-                              : source.description}
-                          </span>
-                        </span>
-                        <ArrowUpRight
-                          className="about-source-row__arrow"
-                          aria-hidden="true"
-                        />
-                      </a>
-                    </li>
-                  );
-                })}
-              </ol>
-            </div>
-          </section>
-        );
-      })}
-
-      <div className="apple-surface-card editorial-group-card editorial-group-card--compact">
-        <a
-          {...getExternalLinkOpenTarget(ABOUT_REPOSITORY.href)}
-          onClick={(event) => openExternalLink(event, ABOUT_REPOSITORY.href)}
-          className="about-source-row about-repo-row group"
-        >
-          <span className="about-source-row__icon" aria-hidden="true">
-            <Github className="size-4" />
-          </span>
-          <span className="about-source-row__copy">
-            <strong className="about-source-row__title">
-              {ABOUT_REPOSITORY.name}
-            </strong>
-            <span className="about-source-row__desc">
-              {ABOUT_REPOSITORY.licenseKey
-                ? t(ABOUT_REPOSITORY.licenseKey)
-                : ABOUT_REPOSITORY.license}
+      {/* ACT III: Stylized Data Sources Stage with Interactive Category Pills */}
+      <section className="about-cinema-sources">
+        <div className="cinema-section-inner">
+          <header className="cinema-explore__header">
+            <span className="cinema-explore__eyebrow">
+              {isZh ? "数据与信号源" : "Data & Signals"}
             </span>
-          </span>
-          <ArrowUpRight className="about-source-row__arrow" aria-hidden="true" />
-        </a>
-      </div>
+            <h2 className="cinema-explore__title">
+              {isZh
+                ? "每一条航迹背后的公开网络。"
+                : "Open feeds behind every track."}
+            </h2>
+
+            <div
+              className="cinema-explore__pills"
+              role="tablist"
+              aria-label={isZh ? "数据源分类" : "Source categories"}
+            >
+              {(["all", ...CATEGORY_ORDER] as const).map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeCategory === cat}
+                  className={`cinema-filter-pill${activeCategory === cat ? " is-active" : ""}`}
+                  onClick={() => setActiveCategory(cat)}
+                >
+                  {CATEGORY_LABEL[cat][isZh ? "zh" : "en"]}
+                </button>
+              ))}
+            </div>
+          </header>
+
+          <div className="about-sources-grid">
+            {filteredSources.map((source) => {
+              const SourceIcon = SOURCE_ICON[source.glyph];
+              const categoryKey = SOURCE_CATEGORY[source.glyph] || "context";
+              return (
+                <a
+                  key={source.host || source.title || source.glyph}
+                  {...getExternalLinkOpenTarget(source.href)}
+                  onClick={(event) => openExternalLink(event, source.href)}
+                  className="about-source-tile apple-surface-card group"
+                >
+                  <div className="about-source-tile__top">
+                    <span
+                      className="about-source-tile__icon"
+                      aria-hidden="true"
+                    >
+                      {SourceIcon ? <SourceIcon className="size-[18px]" /> : null}
+                    </span>
+                    <span className="about-source-tile__glyph">
+                      {source.glyph}
+                    </span>
+                    <ArrowUpRight
+                      className="about-source-tile__arrow"
+                      aria-hidden="true"
+                    />
+                  </div>
+
+                  <div className="about-source-tile__body">
+                    <strong className="about-source-tile__title">
+                      {source.titleKey ? t(source.titleKey) : source.title}
+                    </strong>
+                    <p className="about-source-tile__desc">
+                      {source.descriptionKey
+                        ? t(source.descriptionKey)
+                        : source.description}
+                    </p>
+                  </div>
+
+                  <div className="about-source-tile__footer">
+                    <span>
+                      {CATEGORY_LABEL[categoryKey][isZh ? "zh" : "en"]}
+                    </span>
+                    {source.host ? (
+                      <span className="about-source-tile__host">
+                        {source.host}
+                      </span>
+                    ) : null}
+                  </div>
+                </a>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ACT IV: Open-Source Closing Card */}
+      <section className="about-cinema-repo">
+        <div className="cinema-section-inner">
+          <a
+            {...getExternalLinkOpenTarget(ABOUT_REPOSITORY.href)}
+            onClick={(event) => openExternalLink(event, ABOUT_REPOSITORY.href)}
+            className="about-repo-banner apple-surface-card group"
+          >
+            <span className="about-repo-banner__icon" aria-hidden="true">
+              <Github className="size-6" />
+            </span>
+            <div className="about-repo-banner__copy">
+              <strong className="about-repo-banner__title">
+                {ABOUT_REPOSITORY.name}
+              </strong>
+              <span className="about-repo-banner__desc">
+                {ABOUT_REPOSITORY.licenseKey
+                  ? t(ABOUT_REPOSITORY.licenseKey)
+                  : ABOUT_REPOSITORY.license}
+              </span>
+            </div>
+            <span className="about-repo-banner__pill">
+              <span>GitHub</span>
+              <ArrowUpRight className="size-4" aria-hidden="true" />
+            </span>
+          </a>
+        </div>
+      </section>
     </div>
   );
 }
 
-function InfoSpecTile({
+function InfoSpecCard({
   icon,
   label,
   value,
@@ -197,14 +276,14 @@ function InfoSpecTile({
   value: ReactNode;
 }) {
   return (
-    <div className="about-spec-tile">
-      <span className="about-spec-tile__icon" aria-hidden="true">
-        {icon}
-      </span>
-      <div className="about-spec-tile__copy">
-        <span className="about-spec-tile__label">{label}</span>
-        <strong className="about-spec-tile__value">{value}</strong>
+    <div className="about-cinema-spec-card apple-surface-card">
+      <div className="about-cinema-spec-card__head">
+        <span className="about-source-tile__icon" aria-hidden="true">
+          {icon}
+        </span>
+        <span className="about-cinema-spec-card__label">{label}</span>
       </div>
+      <strong className="about-cinema-spec-card__value">{value}</strong>
     </div>
   );
 }

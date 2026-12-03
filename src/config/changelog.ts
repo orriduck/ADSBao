@@ -46,9 +46,22 @@ export function resolveChangelogText(
 
 export const CHANGELOG_INITIAL_LIMIT = 2;
 export const CHANGELOG_PAGE_SIZE = 20;
-export const CHANGELOG_TOTAL_COUNT = 84;
+export const CHANGELOG_TOTAL_COUNT = 85;
 
 export const CHANGELOG_RECENT: ChangelogEntry[] = [
+  {
+    version: "v3.25.0",
+    kind: "feat",
+    title: {
+      en: "Immersive aviation cinema showcase across Home, About, and Backroom",
+      zh: "全站沉浸式航空影像展示页（首页、关于与 Backroom）并精简导航",
+    },
+    summary: {
+      en: "Home, About, and Backroom are redesigned as full-bleed Apple PROLED-inspired cinema showcases anchored by color-graded, locally hosted aviation film montages and off-screen-paused hardware-decoded playback. Home introduces a three-act structure with a full-viewport aviation montage hero, floating Liquid Glass command dock, an interactive highlights film carousel with Apple pill progress controls, and a filterable global airspace hub stage. About upgrades to a 21:9 twilight cinema banner, spec triptych, and filterable open-data card grid, Backroom adopts an interactive split-stage architecture explorer with a flight-deck cinema banner, and the standalone Changelog route and navigation icon are retired.",
+      zh: "首页、关于与 Backroom 全面重构为参考 Apple PROLED 风格的全幅航空影像展示页，内置本地托管、电影调色且支持离屏自动暂停的实拍混剪影片。首页采用三幕式结构：全视口黑场航空混剪剧场与底部悬浮液态玻璃指令栏、带胶囊进度条的交互式亮点影片轮播，以及支持分类筛选的全球空域探索舞台；关于页升级为 21:9 暮色航空头图、规格三联卡片与可筛选数据源网格，Backroom 升级为驾驶舱进近头图与交互式分栏架构舞台，并彻底移除了更新日志页面与导航入口。",
+    },
+    highlights: [],
+  },
   {
     version: "v3.24.0",
     kind: "feat",
@@ -59,19 +72,6 @@ export const CHANGELOG_RECENT: ChangelogEntry[] = [
     summary: {
       en: "Home discovery is redesigned as an Apple-style asymmetric showcase pairing a display headline, unified Liquid Glass command bar, quick-jump airport pills, and an interactive airspace radar scope with a three-card spotter row and 7:5 hub Bento matrix, while Changelog, About, and Backroom move to full-width natural document scrolling on mobile and centered editorial columns on desktop. Dark-mode Liquid Glass surfaces use a calm anodized obsidian rim sheen, and route, map, and inline loaders adopt a 12-spoke Apple radial activity pill with low-contrast diagonal liquid-sheen skeletons. Disabling heavy per-surface SVG displacement refraction, tuning blur radius, retiring the background photo animation wall, and reserving Liquid Glass strictly for floating chrome eliminates frame drops across both Home and live map views.",
       zh: "首页探索重构为 Apple 展示级非对称版式，将大标题、液态玻璃搜索指令栏、快捷机场胶囊与可交互空域雷达视窗同屏呈现，下方衔接三列观机热门卡片与 7:5 枢纽 Bento 矩阵；更新日志、关于与 Backroom 同步告别 320px 固定高度内滚框，升级为移动端全宽自然滚动与桌面端居中编辑版式。暗色液态玻璃全面调校为柔和曜石边缘光泽，页面与地图加载升级为 12 辐条 Apple 原生放射胶囊与流光骨架屏。通过关闭重负载 SVG 折射滤镜、收紧模糊半径、移除背景图片动画墙并将液态玻璃严格限定于悬浮交互层，彻底消除首页与实时地图的掉帧卡顿。",
-    },
-    highlights: [],
-  },
-  {
-    version: "v3.23.0",
-    kind: "feat",
-    title: {
-      en: "Mobile secondary sheet, neutral cartography, and tactile Liquid Glass",
-      zh: "移动端次级抽屉、中性单色地图与饱满液态玻璃工具栏",
-    },
-    summary: {
-      en: "Mobile map views on airports, Here, and flight tracking now keep the live map open and unobstructed, pairing a plump top Liquid Glass context capsule with tactile iOS-scale bottom toolbars, circular buttons, and 16px search fields, while desktop toolbars and search controls scale to spacious 44px proportions. Tapping the top capsule or toolbar opens a two-detent Liquid Glass secondary sheet housing airport or flight overview data, soft-keyboard-aware flight search and top-layer filters, and smooth touch-scrollable traffic lists, automatically dismissing into a bottom-docked preview card when an aircraft, airport, or watching spot is selected. Airport, flight, list, settings, and focused preview cards now align metadata and external links along a single vertical keyline with concentric corner geometry, while both Light and Dark vector basemaps and live track overlays render in pure architectural neutral monochrome.",
-      zh: "机场、当前位置（Here）与航班追踪的移动端主界面默认保持清爽全屏地图，搭配顶部饱满液态玻璃概览胶囊与 iOS 比例的底部工具栏、圆形按钮及 16px 搜索胶囊，桌面端浮动工具栏与搜索控件同步升级为舒展的 44px 比例。轻触顶部胶囊或底部入口即可展开双档位液态玻璃次级抽屉，集中承载机场或航班概览、适配软键盘高度的航班搜索与顶层筛选菜单，以及顺滑触控滚动的实时航班列表；点选航班、机场或拍机点后抽屉自动收起并在底部工具栏上方展示预览卡片。机场、航班、列表、设置与聚焦预览卡片全面统一垂直左基线与同心圆角几何比例，亮暗双模式矢量底图与实时航迹重构为纯粹建筑感中性单色灰阶。",
     },
     highlights: [],
   },
