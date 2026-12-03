@@ -14,6 +14,7 @@ import {
 import WeatherBriefingStack from "./WeatherBriefingStack";
 import AirportTimeStatusBar from "./AirportTimePanel";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
+import { useHorizontalScrollFade } from "@/hooks/useHorizontalScrollFade";
 import { useLocalWeather } from "@/hooks/useLocalWeather";
 import { useStablePlaceWeatherCoords } from "@/hooks/useStablePlaceWeatherCoords";
 
@@ -76,6 +77,10 @@ export default function AirportSidebar({
   const spottingSpots = Array.isArray(candidateWatchingSpots)
     ? candidateWatchingSpots
     : [];
+  const { ref: mobileTabsRef, fadeProps: mobileTabsFadeProps } =
+    useHorizontalScrollFade(
+      `${isCompactSurface}:${nearMe}:${aircraft.length}:${spottingSpots.length}:${locale}`,
+    );
   const weatherFocusLat = nearMe ? placeLat ?? lat : lat;
   const weatherFocusLon = nearMe ? placeLon ?? lon : lon;
   const stableWeatherCoords = useStablePlaceWeatherCoords(
@@ -176,7 +181,12 @@ export default function AirportSidebar({
     <div className="mobile-sheet-header-stack pointer-events-auto">
       {timeStatusBar}
       <div className="mobile-sheet-compact-header">
-        <div className="mobile-sheet-tabs" role="tablist">
+        <div
+          ref={mobileTabsRef}
+          className="mobile-sheet-tabs scroll-x-fade"
+          role="tablist"
+          {...mobileTabsFadeProps}
+        >
           {mobileSheetTabs.map((tab) => {
             const active = activeView === tab.id;
             return (

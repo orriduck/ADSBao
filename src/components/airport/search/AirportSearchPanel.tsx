@@ -13,6 +13,7 @@ import AirportDiscoveryPanel from "./AirportDiscoveryPanel";
 import HomeCinemaHighlights from "./HomeCinemaHighlights";
 import { useAirportSearch } from "@/features/airport/search/useAirportSearch";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
+import { useHorizontalScrollFade } from "@/hooks/useHorizontalScrollFade";
 import { setLocaleSearchParam } from "@/features/app-shell/i18n/i18nModel";
 import { requestNearMeDeviceOrientationPermission } from "@/features/airport/nearby/nearMeLocationModel";
 import { airportDirectoryCode } from "@/utils/airport";
@@ -159,37 +160,8 @@ export default function AirportSearchPanel({
     return [...featured.slice(0, 3), ...hubs.slice(0, 1)].slice(0, 4);
   }, [discoveryTopics]);
 
-  const quickJumpsRef = useRef<HTMLDivElement | null>(null);
-  const [quickJumpFade, setQuickJumpFade] = useState({
-    left: false,
-    right: false,
-  });
-
-  useEffect(() => {
-    const node = quickJumpsRef.current;
-    if (!node) return undefined;
-    const syncFade = () => {
-      const maxScroll = Math.max(0, node.scrollWidth - node.clientWidth);
-      const nextLeft = maxScroll > 2 && node.scrollLeft > 2;
-      const nextRight = maxScroll > 2 && node.scrollLeft < maxScroll - 2;
-      setQuickJumpFade((current) =>
-        current.left === nextLeft && current.right === nextRight
-          ? current
-          : { left: nextLeft, right: nextRight },
-      );
-    };
-    syncFade();
-    node.addEventListener("scroll", syncFade, { passive: true });
-    const resizeObserver =
-      typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver(syncFade)
-        : null;
-    resizeObserver?.observe(node);
-    return () => {
-      node.removeEventListener("scroll", syncFade);
-      resizeObserver?.disconnect();
-    };
-  }, [quickJumpAirports.length, isSearching]);
+  const { ref: quickJumpsRef, fadeProps: quickJumpFadeProps } =
+    useHorizontalScrollFade(`${quickJumpAirports.length}:${isSearching}`);
 
   return (
     <div
@@ -329,9 +301,8 @@ export default function AirportSearchPanel({
               {quickJumpAirports.length > 0 ? (
                 <div
                   ref={quickJumpsRef}
-                  className="cinema-quick-jumps"
-                  data-fade-left={quickJumpFade.left ? "true" : undefined}
-                  data-fade-right={quickJumpFade.right ? "true" : undefined}
+                  className="cinema-quick-jumps scroll-x-fade"
+                  {...quickJumpFadeProps}
                   aria-label={t("search.discovery.network.label")}
                 >
                   {quickJumpAirports.map((airport) => {
