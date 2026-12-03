@@ -30,6 +30,7 @@ export default function ExplorerMapMenu({
 }: Record<string, any> = {}) {
   const { t } = useI18n();
   const {
+    clientDeviceLayout,
     isMobile,
     sidebarOpen,
     mapZoom,
@@ -77,7 +78,7 @@ export default function ExplorerMapMenu({
 
   return (
     <>
-      {!isMobile ? (
+      {!isMobile && !clientDeviceLayout?.useDesktopMobileLandscapeLayout ? (
         <div
           className="airport-sidebar-reopen-trigger"
           data-visible={!sidebarOpen ? "true" : "false"}
