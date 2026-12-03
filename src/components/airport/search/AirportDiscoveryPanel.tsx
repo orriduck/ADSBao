@@ -130,7 +130,7 @@ export default function AirportDiscoveryPanel({
                 </div>
 
                 <div className="home-featured-grid">
-                  {featuredTopic.airports.map((airport) => (
+                  {featuredTopic.airports.slice(0, 3).map((airport) => (
                     <FeaturedAirportTile
                       key={airport.icao || airport.code || airport.name}
                       airport={airport}
@@ -166,7 +166,7 @@ export default function AirportDiscoveryPanel({
                     </div>
 
                     <div className="home-hubs-grid">
-                      {hubsTopic.airports.map((airport) => (
+                      {hubsTopic.airports.slice(0, 6).map((airport) => (
                         <HubAirportCell
                           key={airport.icao || airport.code || airport.name}
                           airport={airport}
@@ -203,7 +203,7 @@ export default function AirportDiscoveryPanel({
                         </div>
 
                         <ul className="dither-list flex flex-col">
-                          {topic.airports.map((airport) => (
+                          {topic.airports.slice(0, 3).map((airport) => (
                             <DirectoryAirportRow
                               key={airport.icao || airport.code || airport.name}
                               airport={airport}

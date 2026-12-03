@@ -81,7 +81,7 @@ const majorHubsTopic = configuredDiscoveryTopics.find(
 );
 assert.deepEqual(
   majorHubsTopic.airports.map((airport) => airport.icao),
-  ["KJFK", "KLAX", "EGLL", "RKSI", "EDDF", "LFPG"],
+  ["KJFK", "KLAX", "EGLL", "RKSI", "EDDF", "LFPG", "OMDB", "WSSS", "KORD"],
 );
 
 const worldOfAirportsTopic = configuredDiscoveryTopics.find(
@@ -89,7 +89,7 @@ const worldOfAirportsTopic = configuredDiscoveryTopics.find(
 );
 assert.deepEqual(
   worldOfAirportsTopic.airports.map((airport) => airport.icao),
-  ["KIAD", "SCEL", "VTBS"],
+  ["KIAD", "SCEL", "VTBS", "LOWI", "LKPR", "RJGG", "OOMS", "KMSY", "SBGR"],
 );
 
 assert.deepEqual(
