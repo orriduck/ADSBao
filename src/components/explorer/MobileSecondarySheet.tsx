@@ -73,16 +73,10 @@ export default function MobileSecondarySheet({
 
     syncViewport();
     const visualViewport = window.visualViewport;
-    const resizeObserver =
-      typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver(syncViewport)
-        : null;
-    resizeObserver?.observe(document.documentElement);
     window.addEventListener("resize", syncViewport, { passive: true });
     visualViewport?.addEventListener("resize", syncViewport, { passive: true });
     visualViewport?.addEventListener("scroll", syncViewport, { passive: true });
     return () => {
-      resizeObserver?.disconnect();
       window.removeEventListener("resize", syncViewport);
       visualViewport?.removeEventListener("resize", syncViewport);
       visualViewport?.removeEventListener("scroll", syncViewport);
@@ -137,7 +131,6 @@ export default function MobileSecondarySheet({
     >
       <div
         tabIndex={-1}
-        autoFocus
         data-ui="mobile-secondary-sheet-viewport"
         data-keyboard-open={metrics.keyboardOpen ? "true" : undefined}
         data-snap={String(metrics.effectiveSnapPoint)}
