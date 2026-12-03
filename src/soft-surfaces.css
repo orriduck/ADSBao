@@ -4829,13 +4829,27 @@ button.sidebar-telemetry-pill:hover {
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;
-    gap: 12px;
+    gap: 14px;
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
     overscroll-behavior: contain;
-    padding: 2px 18px 14px;
+    padding: 8px 14px 28px;
     scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(
+        to bottom,
+        transparent 0,
+        #000 10px,
+        #000 calc(100% - 26px),
+        transparent 100%
+    );
+    mask-image: linear-gradient(
+        to bottom,
+        transparent 0,
+        #000 10px,
+        #000 calc(100% - 26px),
+        transparent 100%
+    );
 }
 
 .map-settings-sheet .map-settings-body::-webkit-scrollbar {
@@ -4852,11 +4866,16 @@ button.sidebar-telemetry-pill:hover {
     border-top: 0;
 }
 
+.map-settings-sheet .map-settings-section + .map-settings-section {
+    padding-top: 12px;
+    border-top: 1px solid var(--soft-edge);
+}
+
 .map-settings-sheet .map-settings-section-title {
     display: block;
     min-height: 0;
     margin: 0;
-    padding: 0 4px;
+    padding: 0 10px;
     letter-spacing: 0;
     text-transform: none;
     font-size: 11px;
@@ -4873,13 +4892,13 @@ button.sidebar-telemetry-pill:hover {
 .map-settings-sheet .map-settings-list-group {
     display: flex;
     flex-direction: column;
+    gap: 2px;
     margin: 0;
-    padding: 4px;
-    border-radius: 18px !important;
-    corner-shape: round;
-    overflow: hidden;
-    background: var(--soft-icon-surface);
-    border: 1px solid var(--soft-edge);
+    padding: 0;
+    border-radius: 0 !important;
+    overflow: visible;
+    background: transparent !important;
+    border: 0 !important;
     box-shadow: none;
 }
 
@@ -4887,12 +4906,9 @@ button.sidebar-telemetry-pill:hover {
     gap: 2px;
 }
 
-.map-settings-sheet .map-settings-list-group--options > * + * {
-    border-top: 0 !important;
-}
-
+.map-settings-sheet .map-settings-list-group--options > * + *,
 .map-settings-sheet .map-settings-list-group:not(.map-settings-list-group--options) > * + * {
-    border-top: 1px solid var(--soft-edge);
+    border-top: 0 !important;
 }
 
 /* Strict 20px icon + 1fr copy + right control grid across all 3 tabs */
@@ -5087,8 +5103,8 @@ button.sidebar-telemetry-pill:hover {
 
 .map-settings-sheet .map-settings-footer {
     flex: 0 0 auto;
-    border-top: 1px solid var(--soft-edge-strong);
-    padding: 12px;
+    border-top: 0;
+    padding: 8px 14px 14px;
     background: transparent;
     display: flex;
     align-items: center;
