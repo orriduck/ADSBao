@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, Home } from "lucide-react";
+import { Check, ChevronRight, Home } from "lucide-react";
 import { Glass, Slider, Toolbar, type ToolbarItem } from "glisse";
 import { getThemeIconKey } from "@/features/app-shell/themePreference";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
@@ -112,12 +112,11 @@ function MapControlRail({
       group.push({
         label: zoomTitle,
         icon: <MapControlIcon iconKey="map" />,
-        disabled: Boolean(zoomDisabled),
-        pressed: zoomOpen,
+        disabled: Boolean(zoomDisabled) && !showSettings && !onRecenter,
+        pressed: zoomOpen || Boolean(settingsOpen),
         onSelect: handleToggleZoom,
       });
-    }
-    if (showSettings) {
+    } else if (showSettings) {
       group.push({
         label: t("map.settings"),
         icon: <MapControlIcon iconKey={SETTINGS_ICON_KEY} />,
@@ -133,6 +132,7 @@ function MapControlRail({
     handleOpenSettings,
     handleToggleZoom,
     mobileLayout,
+    onRecenter,
     refreshItem,
     settingsOpen,
     showSettings,
@@ -174,37 +174,35 @@ function MapControlRail({
           role="group"
           aria-label={t("map.viewMenu")}
           data-placement={menuPlacement}
-          className={`adsbao-zoom-popover absolute z-dropdown min-w-[216px] ${popoverPlacementClass}`}
-          style={{ borderRadius: 20, padding: "12px 14px" }}
+          className={`adsbao-zoom-popover absolute z-dropdown ${popoverPlacementClass}`}
         >
-          <div className="flex items-center gap-2.5">
-            <span className="w-7 flex-none text-right text-[11px] tabular-nums text-atc-dim">
-              {zoomMin}x
-            </span>
-            <div className="min-w-0 flex-1">
-              <Slider
-                aria-label={t("map.viewMenu")}
-                min={zoomMin}
-                max={zoomMax}
-                step={1}
-                value={currentZoom}
-                disabled={Boolean(zoomDisabled || zoomAdjustmentDisabled)}
-                onValueChange={(nextValue) => {
-                  if (!zoomAdjustmentDisabled) {
-                    onZoom?.(Number(nextValue));
-                  }
-                }}
-              />
+          <div className="adsbao-zoom-popover__zoom-block">
+            <div className="adsbao-zoom-popover__header">
+              <span className="adsbao-zoom-popover__title">{t("map.viewMenu")}</span>
+              <span className="adsbao-zoom-popover__value">{currentZoom}x</span>
             </div>
-            <span className="w-7 flex-none text-[11px] tabular-nums text-atc-dim">
-              {zoomMax}x
-            </span>
-          </div>
-          <div className="mt-1.5 text-center text-[12px] font-semibold tabular-nums text-atc-text">
-            {currentZoom}x
+            <div className="adsbao-zoom-popover__slider-row">
+              <span className="adsbao-zoom-popover__tick">{zoomMin}x</span>
+              <div className="min-w-0 flex-1">
+                <Slider
+                  aria-label={t("map.viewMenu")}
+                  min={zoomMin}
+                  max={zoomMax}
+                  step={1}
+                  value={currentZoom}
+                  disabled={Boolean(zoomDisabled || zoomAdjustmentDisabled)}
+                  onValueChange={(nextValue) => {
+                    if (!zoomAdjustmentDisabled) {
+                      onZoom?.(Number(nextValue));
+                    }
+                  }}
+                />
+              </div>
+              <span className="adsbao-zoom-popover__tick">{zoomMax}x</span>
+            </div>
           </div>
 
-          {(onRecenter || (mobileLayout && !refreshItem.hasUpdate)) ? (
+          {(onRecenter || showSettings || (mobileLayout && !refreshItem.hasUpdate)) ? (
             <div className="adsbao-zoom-popover__section">
               {onRecenter ? (
                 <button
@@ -218,7 +216,29 @@ function MapControlRail({
                   <span className="adsbao-zoom-popover__item-icon">
                     <MapControlIcon iconKey="locateFixed" />
                   </span>
-                  <span>{t("map.recenter")}</span>
+                  <span className="adsbao-zoom-popover__item-label">
+                    {t("map.recenter")}
+                  </span>
+                </button>
+              ) : null}
+              {showSettings ? (
+                <button
+                  type="button"
+                  className="adsbao-zoom-popover__item"
+                  onClick={handleOpenSettings}
+                >
+                  <span className="adsbao-zoom-popover__item-icon">
+                    <MapControlIcon iconKey={SETTINGS_ICON_KEY} />
+                  </span>
+                  <span className="adsbao-zoom-popover__item-label">
+                    {t("map.settings")}
+                  </span>
+                  <ChevronRight
+                    size={14}
+                    strokeWidth={2}
+                    className="adsbao-zoom-popover__item-chevron"
+                    aria-hidden="true"
+                  />
                 </button>
               ) : null}
               {mobileLayout && !refreshItem.hasUpdate ? (
@@ -233,7 +253,9 @@ function MapControlRail({
                   <span className="adsbao-zoom-popover__item-icon">
                     {refreshItem.icon}
                   </span>
-                  <span>{refreshItem.label}</span>
+                  <span className="adsbao-zoom-popover__item-label">
+                    {refreshItem.label}
+                  </span>
                 </button>
               ) : null}
             </div>
@@ -252,17 +274,17 @@ function MapControlRail({
                     item.onSelect?.();
                     setZoomOpen(false);
                   }}
-                  className="adsbao-zoom-popover__item justify-between"
+                  className="adsbao-zoom-popover__item"
                   data-active={item.active ? "true" : undefined}
                 >
-                  <span className="inline-flex min-w-0 items-center gap-2">
-                    <span className="adsbao-zoom-popover__item-icon">
-                      <MapControlIcon iconKey={item.iconKey} />
-                    </span>
-                    <span className="truncate">{item.label}</span>
+                  <span className="adsbao-zoom-popover__item-icon">
+                    <MapControlIcon iconKey={item.iconKey} />
+                  </span>
+                  <span className="adsbao-zoom-popover__item-label">
+                    {item.label}
                   </span>
                   {item.active ? (
-                    <Check className="size-3.5 flex-none" aria-hidden="true" />
+                    <Check className="adsbao-zoom-popover__item-check" size={14} strokeWidth={2.2} aria-hidden="true" />
                   ) : null}
                 </button>
               ))}
