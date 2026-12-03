@@ -1,3 +1,4 @@
+import { Glass } from "glisse";
 import MatrixLoader from "./MatrixLoader";
 
 type AviationLoadingStateProps = {
@@ -13,21 +14,38 @@ export function AviationLoadingIndicator({
   label,
 }: AviationLoadingIndicatorProps) {
   return (
-    <div className="app-loading-indicator">
-      <MatrixLoader className="matrix-loader--large" />
-      {label ? (
-        <div className="adsb-loading-overlay__label relative z-[1] flex items-center gap-2 px-6 text-center text-[12px] text-atc-dim">
-          <span key={label} className="soft-status-reveal">{label}</span>
-        </div>
-      ) : null}
+    <div className="apple-loading-pill-stage app-loading-indicator">
+      <Glass
+        variant="regular"
+        className={
+          label
+            ? "apple-loading-pill"
+            : "apple-loading-pill apple-loading-pill--icon-only"
+        }
+      >
+        <MatrixLoader
+          size="lg"
+          className="matrix-loader--large apple-loading-pill__spinner"
+        />
+        {label ? (
+          <div className="adsb-loading-overlay__label apple-loading-pill__label">
+            <span key={label} className="soft-status-reveal">
+              {label}
+            </span>
+          </div>
+        ) : null}
+      </Glass>
     </div>
   );
 }
 
-export function AviationLoadingState({ ariaLabel, label }: AviationLoadingStateProps) {
+export function AviationLoadingState({
+  ariaLabel,
+  label,
+}: AviationLoadingStateProps) {
   return (
     <main
-      className="relative flex min-h-dvh bg-atc-bg text-atc-text"
+      className="relative flex min-h-dvh items-center justify-center bg-atc-bg text-atc-text"
       role="status"
       aria-label={ariaLabel}
     >

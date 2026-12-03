@@ -23,8 +23,14 @@ export default function RouteLoadingState({ failed = false }: { failed?: boolean
 
   if (!failed && workspaceVariant) {
     return (
-      <main className="airport-map-kit app-route-loading-workspace bg-atc-bg text-atc-text" role="status">
-        <aside className="app-route-loading-workspace__sidebar hidden md:block">
+      <main
+        className="airport-map-kit airport-map-kit--sidebar-open app-route-loading-workspace relative min-h-dvh bg-atc-bg text-atc-text"
+        role="status"
+      >
+        <aside
+          data-open="true"
+          className="airport-desktop-sidebar app-route-loading-workspace__sidebar hidden w-[var(--app-sidebar-width)] md:block"
+        >
           <SidebarShell
             variant={workspaceVariant}
             onBack={ignoreRouteLoadingNavigation}
@@ -33,7 +39,7 @@ export default function RouteLoadingState({ failed = false }: { failed?: boolean
             <SidebarLoadingContent />
           </SidebarShell>
         </aside>
-        <section className="app-route-loading-workspace__main">
+        <section className="app-route-loading-workspace__main relative min-h-dvh flex-1">
           <MapLoadingFallback variant={workspaceVariant} />
         </section>
       </main>
@@ -76,4 +82,3 @@ export default function RouteLoadingState({ failed = false }: { failed?: boolean
     </main>
   );
 }
-

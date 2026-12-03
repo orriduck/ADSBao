@@ -150,6 +150,19 @@ export const CHANGELOG_HISTORY_ZH_COPY: Record<string, ChangelogLocalizedRelease
 
 export const CHANGELOG_HISTORY: ChangelogEntry[] = [
   {
+    version: "v3.22.0",
+    kind: "feat",
+    title: {
+      en: "Liquid Glass controls and segmented floating islands",
+      zh: "液态玻璃工具栏与分段轻量悬浮岛",
+    },
+    summary: {
+      en: "Restores a pure neutral grayscale palette across light and dark modes while reserving chromatic color for live aviation tracking and warnings. Desktop top-right and mobile bottom toolbars, menus, search fields, map settings, floating islands, and all focused preview and tracking cards now use unified Apple Liquid Glass via Glisse with optical bevel refraction and specular rims while retaining ADSBao's typography. Full-height sidebars are replaced by short, detached floating islands with open map gaps, capped virtualized lists, crisp live flight row contrast, and memoized glass chrome isolated from SSE traffic updates.",
+      zh: "全站恢复纯净中性灰阶配色，适配亮色与暗色模式，仅在实时航空追踪与告警信号保留语义色彩。桌面右上与移动端底部浮动工具栏、菜单、搜索框、地图设置、悬浮岛及所有聚焦预览与追踪卡片全面接入 Glisse 苹果液态玻璃材质，呈现统一磨砂不透明度、光学边缘折射与高光倒角，并完整保留原有字体体系。全高侧栏重构为向下生长的短截悬浮岛，配合裸悬浮胶囊搜索框、限高虚拟化高对比航班列表与针对实时流渲染优化的玻璃组件缓存，大幅降低界面存在感并保持丝滑帧率。",
+    },
+    highlights: [],
+  },
+  {
     version: "v3.21.9",
     kind: "feat",
     title: { en: "A view of Here", zh: "看见此刻所在" },
