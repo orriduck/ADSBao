@@ -476,16 +476,16 @@
 
 .floating-island--flight-list > .floating-island__scroll {
     height: auto;
-    max-height: min(244px, 30dvh);
+    max-height: clamp(240px, calc(100dvh - 348px), 560px);
 }
 
 .flight-sidebar-panel .floating-island--flight-list > .floating-island__scroll {
-    max-height: min(186px, 23dvh);
+    max-height: clamp(200px, calc(100dvh - 410px), 440px);
 }
 
 .floating-island--secondary > .floating-island__scroll {
     height: auto;
-    max-height: min(248px, 31dvh);
+    max-height: clamp(240px, calc(100dvh - 348px), 520px);
 }
 
 /* Desktop map outer sidebar container: completely invisible floating wrapper
