@@ -105,8 +105,8 @@ export default function AboutPanel() {
         }
         title={t("app.aboutTitle")}
         subtitle={t("app.aboutSubtitle")}
-        videoSrc="/media/reel-tracks.mp4"
-        posterSrc="/media/reel-tracks.jpg"
+        videoSrc="/media/about-jetbridge.mp4"
+        posterSrc="/media/about-jetbridge.jpg"
         badgeText="OPEN AVIATION DATA"
         footerMeta={
           <span>
