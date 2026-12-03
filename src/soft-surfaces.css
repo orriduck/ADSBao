@@ -297,7 +297,7 @@
    R_outer = 20px, content padding = 8px -> R_inner = 12px (0.00px concentric error),
    matching Map popover typography (12.5px) and icon scale (15px). */
 .lg-menu-card {
-    width: 172px;
+    width: 188px;
     border-radius: 20px !important;
     corner-shape: round;
     color: var(--soft-reading-ink);
@@ -310,7 +310,7 @@
 
 .lg-menu-content {
     padding: 8px;
-    gap: 2px;
+    gap: 3px;
 }
 
 .lg-menu-plate {
@@ -320,16 +320,28 @@
 }
 
 .lg-menu-item {
-    min-height: 34px;
-    padding: 0 10px;
-    gap: 9px;
+    min-height: 38px;
+    padding: 0 12px;
+    gap: 10px;
     border-radius: 12px !important;
     corner-shape: round;
     font-family: var(--font-sans);
-    font-size: 12.5px;
+    font-size: 13.5px;
     font-weight: 500;
     line-height: 1.2;
     color: var(--soft-reading-ink);
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+.lg-menu-card {
+        width: 204px;
+    }
+
+.lg-menu-item {
+        min-height: 44px;
+        padding: 0 14px;
+        font-size: 14.5px;
+    }
 }
 
 .lg-menu-icon {
@@ -982,15 +994,63 @@
     display: none;
 }
 
+/* Universal horizontal scroll edge-fade cue */
+.scroll-x-fade[data-fade-right="true"]:not([data-fade-left="true"]) {
+    -webkit-mask-image: linear-gradient(
+        to right,
+        #000 0,
+        #000 calc(100% - 32px),
+        transparent 100%
+    );
+    mask-image: linear-gradient(
+        to right,
+        #000 0,
+        #000 calc(100% - 32px),
+        transparent 100%
+    );
+}
+
+.scroll-x-fade[data-fade-left="true"]:not([data-fade-right="true"]) {
+    -webkit-mask-image: linear-gradient(
+        to right,
+        transparent 0,
+        #000 32px,
+        #000 100%
+    );
+    mask-image: linear-gradient(
+        to right,
+        transparent 0,
+        #000 32px,
+        #000 100%
+    );
+}
+
+.scroll-x-fade[data-fade-left="true"][data-fade-right="true"] {
+    -webkit-mask-image: linear-gradient(
+        to right,
+        transparent 0,
+        #000 28px,
+        #000 calc(100% - 32px),
+        transparent 100%
+    );
+    mask-image: linear-gradient(
+        to right,
+        transparent 0,
+        #000 28px,
+        #000 calc(100% - 32px),
+        transparent 100%
+    );
+}
+
 .mobile-sheet-tab {
     flex: none;
-    height: 32px;
-    padding: 0 12px;
+    height: 38px;
+    padding: 0 15px;
     border: 0;
     border-radius: 9999px;
     background: transparent;
     color: var(--soft-label);
-    font-size: 13px;
+    font-size: 13.5px;
     font-weight: 500;
     letter-spacing: -0.01em;
     white-space: nowrap;
@@ -1008,8 +1068,8 @@
     flex: none;
     display: grid;
     place-items: center;
-    width: 30px;
-    height: 30px;
+    width: 36px;
+    height: 36px;
     border: 0;
     border-radius: 9999px;
     background: var(--soft-icon-surface);
@@ -2607,13 +2667,13 @@ button.sidebar-telemetry-pill:hover {
 }
 
 .cinema-filter-pill {
-    height: 36px;
-    padding: 0 16px;
+    height: 40px;
+    padding: 0 18px;
     border-radius: 9999px;
     border: 1px solid rgba(15, 23, 34, 0.1);
     background: rgba(255, 255, 255, 0.82);
     color: var(--soft-label);
-    font-size: 13px;
+    font-size: 13.5px;
     font-weight: 600;
     cursor: pointer;
     transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
@@ -3347,18 +3407,26 @@ button.sidebar-telemetry-pill:hover {
 .home-quick-jump-pill {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    height: 30px;
-    padding: 0 11px;
+    gap: 7px;
+    height: 36px;
+    padding: 0 14px;
     border: 1px solid rgba(15, 23, 34, 0.1);
     border-radius: 9999px;
     corner-shape: round;
     background: rgba(255, 255, 255, 0.78);
     color: var(--soft-reading-ink);
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1;
     cursor: pointer;
     transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+.home-quick-jump-pill {
+        height: 40px;
+        padding: 0 16px;
+        font-size: 13.5px;
+    }
 }
 
 :root[data-theme="dark"] .home-quick-jump-pill {
