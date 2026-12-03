@@ -156,7 +156,7 @@ export default function AirportSearchPanel({
   const quickJumpAirports = useMemo(() => {
     const featured = discoveryTopics[0]?.airports || [];
     const hubs = discoveryTopics[1]?.airports || [];
-    return [...featured, ...hubs.slice(0, 2)].slice(0, 5);
+    return [...featured.slice(0, 3), ...hubs.slice(0, 1)].slice(0, 4);
   }, [discoveryTopics]);
 
   return (
