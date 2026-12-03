@@ -1239,14 +1239,41 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
     pointer-events: none !important;
 }
 
-/* Pure-CSS zero-JS architectural ambient stage (no repeating square grid that
-   clips or creates status-bar / section seams on Chrome & iOS Safari) */
+/* Pure-CSS zero-JS architectural micro-dot pattern with progressive top/bottom
+   mask fade so iOS 26's native top progressive blur samples pure #f5f5f7/#000000
+   with zero status-bar seam or tint block. */
 .page-ambient-stage {
-    position: absolute;
+    position: fixed;
     inset: 0;
     overflow: hidden;
-    background: transparent;
     pointer-events: none;
+    z-index: 0;
+    background-color: transparent;
+    background-image: radial-gradient(
+        circle,
+        rgba(15, 23, 42, 0.115) 1px,
+        transparent 1.15px
+    );
+    background-size: 22px 22px;
+    background-position: center top;
+    -webkit-mask-image: linear-gradient(
+        180deg,
+        transparent 0px,
+        transparent calc(env(safe-area-inset-top) + 36px),
+        rgba(0, 0, 0, 0.48) calc(env(safe-area-inset-top) + 108px),
+        #000 calc(env(safe-area-inset-top) + 184px),
+        #000 calc(100% - 110px),
+        transparent 100%
+    );
+    mask-image: linear-gradient(
+        180deg,
+        transparent 0px,
+        transparent calc(env(safe-area-inset-top) + 36px),
+        rgba(0, 0, 0, 0.48) calc(env(safe-area-inset-top) + 108px),
+        #000 calc(env(safe-area-inset-top) + 184px),
+        #000 calc(100% - 110px),
+        transparent 100%
+    );
 }
 
 .page-ambient-stage__glow {
@@ -1254,7 +1281,12 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
 }
 
 :root[data-theme="dark"] .page-ambient-stage {
-    background: transparent;
+    background-color: transparent;
+    background-image: radial-gradient(
+        circle,
+        rgba(255, 255, 255, 0.13) 1px,
+        transparent 1.15px
+    );
 }
 
 :root[data-theme="dark"] .page-ambient-stage__glow {
@@ -1321,14 +1353,6 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
 
 :root[data-theme="dark"] .dither-page-shell[data-page-archetype="discovery"] {
     background: #000000;
-}
-
-.dither-page-shell[data-page-archetype="discovery"] .page-ambient-stage {
-    opacity: 0.45;
-}
-
-:root[data-theme="dark"] .dither-page-shell[data-page-archetype="discovery"] .page-ambient-stage {
-    opacity: 0;
 }
 
 @media (min-width: 769px) {
