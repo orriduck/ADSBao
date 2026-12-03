@@ -47,7 +47,7 @@ const zhCN = {
       adsbLol: {
         title: "adsb.lol 飞机数据",
         description:
-          "主要众包 ADS-B 位置源,用于渲染附近交通和选中飞机的近期航迹。",
+          "众包 ADS-B 位置源，提供附近航班交通与选中飞机的近期航迹。数据来自 adsb.lol，采用 Open Database License (ODbL) 1.0 许可协议。",
       },
       airplanesLive: {
         title: "airplanes.live 飞机数据",
@@ -57,7 +57,7 @@ const zhCN = {
       adsbFi: {
         title: "adsb.fi 飞机数据",
         description:
-          "并行 ADS-B 位置源。它和其他飞机位置数据源使用同一套冷启动竞速与失败后重选机制。",
+          "仅限个人非商业用途的众包 ADS-B 位置源，依 adsb.fi 开放数据条款署名并链接至 adsb.fi。",
       },
       aircraftShapes: {
         title: "AircraftShapesSVG",

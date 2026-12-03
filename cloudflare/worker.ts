@@ -2,6 +2,12 @@ export type Env = CloudflareWorkerEnv;
 
 const PROXIED_PREFIXES = ["/api/", "/events/"] as const;
 const PROXIED_EXACT_PATHS = new Set(["/api", "/events", "/health"]);
+const RETIRED_NOT_FOUND_PATHS = new Set([
+  "/ws",
+  "/sitemap.xml",
+  "/sitemap_index.xml",
+]);
+const NO_INDEX_HEADER_VALUE = "noindex, nofollow";
 
 export function isProxiedPath(pathname: string) {
   return (
@@ -26,16 +32,30 @@ function noStoreHeaders(contentType: string) {
     "Cache-Control": "no-store",
     "Content-Type": contentType,
     "X-Content-Type-Options": "nosniff",
+    "X-Robots-Tag": NO_INDEX_HEADER_VALUE,
   };
+}
+
+function withNoIndexHeader(response: Response) {
+  const headers = new Headers(response.headers);
+  headers.set("X-Robots-Tag", NO_INDEX_HEADER_VALUE);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
 }
 
 export async function handleRequest(request: Request, env: Env) {
   const { pathname } = new URL(request.url);
 
-  if (pathname === "/ws") {
+  if (RETIRED_NOT_FOUND_PATHS.has(pathname)) {
     return new Response(null, {
       status: 404,
-      headers: { "Cache-Control": "no-store" },
+      headers: {
+        "Cache-Control": "no-store",
+        "X-Robots-Tag": NO_INDEX_HEADER_VALUE,
+      },
     });
   }
 
@@ -47,10 +67,10 @@ export async function handleRequest(request: Request, env: Env) {
 
   if (isProxiedPath(pathname)) {
     try {
-      // Forward the original Request and return the backend Response untouched.
-      // In particular, never consume the body: EventSource streams must remain
-      // streaming across the Worker-to-Worker service binding.
-      return await env.ADSBAO_BACKEND.fetch(request);
+      // Forward the original Request and pass the backend body stream through
+      // untouched so EventSource streams remain streaming across the service binding.
+      const upstream = await env.ADSBAO_BACKEND.fetch(request);
+      return withNoIndexHeader(upstream);
     } catch {
       return Response.json(
         { error: "backend_unavailable" },
@@ -62,7 +82,8 @@ export async function handleRequest(request: Request, env: Env) {
     }
   }
 
-  return env.ASSETS.fetch(request);
+  const assetResponse = await env.ASSETS.fetch(request);
+  return withNoIndexHeader(assetResponse);
 }
 
 export default {

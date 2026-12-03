@@ -1,8 +1,19 @@
 import assert from "node:assert/strict";
-import { buildMapSourceStatusDisplay, formatAircraftFeedProvider } from "./sourceDisplayModel";
+import {
+  buildMapSourceStatusDisplay,
+  formatAircraftFeedProvider,
+  getAircraftFeedProviderHref,
+} from "./sourceDisplayModel";
 
 assert.deepEqual(buildMapSourceStatusDisplay({ feedSource: "adsb.fi" }), {
   feedSource: "adsb.fi",
+  feedSourceHref: "https://adsb.fi/",
+  cachedLabel: "",
+});
+
+assert.deepEqual(buildMapSourceStatusDisplay({ feedSource: "adsb.lol" }), {
+  feedSource: "adsb.lol",
+  feedSourceHref: "https://www.adsb.lol/",
   cachedLabel: "",
 });
 
@@ -11,9 +22,11 @@ assert.deepEqual(buildMapSourceStatusDisplay({
   liveLabel: "Live feed",
 }), {
   feedSource: "Live feed",
+  feedSourceHref: "",
   cachedLabel: "",
 });
 assert.equal(formatAircraftFeedProvider("fr24"), "Flightradar24");
+assert.equal(getAircraftFeedProviderHref("fr24"), "https://www.flightradar24.com/");
 
 assert.deepEqual(
   buildMapSourceStatusDisplay({
@@ -21,11 +34,16 @@ assert.deepEqual(
     feedStatus: "infer",
     cachedLabel: "Cached",
   }),
-  { feedSource: "airplanes.live", cachedLabel: "Cached" },
+  {
+    feedSource: "airplanes.live",
+    feedSourceHref: "https://airplanes.live/",
+    cachedLabel: "Cached",
+  },
 );
 
 assert.deepEqual(buildMapSourceStatusDisplay({ feedSource: "internal-fallback" }), {
   feedSource: "",
+  feedSourceHref: "",
   cachedLabel: "",
 });
 

@@ -29,6 +29,10 @@ const securityHeaders = [
     value:
       "camera=(), microphone=(), geolocation=(self), payment=(), tools=(self), usb=(), browsing-topics=()",
   },
+  {
+    key: "X-Robots-Tag",
+    value: "noindex, nofollow",
+  },
 ];
 
 export function buildSecurityHeaders() {

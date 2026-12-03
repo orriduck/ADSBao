@@ -4,6 +4,9 @@ server {
   root /usr/share/nginx/html;
   index index.html;
 
+  # Ask search engines not to index or follow links on any served route.
+  add_header X-Robots-Tag "noindex, nofollow" always;
+
   # Railway's private-service address can change during a rolling deployment.
   # Resolve the referenced hostname at request time instead of pinning its
   # address when nginx starts.
@@ -41,8 +44,19 @@ server {
     return 404;
   }
 
+  location = /sitemap.xml {
+    add_header X-Robots-Tag "noindex, nofollow" always;
+    return 404;
+  }
+
+  location = /sitemap_index.xml {
+    add_header X-Robots-Tag "noindex, nofollow" always;
+    return 404;
+  }
+
   location = /runtime-env.js {
     add_header Cache-Control "no-store";
+    add_header X-Robots-Tag "noindex, nofollow" always;
   }
 
   location / {
