@@ -2199,15 +2199,17 @@ canvas.maplibregl-canvas { filter: none; }
     opacity: 1;
 }
 
+.airport-map-surface .leaflet-map-pane {
+    will-change: transform;
+}
+
 .runway-approach-beam {
-    filter: blur(5.5px) drop-shadow(0 0 10px rgba(255, 194, 74, 0.34));
+    filter: blur(3px);
     mix-blend-mode: screen;
 }
 
 .leaflet-airport-map-runway-lights-pane {
     mix-blend-mode: screen;
-    filter: drop-shadow(0 0 2.5px rgba(255, 212, 118, 0.45))
-        drop-shadow(0 0 7px rgba(255, 188, 66, 0.24));
 }
 
 .runway-light-dot {
@@ -2239,9 +2241,7 @@ canvas.maplibregl-canvas { filter: none; }
 }
 
 .airport-surface-feature--runway {
-    filter: drop-shadow(
-        0 0 1.5px color-mix(in oklab, var(--atc-text) 18%, transparent)
-    );
+    shape-rendering: optimizeSpeed;
 }
 
 .leaflet-marker-icon.navaid-label-icon,

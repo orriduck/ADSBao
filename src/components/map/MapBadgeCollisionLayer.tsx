@@ -26,18 +26,30 @@ export default function MapBadgeCollisionLayer({
     if (!map?.getContainer || !map?.getPane) return undefined;
 
     let frame = 0;
-    const schedule = () => {
+    let settleTimer = 0;
+    const scheduleImmediate = () => {
+      if (settleTimer) {
+        window.clearTimeout(settleTimer);
+        settleTimer = 0;
+      }
       if (frame) window.cancelAnimationFrame(frame);
       frame = window.requestAnimationFrame(() => {
         frame = 0;
         layoutMapBadges(map);
       });
     };
+    // Debounce high-frequency zoomend/moveend bursts (e.g. continuous trackpad
+    // pinch) so forced DOM getBoundingClientRect() reflows never stall frames.
+    const scheduleSettled = () => {
+      if (settleTimer) window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(scheduleImmediate, 100);
+    };
 
-    schedule();
-    map.on("zoomend moveend resize layeradd layerremove", schedule);
+    scheduleImmediate();
+    map.on("zoomend moveend", scheduleSettled);
+    map.on("resize layeradd layerremove", scheduleImmediate);
     const pane = map.getPane(AIRPORT_MAP_PANES.badge.name);
-    const observer = pane ? new MutationObserver(schedule) : null;
+    const observer = pane ? new MutationObserver(scheduleImmediate) : null;
     observer?.observe(pane, {
       attributes: true,
       attributeFilter: ["class"],
@@ -47,9 +59,11 @@ export default function MapBadgeCollisionLayer({
     });
 
     return () => {
+      if (settleTimer) window.clearTimeout(settleTimer);
       if (frame) window.cancelAnimationFrame(frame);
       observer?.disconnect();
-      map.off("zoomend moveend resize layeradd layerremove", schedule);
+      map.off("zoomend moveend", scheduleSettled);
+      map.off("resize layeradd layerremove", scheduleImmediate);
       resetMapBadges(map);
     };
   }, [map, refreshKey]);

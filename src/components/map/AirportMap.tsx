@@ -274,6 +274,9 @@ export default function AirportMap({
     let lastCtrlWheelAt = 0;
     let safariGestureStartZoom: number | null = null;
     let safariGestureAnchor: L.Point | null = null;
+    let pendingPinchDeltaY = 0;
+    let pendingPinchAnchor: L.Point | null = null;
+    let pinchRafId = 0;
 
     const applyContinuousZoom = (
       nextZoomRaw: number,
@@ -291,6 +294,16 @@ export default function AirportMap({
       }
     };
 
+    const flushPinchWheel = () => {
+      pinchRafId = 0;
+      const deltaY = pendingPinchDeltaY;
+      const anchor = pendingPinchAnchor;
+      pendingPinchDeltaY = 0;
+      if (!Number.isFinite(deltaY) || deltaY === 0) return;
+      const zoomStep = -deltaY * 0.015;
+      applyContinuousZoom(map.getZoom() + zoomStep, anchor);
+    };
+
     const handleTrackpadPinchWheel = (event: WheelEvent) => {
       if (!event.ctrlKey) return;
       event.preventDefault();
@@ -302,9 +315,11 @@ export default function AirportMap({
       const deltaY = event.deltaY * scaleFactor;
       if (!Number.isFinite(deltaY) || deltaY === 0) return;
 
-      const anchor = map.mouseEventToContainerPoint(event);
-      const zoomStep = -deltaY * 0.015;
-      applyContinuousZoom(map.getZoom() + zoomStep, anchor);
+      pendingPinchDeltaY += deltaY;
+      pendingPinchAnchor = map.mouseEventToContainerPoint(event);
+      if (!pinchRafId) {
+        pinchRafId = window.requestAnimationFrame(flushPinchWheel);
+      }
     };
 
     const handleSafariGestureStart = (event: Event) => {
@@ -375,6 +390,7 @@ export default function AirportMap({
     sizeObs.current.observe(mapEl.current);
 
     return () => {
+      if (pinchRafId) window.cancelAnimationFrame(pinchRafId);
       container.removeEventListener("wheel", handleTrackpadPinchWheel, {
         capture: true,
       });
@@ -757,14 +773,25 @@ export default function AirportMap({
       setLeafletZoom(zoom);
       return undefined;
     }
-    const updateZoom = () => {
+    let settleTimer = 0;
+    const commitZoom = () => {
+      settleTimer = 0;
       const nextZoom = Number(mapInstance.getZoom?.());
-      if (Number.isFinite(nextZoom)) setLeafletZoom(nextZoom);
+      if (!Number.isFinite(nextZoom)) return;
+      const quantized = Math.round(nextZoom * 4) / 4;
+      setLeafletZoom((current) =>
+        Math.abs(current - quantized) < 0.01 ? current : quantized,
+      );
     };
-    updateZoom();
-    mapInstance.on?.("zoomend", updateZoom);
+    const scheduleZoomSync = () => {
+      if (settleTimer) window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(commitZoom, 120);
+    };
+    commitZoom();
+    mapInstance.on?.("zoomend", scheduleZoomSync);
     return () => {
-      mapInstance.off?.("zoomend", updateZoom);
+      if (settleTimer) window.clearTimeout(settleTimer);
+      mapInstance.off?.("zoomend", scheduleZoomSync);
     };
   }, [mapInstance, zoom]);
   const useNavaidCountTiles = shouldUseNavaidCountTiles({
