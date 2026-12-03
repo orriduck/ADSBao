@@ -56,37 +56,43 @@ export function PreviewCardHeader({
   secondary?: ReactNode;
   sublines?: ReactNode[];
 }) {
+  const inlineSecondary = primaryMono && Boolean(secondary);
+  const resolvedSublines = [
+    ...(!primaryMono && secondary ? [secondary] : []),
+    ...sublines,
+  ].filter(Boolean);
+
   return (
-    <div className="mb-2.5 flex flex-col gap-[7px]">
-      <div className="flex min-w-0 items-baseline justify-between gap-3">
+    <div className="flex flex-col gap-1">
+      <div className="flex min-w-0 items-baseline justify-between gap-2.5">
         <span
           className={cn(
-            "notranslate min-w-0 truncate leading-none text-atc-text",
+            "notranslate min-w-0 truncate text-atc-text",
             primaryMono
-              ? "font-mono text-[21px] tracking-[0.02em]"
-              : "text-[16px] leading-snug",
+              ? "font-mono text-[19px] leading-tight tracking-[0.01em]"
+              : "text-[16px] leading-snug tracking-[-0.01em]",
           )}
           translate="no"
           title={typeof primary === "string" ? primary : undefined}
         >
           {primary}
         </span>
-        {secondary ? (
+        {inlineSecondary ? (
           <span
-            className="notranslate flex-none whitespace-nowrap font-mono text-[12.5px] tracking-[0.04em] text-atc-dim"
+            className="notranslate flex-none whitespace-nowrap text-[12px] text-atc-dim"
             translate="no"
           >
             {secondary}
           </span>
         ) : null}
       </div>
-      {sublines.filter(Boolean).map((line, index) => (
+      {resolvedSublines.map((line, index) => (
         <div
           key={index}
           className={cn(
             "min-w-0 truncate leading-snug",
             index === 0
-              ? "text-[13px] text-atc-dim"
+              ? "text-[12.5px] text-atc-dim"
               : "text-[11.5px] text-[color-mix(in_oklab,var(--atc-text)_46%,transparent)]",
           )}
         >
@@ -131,31 +137,36 @@ export function MobilePreviewHeader({
   secondary?: ReactNode;
   subline?: ReactNode;
 }) {
+  const inlineSecondary = primaryMono && Boolean(secondary);
+  const resolvedSubline = subline || (!primaryMono ? secondary : null);
+
   return (
     <div className="min-w-0">
       <div className="flex min-w-0 items-baseline gap-2">
         <span
           className={cn(
-            "notranslate min-w-0 truncate leading-none text-atc-text",
-            primaryMono ? "font-mono text-[19px]" : "text-[15.5px] leading-snug",
+            "notranslate min-w-0 truncate text-atc-text",
+            primaryMono
+              ? "font-mono text-[18px] leading-tight"
+              : "text-[15.5px] leading-snug tracking-[-0.01em]",
           )}
           translate="no"
           title={typeof primary === "string" ? primary : undefined}
         >
           {primary}
         </span>
-        {secondary ? (
+        {inlineSecondary ? (
           <span
-            className="notranslate flex-none whitespace-nowrap font-mono text-[12px] tracking-[0.04em] text-atc-dim"
+            className="notranslate flex-none whitespace-nowrap text-[12px] text-atc-dim"
             translate="no"
           >
             {secondary}
           </span>
         ) : null}
       </div>
-      {subline ? (
-        <div className="mt-[5px] min-w-0 truncate text-[11.5px] leading-snug text-atc-dim">
-          {subline}
+      {resolvedSubline ? (
+        <div className="mt-1 min-w-0 truncate text-[12px] leading-snug text-atc-dim">
+          {resolvedSubline}
         </div>
       ) : null}
     </div>

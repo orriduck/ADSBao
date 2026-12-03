@@ -5385,7 +5385,11 @@ button.sidebar-telemetry-pill:hover {
 
 .mobile-preview-identity-content,
 .aircraft-preview-identity-content {
-    padding: 16px 52px 12px 18px !important;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 60px;
+    padding: 14px 56px 12px 18px !important;
 }
 
 .mobile-preview-meta-line {
@@ -5397,8 +5401,44 @@ button.sidebar-telemetry-pill:hover {
 .aircraft-preview-detail-band,
 .airspace-preview-detail-band,
 .airspace-preview-description-band {
-    padding-left: 18px !important;
-    padding-right: 18px !important;
+    padding: 12px 18px !important;
+}
+
+.airspace-preview-selector-band:empty {
+    display: none !important;
+}
+
+/* Unified Apple typography for all Focus Card metadata rows (no legacy 9px uppercase mono) */
+.aircraft-preview-metadata {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin: 0;
+}
+
+.aircraft-preview-meta-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    font-family: var(--font-sans) !important;
+}
+
+.aircraft-preview-meta-row__label {
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    color: var(--soft-label) !important;
+}
+
+.aircraft-preview-meta-row__value {
+    margin: 0;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0 !important;
+    color: var(--soft-reading-ink) !important;
+    font-variant-numeric: tabular-nums;
 }
 
 /* Framed top aircraft photo inside desktop bottom-right focused card (concentric 30 - 8 = 22px radius) */
@@ -5494,7 +5534,7 @@ button.sidebar-telemetry-pill:hover {
     text-transform: none;
 }
 
-.aircraft-preview-card__track-btn::before,
+/* Live signal dot belongs ONLY to live aircraft tracking buttons, never "Go" or "Open airport" */
 .mobile-preview-track-button::before {
     content: "";
     display: inline-block;
@@ -5506,6 +5546,11 @@ button.sidebar-telemetry-pill:hover {
     flex-shrink: 0;
 }
 
+.aircraft-preview-card__track-btn::before {
+    content: none !important;
+    display: none !important;
+}
+
 :root[data-theme] .aircraft-preview-card__track-btn:hover,
 .mobile-preview-track-button:hover {
     background-color: var(--soft-row-selected) !important;
@@ -5515,16 +5560,23 @@ button.sidebar-telemetry-pill:hover {
 .mobile-preview-track-button:focus-visible { outline: 2px solid var(--soft-accent); outline-offset: -3px; }
 
 .aircraft-preview-card__divider { background: none; }
+
+/* Apply concentric 10px inset (20px pill + 10px inset = 30px outer radius) to ALL focus card action footers */
 .mobile-preview-actions,
-.aircraft-preview-metadata-card--airport > .aircraft-preview-card__actions {
-    padding: 10px;
+.aircraft-preview-card .aircraft-preview-card__actions {
+    display: flex;
+    align-items: center;
+    padding: 10px !important;
+    margin: 0 !important;
     border: 0;
     border-top: 1px solid var(--soft-edge);
     background: transparent !important;
     gap: 8px;
 }
-.aircraft-preview-metadata-card--airport > .aircraft-preview-card__actions .aircraft-preview-card__track-btn {
-    margin-top: 0;
+
+.aircraft-preview-card .aircraft-preview-card__actions .aircraft-preview-card__track-btn {
+    width: 100%;
+    margin: 0 !important;
     border-radius: 9999px !important;
 }
 
