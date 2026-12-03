@@ -129,21 +129,11 @@ export default function FlightSidebar({
           role="tab"
           aria-selected="true"
           data-active="true"
-          className="mobile-sheet-tab"
+          className="mobile-sheet-tab mobile-sheet-tab--solo"
         >
           {isZh ? `邻近飞机 (${nearbyCount})` : `Nearby (${nearbyCount})`}
         </button>
       </div>
-      {onClose ? (
-        <button
-          type="button"
-          className="mobile-sheet-compact-close"
-          aria-label={t("app.close")}
-          onClick={onClose}
-        >
-          <X size={16} strokeWidth={2.2} aria-hidden="true" />
-        </button>
-      ) : null}
     </div>
   ) : (
     <Glass

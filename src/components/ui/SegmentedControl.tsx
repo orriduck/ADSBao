@@ -9,6 +9,7 @@ export default function SegmentedControl<Value extends string | number>({
   options,
   onChange,
   className,
+  size = "lg",
   disabled = false,
 }: {
   label: string;
@@ -16,13 +17,14 @@ export default function SegmentedControl<Value extends string | number>({
   options: readonly { value: Value; label: ReactNode }[];
   onChange: (value: Value) => void;
   className?: string;
+  size?: "sm" | "md" | "lg";
   disabled?: boolean;
 }) {
   return (
     <GlisseSegmentedControl
       aria-label={label}
       aria-disabled={disabled || undefined}
-      size="md"
+      size={size}
       value={String(value)}
       items={options.map((option) => ({
         value: String(option.value),
