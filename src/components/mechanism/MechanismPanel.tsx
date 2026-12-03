@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
-import { Glass } from "glisse";
 import { MECHANISM_ITEMS } from "@/config/mechanism";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { cn } from "@/lib/utils";
@@ -40,10 +39,7 @@ export default function MechanismPanel() {
           aria-label={t(group.groupKey)}
         >
           <h2 className="editorial-section__heading">{t(group.groupKey)}</h2>
-          <Glass
-            variant="regular"
-            className="floating-island editorial-group-card"
-          >
+          <div className="apple-surface-card editorial-group-card">
             <ol className="editorial-list">
               {group.items.map(({ item, globalIndex }) => {
                 const expanded = item.id === expandedId;
@@ -117,7 +113,7 @@ export default function MechanismPanel() {
                 );
               })}
             </ol>
-          </Glass>
+          </div>
         </section>
       ))}
     </div>

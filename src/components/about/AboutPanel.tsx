@@ -15,7 +15,6 @@ import {
   Tag,
   TowerControl,
 } from "lucide-react";
-import { Glass } from "glisse";
 import {
   ABOUT_BUILD_META,
   ABOUT_DATA_SOURCES,
@@ -80,10 +79,7 @@ export default function AboutPanel() {
 
   return (
     <div className="editorial-section-stack">
-      <Glass
-        variant="regular"
-        className="floating-island editorial-group-card about-spec-card"
-      >
+      <div className="apple-surface-card editorial-group-card about-spec-card">
         <div className="about-spec-grid">
           {version ? (
             <InfoSpecTile
@@ -107,7 +103,7 @@ export default function AboutPanel() {
             />
           ))}
         </div>
-      </Glass>
+      </div>
 
       {CATEGORY_ORDER.map((category) => {
         const sources = ABOUT_DATA_SOURCES.filter(
@@ -127,10 +123,7 @@ export default function AboutPanel() {
             >
               {label}
             </h2>
-            <Glass
-              variant="regular"
-              className="floating-island editorial-group-card"
-            >
+            <div className="apple-surface-card editorial-group-card">
               <ol className="editorial-list">
                 {sources.map((source) => {
                   const SourceIcon = SOURCE_ICON[source.glyph];
@@ -163,15 +156,12 @@ export default function AboutPanel() {
                   );
                 })}
               </ol>
-            </Glass>
+            </div>
           </section>
         );
       })}
 
-      <Glass
-        variant="regular"
-        className="floating-island editorial-group-card editorial-group-card--compact"
-      >
+      <div className="apple-surface-card editorial-group-card editorial-group-card--compact">
         <a
           {...getExternalLinkOpenTarget(ABOUT_REPOSITORY.href)}
           onClick={(event) => openExternalLink(event, ABOUT_REPOSITORY.href)}
@@ -192,7 +182,7 @@ export default function AboutPanel() {
           </span>
           <ArrowUpRight className="about-source-row__arrow" aria-hidden="true" />
         </a>
-      </Glass>
+      </div>
     </div>
   );
 }

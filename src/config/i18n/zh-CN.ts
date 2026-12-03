@@ -571,6 +571,8 @@ const zhCN = {
       },
       pageTitle: "机场探索",
       pageDescription: "发现机场，进入实时态势。",
+      heroTitle: "实时航迹，一眼尽览。",
+      heroShortNearMe: "我的位置",
       nearby: {
         title: "我的附近",
         cta: "打开我的位置视图",

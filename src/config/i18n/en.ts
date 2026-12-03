@@ -579,6 +579,8 @@ const en = {
       },
       pageTitle: "Airports",
       pageDescription: "Airport Situation Explorer",
+      heroTitle: "Live airspace, at a glance.",
+      heroShortNearMe: "Near me",
       nearby: {
         title: "Near me",
         cta: "Open near-me view",

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Glass } from "glisse";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import {
   CHANGELOG_PAGE_SIZE,
@@ -96,13 +95,12 @@ export default function ChangelogPanel() {
     <div className="changelog-editorial">
       <div className="changelog-editorial__featured">
         {featuredReleases.map((release, index) => (
-          <Glass
+          <div
             key={release.version}
-            variant="regular"
             className={
               index === 0
-                ? "floating-island changelog-release-card changelog-release-card--latest"
-                : "floating-island changelog-release-card"
+                ? "apple-surface-card changelog-release-card changelog-release-card--latest"
+                : "apple-surface-card changelog-release-card"
             }
           >
             <ChangelogReleaseRow
@@ -111,7 +109,7 @@ export default function ChangelogPanel() {
               isLatest={index === 0}
               localizedCopy={historyReleaseCopy[release.version]}
             />
-          </Glass>
+          </div>
         ))}
       </div>
 

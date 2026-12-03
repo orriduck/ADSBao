@@ -53,12 +53,12 @@ export const CHANGELOG_RECENT: ChangelogEntry[] = [
     version: "v3.24.0",
     kind: "feat",
     title: {
-      en: "Softened dark Liquid Glass, Apple-native motion, and full-viewport responsive layouts",
-      zh: "暗色玻璃柔边、Apple 原生加载动效与全站自然流式响应式设计",
+      en: "Redesigned Apple showcase home, soft dark Liquid Glass, and 120fps performance",
+      zh: "Apple 展示级首页重构、暗色玻璃柔边与全站高帧率优化",
     },
     summary: {
-      en: "Dark-mode Liquid Glass surfaces across search capsules, toolbars, buttons, sheets, and floating islands now use a calm anodized obsidian rim sheen instead of harsh bright outlines. Route, map, and inline loading indicators adopt a crisp 12-spoke Apple radial activity spinner nestled inside a spring-animated floating Liquid Glass pill with blur-dissolve dismissal, paired with low-contrast diagonal liquid-sheen skeletons aligned to the 18px keyline. Home discovery, Changelog, About, and Backroom replace cramped fixed-height 320px boxes with full-width responsive mobile layouts, natural document scrolling, sticky search, inset-grouped airport sections, and spacious centered editorial columns on desktop.",
-      zh: "暗色模式下的搜索胶囊、浮动工具栏、按钮、次级抽屉与悬浮岛全面调校为柔和深邃的曜石玻璃边缘光泽，消除刺眼亮白描边。页面、地图与行内加载状态升级为 12 辐条 Apple 原生放射加载指示器与悬浮液态玻璃胶囊，配合弹性入场、模糊消融退场以及对齐 18px 基线的低对比流光骨架屏。首页探索、更新日志、关于与 Backroom 彻底告别局促的 320px 固定高度内滚框，重构为移动端全宽自适应、自然整页滚动、吸顶搜索与分组卡片列表，并在桌面端呈现舒展居中的编辑级阅读与探索版式。",
+      en: "Home discovery is redesigned as an Apple-style asymmetric showcase pairing a display headline, unified Liquid Glass command bar, quick-jump airport pills, and an interactive airspace radar scope with a three-card spotter row and 7:5 hub Bento matrix, while Changelog, About, and Backroom move to full-width natural document scrolling on mobile and centered editorial columns on desktop. Dark-mode Liquid Glass surfaces use a calm anodized obsidian rim sheen, and route, map, and inline loaders adopt a 12-spoke Apple radial activity pill with low-contrast diagonal liquid-sheen skeletons. Disabling heavy per-surface SVG displacement refraction, tuning blur radius, retiring the background photo animation wall, and reserving Liquid Glass strictly for floating chrome eliminates frame drops across both Home and live map views.",
+      zh: "首页探索重构为 Apple 展示级非对称版式，将大标题、液态玻璃搜索指令栏、快捷机场胶囊与可交互空域雷达视窗同屏呈现，下方衔接三列观机热门卡片与 7:5 枢纽 Bento 矩阵；更新日志、关于与 Backroom 同步告别 320px 固定高度内滚框，升级为移动端全宽自然滚动与桌面端居中编辑版式。暗色液态玻璃全面调校为柔和曜石边缘光泽，页面与地图加载升级为 12 辐条 Apple 原生放射胶囊与流光骨架屏。通过关闭重负载 SVG 折射滤镜、收紧模糊半径、移除背景图片动画墙并将液态玻璃严格限定于悬浮交互层，彻底消除首页与实时地图的掉帧卡顿。",
     },
     highlights: [],
   },

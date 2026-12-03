@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { useLocation } from "react-router-dom";
-import BrandLogo from "@/components/brand/BrandLogo";
 import PageNavigationDock from "@/components/navigation/PageNavigationDock";
 import {
   ADSBAO_LATEST_CHANGELOG_VERSION,
@@ -123,11 +122,7 @@ export default function DitherPageShell({
     >
       <PageNavigationDock />
 
-      <div
-        data-glisse-backdrop=""
-        className="dither-page-background"
-        aria-hidden="true"
-      >
+      <div className="dither-page-background" aria-hidden="true">
         <PageMotionGrid key={routeKey} />
       </div>
 
@@ -137,21 +132,9 @@ export default function DitherPageShell({
         className="dither-page-panel app-route-transition"
       >
         {isHomeRoute ? (
-          <>
-            <header className="home-brand-header">
-              <BrandLogo size={26} className="home-brand-header__logo" />
-              <div className="home-brand-header__copy">
-                <span className="home-brand-header__wordmark">ADSBao</span>
-                <span className="home-brand-header__dot" aria-hidden="true">
-                  ·
-                </span>
-                <h1 className="home-brand-header__title">{resolvedTitle}</h1>
-              </div>
-            </header>
-            <div className="dither-page-body home-discovery-body">
-              {children}
-            </div>
-          </>
+          <div className="dither-page-body home-discovery-body">
+            {children}
+          </div>
         ) : (
           <>
             <header className="editorial-page-header">
