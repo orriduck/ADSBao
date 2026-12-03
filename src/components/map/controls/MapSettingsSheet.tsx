@@ -295,9 +295,10 @@ export default function MapSettingsSheet({
   );
   const [category, setCategory] = useState("map");
   const [saving, setSaving] = useState(false);
-  const wasOpen = useRef(false);
+  // Sync draft state when closed (not on open) so opening renders once with zero frame-1 re-render stutter.
+  const wasOpen = useRef(open);
   useEffect(() => {
-    if (open && !wasOpen.current) {
+    if (!open && wasOpen.current) {
       setDraftSettings(normalizeMapSettings(mapSettings));
       setDraftUnits(unitPreferences);
       setDraftNotifications(notificationPreferences);

@@ -12,7 +12,7 @@ import {
   SidebarLoadingHeader,
 } from "./SidebarLoadingSkeleton";
 import WeatherBriefingStack from "./WeatherBriefingStack";
-import AirportTimePanel from "./AirportTimePanel";
+import AirportTimeStatusBar from "./AirportTimePanel";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { useLocalWeather } from "@/hooks/useLocalWeather";
 import { useStablePlaceWeatherCoords } from "@/hooks/useStablePlaceWeatherCoords";
@@ -159,53 +159,63 @@ export default function AirportSidebar({
         { id: "flightRules", label: "METAR" },
         { id: "atc", label: "ATC" },
         { id: "spotting", label: isZh ? "机位" : "Spots" },
-        { id: "localTime", label: isZh ? "时间" : "Time" },
       ];
+
+  const timeStatusBar = !nearMe ? (
+    <AirportTimeStatusBar
+      airportTimeZone={localWeather?.timezone || ""}
+      loading={localWeatherLoading}
+    />
+  ) : null;
 
   const header = loading ? (
     <SidebarLoadingHeader variant="airport" surface={surface} />
   ) : isSheetSurface ? (
-    <div className="mobile-sheet-compact-header pointer-events-auto">
-      <div className="mobile-sheet-tabs" role="tablist">
-        {mobileSheetTabs.map((tab) => {
-          const active = activeView === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              data-active={active ? "true" : undefined}
-              className="mobile-sheet-tab"
-              onClick={() => {
-                if (tab.id === "spotting") {
-                  handleSpottingView();
-                } else {
-                  setActiveView(tab.id);
-                }
-              }}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
+    <div className="mobile-sheet-header-stack pointer-events-auto">
+      {timeStatusBar}
+      <div className="mobile-sheet-compact-header">
+        <div className="mobile-sheet-tabs" role="tablist">
+          {mobileSheetTabs.map((tab) => {
+            const active = activeView === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                data-active={active ? "true" : undefined}
+                className="mobile-sheet-tab"
+                onClick={() => {
+                  if (tab.id === "spotting") {
+                    handleSpottingView();
+                  } else {
+                    setActiveView(tab.id);
+                  }
+                }}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+        {onClose ? (
+          <button
+            type="button"
+            className="mobile-sheet-compact-close"
+            aria-label={t("app.close")}
+            onClick={onClose}
+          >
+            <X size={16} strokeWidth={2.2} aria-hidden="true" />
+          </button>
+        ) : null}
       </div>
-      {onClose ? (
-        <button
-          type="button"
-          className="mobile-sheet-compact-close"
-          aria-label={t("app.close")}
-          onClick={onClose}
-        >
-          <X size={16} strokeWidth={2.2} aria-hidden="true" />
-        </button>
-      ) : null}
     </div>
   ) : (
     <Glass
       variant="regular"
       className="floating-island sidebar-header-island pointer-events-auto"
     >
+      {timeStatusBar}
       {headerBody}
     </Glass>
   );
@@ -225,14 +235,7 @@ export default function AirportSidebar({
     );
 
   const activeViewContent =
-    activeView === "localTime" ? (
-      renderSecondaryContainer(
-        <AirportTimePanel
-          airportTimeZone={localWeather?.timezone || ""}
-          loading={localWeatherLoading}
-        />,
-      )
-    ) : activeView === "weather" || activeView === "flightRules" ? (
+    activeView === "weather" || activeView === "flightRules" ? (
       renderSecondaryContainer(
         <WeatherBriefingStack
           metar={metar}

@@ -7,7 +7,6 @@ import {
   type SidebarStat,
 } from "@/features/airport/explorer/sidebarStatsModel";
 import { defaultGroundSpeedUnit, type GroundSpeedUnit } from "@/utils/units";
-import { useAirportLocalTime } from "@/hooks/useAirportLocalTime";
 
 export default function SidebarViewSwitch({
   activeView = "traffic",
@@ -35,9 +34,6 @@ export default function SidebarViewSwitch({
   const groundSpeedUnit = speedUnitOverride ?? defaultSpeedUnit;
   const atcCount = Array.isArray(frequencies) ? frequencies.length : 0;
   const spottingCount = Number(candidateSpotCount) || 0;
-  const airportLocalTime = useAirportLocalTime(
-    nearMe ? "" : localWeather?.timezone,
-  );
 
   const stats = useMemo(
     () =>
@@ -164,24 +160,6 @@ export default function SidebarViewSwitch({
     pushStat(weatherStat);
     if (flightRulesStat && flightRulesStat.value) {
       pushStat(flightRulesStat);
-    }
-    if (airportLocalTime.value) {
-      secondaryItems.push({
-        key: "localTime",
-        node: (
-          <button
-            type="button"
-            data-active={activeView === "localTime" ? "true" : undefined}
-            aria-pressed={activeView === "localTime"}
-            aria-label={`${t("sidebar.localTime")}: ${airportLocalTime.value}`}
-            onClick={() => onViewChange?.("localTime")}
-            className="sidebar-telemetry-pill"
-          >
-            <span className="sidebar-telemetry-pill__label">{t("sidebar.localTime")}</span>
-            <span className="sidebar-telemetry-pill__value tabular-nums">{airportLocalTime.value}</span>
-          </button>
-        ),
-      });
     }
     if (atcStat && atcCount > 0) pushStat(atcStat);
     if (spottingStat && spottingCount > 0) pushStat(spottingStat);
