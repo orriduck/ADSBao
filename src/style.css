@@ -1205,18 +1205,8 @@ canvas.maplibregl-canvas { filter: none; }
     pointer-events: none !important;
 }
 
-.map-badge-leader {
-    border-top: 1px dashed color-mix(in oklab, var(--map-entity-badge-bg) 72%, transparent);
-    border-top-style: dashed !important;
-    display: none;
-    height: 0;
-    left: 0;
-    opacity: 0.78;
-    pointer-events: none;
-    position: absolute;
-    top: 0;
-    transform-origin: 0 0;
-    width: 0;
+[data-map-badge-hidden="true"] {
+    visibility: hidden;
 }
 
 .navaid-map-marker {
@@ -2565,9 +2555,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
 
 .airport-overlay-label {
     align-items: center;
-    --map-badge-offset-x: 0px;
-    --map-badge-offset-y: 0px;
-    --map-badge-stack-z: 0;
     display: flex;
     flex-direction: column;
     filter: drop-shadow(
@@ -2616,13 +2603,7 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     opacity: 0.7;
     pointer-events: auto;
     position: relative;
-    transform: translate3d(
-        var(--map-badge-offset-x),
-        var(--map-badge-offset-y),
-        0
-    );
     width: max-content;
-    z-index: var(--map-badge-stack-z);
 }
 
 .nearby-airport-marker--selected .airport-overlay-label--map-badge,

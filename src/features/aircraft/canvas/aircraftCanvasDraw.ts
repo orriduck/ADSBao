@@ -7,6 +7,7 @@
 import type { AircraftDrawDescriptor } from "./aircraftCanvasModel";
 import { getAircraftSprite } from "./aircraftSpriteCache";
 import { resolveAircraftSpriteRasterPx } from "./aircraftZoomSizeModel";
+import type { MapLabelBox } from "../../airport/map/mapLabelVisibility";
 
 const DOT_RADIUS_PX = 3.5;
 const FALLBACK_SHADOW_BLUR_PX = 2.2;
@@ -104,6 +105,47 @@ export function drawAircraftGlyph(
   ctx.restore();
 }
 
+const LABEL_FONT_PX = 10;
+const LABEL_BADGE_FONT_PX = 8;
+const LABEL_GAP_PX = 3;
+const labelWidthCache = new Map<string, number>();
+
+const labelFont = (palette: AircraftCanvasPalette, px: number) =>
+  `${palette.labelWeight} ${px}px ${palette.monoFont}`;
+
+function measureLabelText(ctx: CanvasRenderingContext2D, font: string, text: string) {
+  const key = `${font}|${text}`;
+  const cached = labelWidthCache.get(key);
+  if (cached != null) return cached;
+  if (labelWidthCache.size > 4000) labelWidthCache.clear();
+  ctx.save();
+  ctx.font = font;
+  const width = ctx.measureText(text).width;
+  ctx.restore();
+  labelWidthCache.set(key, width);
+  return width;
+}
+
+/** Screen box of the callsign label, for the shared map-label collision rule. */
+export function aircraftLabelBox(
+  ctx: CanvasRenderingContext2D,
+  d: AircraftDrawDescriptor,
+  x: number,
+  y: number,
+  palette: AircraftCanvasPalette,
+  sizePx: number,
+): MapLabelBox {
+  const left = x + sizePx / 2 + LABEL_GAP_PX;
+  let width = measureLabelText(ctx, labelFont(palette, LABEL_FONT_PX), d.label);
+  if (d.sourceBadge) {
+    width +=
+      LABEL_GAP_PX +
+      measureLabelText(ctx, labelFont(palette, LABEL_BADGE_FONT_PX), d.sourceBadge);
+  }
+  const halfHeight = LABEL_FONT_PX / 2 + 1;
+  return { left, top: y + 1 - halfHeight, right: left + width, bottom: y + 1 + halfHeight };
+}
+
 /** Draw the callsign label (+ optional source badge) to the right of the glyph. */
 export function drawAircraftLabel(
   ctx: CanvasRenderingContext2D,
@@ -115,7 +157,7 @@ export function drawAircraftLabel(
 ) {
   if (!d.label) return;
   const color = colorFor(d, palette);
-  const lx = x + sizePx / 2 + 3;
+  const lx = x + sizePx / 2 + LABEL_GAP_PX;
   ctx.save();
   ctx.globalAlpha = d.opacity;
   ctx.textBaseline = "middle";
@@ -123,15 +165,16 @@ export function drawAircraftLabel(
   ctx.shadowColor = palette.labelGlow;
   ctx.shadowBlur = 4;
 
-  ctx.font = `${palette.labelWeight} 10px ${palette.monoFont}`;
+  const font = labelFont(palette, LABEL_FONT_PX);
+  ctx.font = font;
   ctx.fillStyle = color;
   ctx.fillText(d.label, lx, y + 1);
 
   if (d.sourceBadge) {
-    const w = ctx.measureText(d.label).width;
+    const w = measureLabelText(ctx, font, d.label);
     ctx.globalAlpha = d.opacity * 0.7;
-    ctx.font = `${palette.labelWeight} 8px ${palette.monoFont}`;
-    ctx.fillText(d.sourceBadge, lx + w + 3, y + 1);
+    ctx.font = labelFont(palette, LABEL_BADGE_FONT_PX);
+    ctx.fillText(d.sourceBadge, lx + w + LABEL_GAP_PX, y + 1);
   }
   ctx.restore();
 }

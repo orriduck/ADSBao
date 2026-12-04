@@ -720,6 +720,8 @@ const en = {
     description: "Map display, reading units and nearby alerts.",
     baseMapSection: "Base map",
     layersSection: "Display",
+    labelAutoHideHint:
+      "When you zoom out, airport, photo location and callsign labels hide automatically so they don't cover the map.",
     unitsSection: "Units",
     notificationsSection: "Notifications",
     units: {

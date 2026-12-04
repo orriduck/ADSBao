@@ -1,9 +1,7 @@
 import { SLOW_AIRCRAFT_THRESHOLD_KT } from "../../../utils/aircraftMotion";
 import { cleanAirportCode } from "../../../utils/airport";
-import {
-  shouldDeemphasizeAirportGroundTrafficForZoom,
-  shouldShowNearbyAirportLabelsForZoom,
-} from "./airportMapZoomFeatures";
+import { shouldDeemphasizeAirportGroundTrafficForZoom } from "./airportMapZoomFeatures";
+import { shouldShowMapLabelsForZoom } from "./mapLabelVisibility";
 
 type AirportMapCoordinate = {
   icao?: unknown;
@@ -75,7 +73,7 @@ export const resolveNearbyAirportLayerDisplay = ({
   airports: (Array.isArray(nearbyAirports) ? nearbyAirports : []).filter(
     airportHasStandardCode,
   ),
-  showAirportBadges: shouldShowNearbyAirportLabelsForZoom(zoom),
+  showAirportBadges: shouldShowMapLabelsForZoom(zoom),
   showRunwayBadges: false,
 });
 

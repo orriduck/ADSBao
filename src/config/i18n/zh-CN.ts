@@ -707,6 +707,7 @@ const zhCN = {
     description: "地图显示、读数单位与附近提醒。",
     baseMapSection: "底图",
     layersSection: "显示",
+    labelAutoHideHint: "地图缩小时，机场、拍机点和呼号标签会自动隐藏，避免遮挡地图。",
     unitsSection: "单位",
     notificationsSection: "通知",
     units: {

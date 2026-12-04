@@ -11,6 +11,14 @@ import NavaidLabelLayer from "./NavaidLabelLayer";
 import NavaidCountLayer from "./NavaidCountLayer";
 import ReportingPointLabelLayer from "./ReportingPointLabelLayer";
 import MapBadgeCollisionLayer from "./MapBadgeCollisionLayer";
+import {
+  classifyWheelZoom,
+  trackpadPinchZoomDelta,
+  trackpadScrollZoomDelta,
+  wheelDeltaYPx,
+  wheelNotchZoomDelta,
+  type WheelZoomKind,
+} from "../../features/airport/map/wheelZoomModel";
 import CandidateWatchingSpotsLayer from "./CandidateWatchingSpotsLayer";
 import AircraftCanvasLayer from "./AircraftCanvasLayer";
 import UserLocationMarker from "./UserLocationMarker";
@@ -241,8 +249,6 @@ export default function AirportMap({
       // finger distance instead of stepping in discrete increments.
       zoomSnap: 0,
       zoomDelta: 0.75,
-      wheelDebounceTime: 16,
-      wheelPxPerZoomLevel: 60,
       zoomControl: false,
       attributionControl: false,
       // Native gesture-driven zoom & pan: two-finger pinch/spread, drag,
@@ -262,60 +268,90 @@ export default function AirportMap({
     mapRef.current = map;
     setMapInstance(map);
 
-    // Continuous 1:1 trackpad pinch handler (Chrome/Firefox send `wheel` with
-    // `ctrlKey: true`; Safari also fires `gesturestart`/`gesturechange`).
-    // Leaflet's built-in ScrollWheelZoom debounces wheel events by 40ms, crushes
-    // small pinch deltas through a sigmoid, and triggers a 250ms animated step,
-    // which makes trackpad pinching move only a tiny bit per gesture.
+    // All wheel zoom runs here instead of Leaflet's ScrollWheelZoom, which
+    // crushes small deltas through a sigmoid and drops events while a step
+    // animates, so a trackpad gesture moved only a tiny bit. Trackpad pinch
+    // (`wheel` with `ctrlKey: true`; Safari also fires `gesturestart` /
+    // `gesturechange`) and two-finger scroll zoom continuously; each
+    // mouse-wheel notch animates one zoom level.
     const container = map.getContainer();
     let lastCtrlWheelAt = 0;
+    let lastWheelAt = Number.NEGATIVE_INFINITY;
+    let lastWheelKind: WheelZoomKind | null = null;
     let safariGestureStartZoom: number | null = null;
     let safariGestureAnchor: L.Point | null = null;
-    let pendingPinchDeltaY = 0;
-    let pendingPinchAnchor: L.Point | null = null;
-    let pinchRafId = 0;
+    let pendingZoomDelta = 0;
+    let pendingWheelAnchor: L.Point | null = null;
+    let wheelRafId = 0;
+    let notchTargetZoom: number | null = null;
+    let notchAnchor: L.Point | null = null;
+
+    const clampZoom = (nextZoom: number) =>
+      Math.min(map.getMaxZoom(), Math.max(map.getMinZoom(), nextZoom));
 
     const applyContinuousZoom = (
       nextZoomRaw: number,
       anchorPoint: L.Point | null,
+      animate = false,
     ) => {
-      const minZ = map.getMinZoom();
-      const maxZ = map.getMaxZoom();
-      const nextZoom = Math.min(maxZ, Math.max(minZ, nextZoomRaw));
+      const nextZoom = clampZoom(nextZoomRaw);
       if (!Number.isFinite(nextZoom)) return;
       if (Math.abs(nextZoom - map.getZoom()) < 0.0005) return;
       if (map.options.scrollWheelZoom === "center" || !anchorPoint) {
-        map.setZoom(nextZoom, { animate: false });
+        map.setZoom(nextZoom, { animate });
       } else {
-        map.setZoomAround(anchorPoint, nextZoom, { animate: false });
+        map.setZoomAround(anchorPoint, nextZoom, { animate });
       }
     };
 
-    const flushPinchWheel = () => {
-      pinchRafId = 0;
-      const deltaY = pendingPinchDeltaY;
-      const anchor = pendingPinchAnchor;
-      pendingPinchDeltaY = 0;
-      if (!Number.isFinite(deltaY) || deltaY === 0) return;
-      const zoomStep = -deltaY * 0.015;
-      applyContinuousZoom(map.getZoom() + zoomStep, anchor);
+    const stepTowardNotchTarget = () => {
+      if (notchTargetZoom == null || (map as any)._animatingZoom) return;
+      if (Math.abs(notchTargetZoom - map.getZoom()) < 0.0005) {
+        notchTargetZoom = null;
+        return;
+      }
+      applyContinuousZoom(notchTargetZoom, notchAnchor, true);
+    };
+    map.on("zoomend", stepTowardNotchTarget);
+
+    const flushWheelZoom = () => {
+      wheelRafId = 0;
+      const zoomDelta = pendingZoomDelta;
+      pendingZoomDelta = 0;
+      if (!Number.isFinite(zoomDelta) || zoomDelta === 0) return;
+      applyContinuousZoom(map.getZoom() + zoomDelta, pendingWheelAnchor);
     };
 
-    const handleTrackpadPinchWheel = (event: WheelEvent) => {
-      if (!event.ctrlKey) return;
+    const handleWheel = (event: WheelEvent) => {
+      if (!map.options.scrollWheelZoom) return;
       event.preventDefault();
       event.stopPropagation();
-      lastCtrlWheelAt = performance.now();
+      const now = performance.now();
+      const deltaY = wheelDeltaYPx(event);
+      let zoomDelta: number;
+      if (event.ctrlKey) {
+        lastCtrlWheelAt = now;
+        zoomDelta = trackpadPinchZoomDelta(deltaY);
+      } else {
+        lastWheelKind = classifyWheelZoom(event, now - lastWheelAt, lastWheelKind);
+        lastWheelAt = now;
+        if (lastWheelKind === "notch") {
+          const step = wheelNotchZoomDelta(deltaY);
+          if (!step) return;
+          notchAnchor = map.mouseEventToContainerPoint(event);
+          notchTargetZoom = clampZoom((notchTargetZoom ?? map.getZoom()) + step);
+          stepTowardNotchTarget();
+          return;
+        }
+        zoomDelta = trackpadScrollZoomDelta(deltaY);
+      }
+      notchTargetZoom = null;
+      if (!Number.isFinite(zoomDelta) || zoomDelta === 0) return;
 
-      const scaleFactor =
-        event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 100 : 1;
-      const deltaY = event.deltaY * scaleFactor;
-      if (!Number.isFinite(deltaY) || deltaY === 0) return;
-
-      pendingPinchDeltaY += deltaY;
-      pendingPinchAnchor = map.mouseEventToContainerPoint(event);
-      if (!pinchRafId) {
-        pinchRafId = window.requestAnimationFrame(flushPinchWheel);
+      pendingZoomDelta += zoomDelta;
+      pendingWheelAnchor = map.mouseEventToContainerPoint(event);
+      if (!wheelRafId) {
+        wheelRafId = window.requestAnimationFrame(flushWheelZoom);
       }
     };
 
@@ -367,7 +403,7 @@ export default function AirportMap({
       safariGestureAnchor = null;
     };
 
-    container.addEventListener("wheel", handleTrackpadPinchWheel, {
+    container.addEventListener("wheel", handleWheel, {
       passive: false,
       capture: true,
     });
@@ -387,8 +423,9 @@ export default function AirportMap({
     sizeObs.current.observe(mapEl.current);
 
     return () => {
-      if (pinchRafId) window.cancelAnimationFrame(pinchRafId);
-      container.removeEventListener("wheel", handleTrackpadPinchWheel, {
+      if (wheelRafId) window.cancelAnimationFrame(wheelRafId);
+      map.off("zoomend", stepTowardNotchTarget);
+      container.removeEventListener("wheel", handleWheel, {
         capture: true,
       });
       container.removeEventListener("gesturestart", handleSafariGestureStart);

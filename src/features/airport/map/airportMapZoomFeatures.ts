@@ -53,15 +53,6 @@ const airportMapZoomFeaturesFor = (zoom: unknown): AirportMapZoomFeatures =>
   AIRPORT_MAP_ZOOM_FEATURES_BY_LEVEL[Number(zoom)] ??
   AIRPORT_MAP_ZOOM_FEATURE_DEFAULTS;
 
-// Below this zoom the nearby-airport badges overlap so much that the collision
-// layer fans them out on long leader lines across the map, so they are hidden.
-export const NEARBY_AIRPORT_LABEL_MIN_ZOOM = 9;
-
-export const shouldShowNearbyAirportLabelsForZoom = (zoom: unknown) => {
-  const numericZoom = Number(zoom);
-  return !Number.isFinite(numericZoom) || numericZoom >= NEARBY_AIRPORT_LABEL_MIN_ZOOM;
-};
-
 export const shouldDeemphasizeAirportGroundTrafficForZoom = (zoom: unknown) => {
   const numericZoom = Number(zoom);
   return Number.isFinite(numericZoom) && numericZoom < 12;

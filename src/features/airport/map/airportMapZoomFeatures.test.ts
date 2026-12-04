@@ -12,11 +12,8 @@ import {
   shouldShowRunwayEndLabelsForZoom,
   shouldShowCandidateWatchingSpotDetailsForZoom,
   shouldUseCandidateWatchingSpotBadgesForZoom,
-  shouldShowNearbyAirportLabelsForZoom,
-  NEARBY_AIRPORT_LABEL_MIN_ZOOM,
 } from "./airportMapZoomFeatures";
 import { resolveNearbyAirportLayerDisplay } from "./airportMapModel";
-import { AIRPORT_MAP_ZOOM_MIN } from "../../../config/aviation";
 
 assert.equal(shouldDeemphasizeAirportGroundTrafficForZoom(ZOOM_APPROACH), true);
 assert.equal(shouldDeemphasizeAirportGroundTrafficForZoom(ZOOM_AIRPORT), true);
@@ -39,16 +36,6 @@ assert.equal(shouldShowNearbyAirportRunwaysForZoom(12), true);
 assert.equal(shouldShowCandidateWatchingSpotDetailsForZoom(12), true);
 assert.equal(shouldUseCandidateWatchingSpotBadgesForZoom(12), true);
 
-assert.equal(NEARBY_AIRPORT_LABEL_MIN_ZOOM, 9);
-assert.ok(
-  NEARBY_AIRPORT_LABEL_MIN_ZOOM <= AIRPORT_MAP_ZOOM_MIN,
-  "airport labels stay visible across the whole airport-map zoom range",
-);
-assert.equal(shouldShowNearbyAirportLabelsForZoom(ZOOM_AIRPORT), true);
-assert.equal(shouldShowNearbyAirportLabelsForZoom(9), true);
-assert.equal(shouldShowNearbyAirportLabelsForZoom(8.75), false);
-assert.equal(shouldShowNearbyAirportLabelsForZoom(6.5), false);
-assert.equal(shouldShowNearbyAirportLabelsForZoom(undefined), true);
 assert.equal(
   resolveNearbyAirportLayerDisplay({ nearbyAirports: [{ icao: "KORH" }], zoom: 7 })
     .showAirportBadges,

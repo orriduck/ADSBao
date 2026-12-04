@@ -31,11 +31,17 @@ import {
   type HitTestPoint,
 } from "../../features/aircraft/canvas/aircraftCanvasModel";
 import {
+  aircraftLabelBox,
   colorFor,
   drawAircraftGlyph,
   drawAircraftLabel,
   type AircraftCanvasPalette,
 } from "../../features/aircraft/canvas/aircraftCanvasDraw";
+import {
+  pickVisibleMapLabels,
+  shouldShowMapLabelsForZoom,
+  type MapLabelBox,
+} from "../../features/airport/map/mapLabelVisibility";
 import {
   setSpriteRedrawCallback,
   aircraftSpriteCacheSize,
@@ -142,6 +148,7 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
     this._motion = new Map();
     this._attitude = new Map();
     this._hitPoints = [];
+    this._labelIds = new Set<string>();
     this._lastDraw = 0;
     this._anyAnimating = false;
     this._renderRAF = 0;
@@ -326,6 +333,16 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
     const sizeFor = mapSizer(map);
     const items3D: Aircraft3DRenderItem[] = [];
     const hitPoints: { id: string; x: number; y: number }[] = [];
+    const showTrafficLabels = shouldShowMapLabelsForZoom(zoom);
+    const previousLabelIds: Set<string> = this._labelIds;
+    const labels: {
+      d: AircraftDrawDescriptor;
+      x: number;
+      y: number;
+      sizePx: number;
+      box: MapLabelBox;
+      priority: number;
+    }[] = [];
     let anyAnimating = false;
     let drawn = 0;
 
@@ -419,12 +436,29 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
           sizePx,
         );
       }
-      if (d.showLabel) drawAircraftLabel(ctx, d, lp.x, lp.y, palette, sizePx);
+      const pinnedLabel = d.selected || d.focal;
+      if (d.label && d.showLabel && (pinnedLabel || showTrafficLabels)) {
+        labels.push({
+          d,
+          x: lp.x,
+          y: lp.y,
+          sizePx,
+          box: aircraftLabelBox(ctx, d, lp.x, lp.y, palette, sizePx),
+          priority: pinnedLabel ? 2 : previousLabelIds.has(d.id) ? 1 : 0,
+        });
+      }
       drawn += 1;
       if (animating) anyAnimating = true;
       const cp = map.layerPointToContainerPoint(lp);
       hitPoints.push({ id: d.id, x: cp.x, y: cp.y });
     }
+
+    const labelIds = new Set<string>();
+    for (const label of pickVisibleMapLabels(labels)) {
+      drawAircraftLabel(ctx, label.d, label.x, label.y, palette, label.sizePx);
+      labelIds.add(label.d.id);
+    }
+    this._labelIds = labelIds;
 
     if (use3D && renderer3D) {
       renderer3D.render(items3D, size.x, size.y, now);

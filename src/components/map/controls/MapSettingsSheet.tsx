@@ -574,6 +574,9 @@ export default function MapSettingsSheet({
                       onClick={onToggleWakeLock}
                     />
                   </div>
+                  <p className="map-settings-note">
+                    {t("mapSettings.labelAutoHideHint")}
+                  </p>
                   {userLocationActive ? (
                     <div className="map-settings-rail-extension">
                       <div
