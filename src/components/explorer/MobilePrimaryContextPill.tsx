@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo } from "react";
 import {
   ArrowUpDown,
   Clock3,
@@ -34,6 +34,7 @@ import {
 } from "@/utils/units";
 import { weatherGlyphKey } from "@/features/weather/weatherDisplayModel";
 import { airportDisplayName } from "@/utils/airport";
+import { useStatusIslandMorph } from "./useStatusIslandMorph";
 
 const WEATHER_GLYPHS = {
   sun: Sun,
@@ -132,7 +133,8 @@ function MobilePrimaryContextPill({
   const isFlight = mode === "flight";
   const supportsWeather = mode === "airport" || mode === "nearMe";
 
-  const [cardExpanded, setCardExpanded] = useState(false);
+  const island = useStatusIslandMorph();
+  const { collapse: collapseCard, dismiss: dismissCard } = island;
 
   const weatherLat = supportsWeather ? (nearMe ? placeLat ?? lat : lat) : null;
   const weatherLon = supportsWeather ? (nearMe ? placeLon ?? lon : lon) : null;
@@ -150,21 +152,21 @@ function MobilePrimaryContextPill({
 
   // Collapse expanded status card if the bottom sheet opens or route changes
   useEffect(() => {
-    if (open) setCardExpanded(false);
-  }, [open]);
+    if (open) collapseCard();
+  }, [collapseCard, open]);
 
   useEffect(() => {
-    setCardExpanded(false);
-  }, [icao, callsign, mode]);
+    dismissCard();
+  }, [dismissCard, icao, callsign, mode]);
 
   useEffect(() => {
-    if (!cardExpanded) return undefined;
+    if (!island.expanded) return undefined;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setCardExpanded(false);
+      if (event.key === "Escape") collapseCard();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [cardExpanded]);
+  }, [collapseCard, island.expanded]);
 
   const nearMeBadge =
     nearMe && (place?.city || place?.county)
@@ -269,10 +271,6 @@ function MobilePrimaryContextPill({
             name: [summary.code, summary.subtitle].filter(Boolean).join(" "),
           });
 
-  const handlePillClick = () => {
-    setCardExpanded((prev) => !prev);
-  };
-
   const elevationDisplay =
     elevationFt != null && Number.isFinite(Number(elevationFt))
       ? `${Math.round(Number(elevationFt)).toLocaleString()} ft`
@@ -302,281 +300,288 @@ function MobilePrimaryContextPill({
         : "";
   const flightSubtitleLine = [routeLabel, typeLabel].filter(Boolean).join(" · ");
 
-  if (cardExpanded) {
-    return (
-      <>
-        <div
-          className="mobile-status-card-backdrop"
-          aria-hidden="true"
-          onClick={() => setCardExpanded(false)}
-        />
-        <div className="mobile-primary-pill-anchor mobile-primary-pill-anchor--expanded">
-          <Glass
-            variant="regular"
-            role="dialog"
-            aria-label={isFlight ? summary.code : fullAirportName}
-            data-ui="mobile-status-card"
-            className="mobile-status-card"
-          >
-            {isFlight ? (
-              <>
-                <div className="mobile-status-card__header">
-                  <div className="mobile-status-card__identity">
-                    <div className="mobile-status-card__code-row">
-                      {airlineIconUrl ? (
-                        <img
-                          src={airlineIconUrl}
-                          alt=""
-                          className="mobile-primary-pill__airline-logo"
-                          loading="lazy"
-                          decoding="async"
-                        />
-                      ) : null}
-                      <span className="mobile-status-card__code notranslate" translate="no">
-                        {summary.code}
+  const statusCard = island.mounted ? (
+    <>
+      <div
+        ref={island.backdropRef}
+        className="mobile-status-card-backdrop"
+        aria-hidden="true"
+        onClick={collapseCard}
+      />
+      <div className="mobile-primary-pill-anchor mobile-primary-pill-anchor--expanded">
+        <Glass
+          ref={island.cardRef}
+          variant="regular"
+          role="dialog"
+          aria-label={isFlight ? summary.code : fullAirportName}
+          data-ui="mobile-status-card"
+          className="mobile-status-card"
+        >
+          {isFlight ? (
+            <>
+              <div className="mobile-status-card__header">
+                <div className="mobile-status-card__identity">
+                  <div className="mobile-status-card__code-row">
+                    {airlineIconUrl ? (
+                      <img
+                        src={airlineIconUrl}
+                        alt=""
+                        className="mobile-primary-pill__airline-logo"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : null}
+                    <span className="mobile-status-card__code notranslate" translate="no">
+                      {summary.code}
+                    </span>
+                    {flightSecondaryId ? (
+                      <span className="mobile-status-card__icao notranslate" translate="no">
+                        {flightSecondaryId}
                       </span>
-                      {flightSecondaryId ? (
-                        <span className="mobile-status-card__icao notranslate" translate="no">
-                          {flightSecondaryId}
-                        </span>
-                      ) : null}
-                      {phaseLabel ? (
-                        <span className="mobile-status-card__rule">
-                          {phaseLabel}
-                        </span>
-                      ) : null}
-                    </div>
-                    {flightSubtitleLine ? (
-                      <div className="mobile-status-card__name">
-                        {flightSubtitleLine}
-                      </div>
+                    ) : null}
+                    {phaseLabel ? (
+                      <span className="mobile-status-card__rule">
+                        {phaseLabel}
+                      </span>
                     ) : null}
                   </div>
-                  <button
-                    type="button"
-                    className="mobile-status-card__close"
-                    aria-label={t("app.close")}
-                    onClick={() => setCardExpanded(false)}
-                  >
-                    <X size={15} strokeWidth={2.2} aria-hidden="true" />
-                  </button>
-                </div>
-
-                <div className="mobile-status-card__strip">
-                  <div className="mobile-status-card__stat">
-                    <span className="mobile-status-card__stat-label">
-                      <Plane size={12} strokeWidth={1.9} aria-hidden="true" />
-                      <span>{locale.startsWith("zh") ? "高度" : "Alt"}</span>
-                    </span>
-                    <div className="mobile-status-card__stat-value notranslate tabular-nums" translate="no">
-                      <AnimatedNumber value={altitudeLabel || "—"} />
-                    </div>
-                  </div>
-
-                  <div className="mobile-status-card__stat">
-                    <span className="mobile-status-card__stat-label">
-                      <Gauge size={12} strokeWidth={1.9} aria-hidden="true" />
-                      <span>{locale.startsWith("zh") ? "地速" : "Speed"}</span>
-                    </span>
-                    <div className="mobile-status-card__stat-value notranslate tabular-nums" translate="no">
-                      <AnimatedNumber value={speedLabel || "—"} />
-                    </div>
-                  </div>
-
-                  <div className="mobile-status-card__stat">
-                    <span className="mobile-status-card__stat-label">
-                      <ArrowUpDown size={12} strokeWidth={1.9} aria-hidden="true" />
-                      <span>{locale.startsWith("zh") ? "升降" : "V/S"}</span>
-                    </span>
-                    <div className="mobile-status-card__stat-value notranslate tabular-nums" translate="no">
-                      <AnimatedNumber value={verticalSpeedLabel || "—"} />
-                    </div>
-                  </div>
-
-                  <div className="mobile-status-card__stat">
-                    <span className="mobile-status-card__stat-label">
-                      <Compass size={12} strokeWidth={1.9} aria-hidden="true" />
-                      <span>{locale.startsWith("zh") ? "航向" : "Hdg"}</span>
-                    </span>
-                    <div className="mobile-status-card__stat-value notranslate tabular-nums" translate="no">
-                      <AnimatedNumber value={headingLabel || "—"} />
-                    </div>
-                  </div>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="mobile-status-card__header">
-                  <div className="mobile-status-card__identity">
-                    <div className="mobile-status-card__code-row">
-                      <span className="mobile-status-card__code notranslate" translate="no">
-                        {summary.code}
-                      </span>
-                      {normalizedIcao && normalizedIcao !== summary.code ? (
-                        <span className="mobile-status-card__icao notranslate" translate="no">
-                          {normalizedIcao}
-                        </span>
-                      ) : null}
-                      {flightCategory ? (
-                        <span className="mobile-status-card__rule notranslate" translate="no">
-                          {flightCategory}
-                        </span>
-                      ) : null}
-                    </div>
+                  {flightSubtitleLine ? (
                     <div className="mobile-status-card__name">
-                      {fullAirportName}
-                      {locationLine ? ` · ${locationLine}` : ""}
+                      {flightSubtitleLine}
                     </div>
+                  ) : null}
+                </div>
+                <button
+                  type="button"
+                  className="mobile-status-card__close"
+                  aria-label={t("app.close")}
+                  onClick={collapseCard}
+                >
+                  <X size={15} strokeWidth={2.2} aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="mobile-status-card__strip">
+                <div className="mobile-status-card__stat">
+                  <span className="mobile-status-card__stat-label">
+                    <Plane size={12} strokeWidth={1.9} aria-hidden="true" />
+                    <span>{locale.startsWith("zh") ? "高度" : "Alt"}</span>
+                  </span>
+                  <div className="mobile-status-card__stat-value notranslate tabular-nums" translate="no">
+                    <AnimatedNumber value={altitudeLabel || "—"} />
                   </div>
-                  <button
-                    type="button"
-                    className="mobile-status-card__close"
-                    aria-label={t("app.close")}
-                    onClick={() => setCardExpanded(false)}
-                  >
-                    <X size={15} strokeWidth={2.2} aria-hidden="true" />
-                  </button>
                 </div>
 
-                <div className="mobile-status-card__strip">
-                  <div className="mobile-status-card__stat">
-                    <span className="mobile-status-card__stat-label">
-                      <Plane size={12} strokeWidth={1.9} aria-hidden="true" />
-                      <span>{locale.startsWith("zh") ? "航班" : "Flights"}</span>
-                    </span>
-                    <div className="mobile-status-card__stat-value tabular-nums">
-                      <AnimatedNumber value={summary.count ?? 0} />
-                    </div>
-                  </div>
-
-                  <div className="mobile-status-card__stat">
-                    <span className="mobile-status-card__stat-label">
-                      <WeatherIcon glyph={weatherGlyph} size={12} />
-                      <span>{locale.startsWith("zh") ? "天气" : "Weather"}</span>
-                    </span>
-                    <div className="mobile-status-card__stat-value notranslate tabular-nums" translate="no">
-                      <AnimatedNumber value={tempFullDisplay} />
-                    </div>
-                  </div>
-
-                  <div className="mobile-status-card__stat">
-                    <span className="mobile-status-card__stat-label">
-                      <Clock3 size={12} strokeWidth={1.9} aria-hidden="true" />
-                      <span>{locale.startsWith("zh") ? "时间" : "Local"}</span>
-                    </span>
-                    <div className="mobile-status-card__stat-value notranslate tabular-nums" translate="no">
-                      <AnimatedNumber value={airportClock?.value || "—"} />
-                    </div>
-                  </div>
-
-                  <div className="mobile-status-card__stat">
-                    <span className="mobile-status-card__stat-label">
-                      <Compass size={12} strokeWidth={1.9} aria-hidden="true" />
-                      <span>{locale.startsWith("zh") ? "标高" : "Elev"}</span>
-                    </span>
-                    <div className="mobile-status-card__stat-value notranslate tabular-nums" translate="no">
-                      {elevationDisplay || airportDetailsLine}
-                    </div>
+                <div className="mobile-status-card__stat">
+                  <span className="mobile-status-card__stat-label">
+                    <Gauge size={12} strokeWidth={1.9} aria-hidden="true" />
+                    <span>{locale.startsWith("zh") ? "地速" : "Speed"}</span>
+                  </span>
+                  <div className="mobile-status-card__stat-value notranslate tabular-nums" translate="no">
+                    <AnimatedNumber value={speedLabel || "—"} />
                   </div>
                 </div>
-              </>
-            )}
-          </Glass>
-        </div>
-      </>
-    );
-  }
+
+                <div className="mobile-status-card__stat">
+                  <span className="mobile-status-card__stat-label">
+                    <ArrowUpDown size={12} strokeWidth={1.9} aria-hidden="true" />
+                    <span>{locale.startsWith("zh") ? "升降" : "V/S"}</span>
+                  </span>
+                  <div className="mobile-status-card__stat-value notranslate tabular-nums" translate="no">
+                    <AnimatedNumber value={verticalSpeedLabel || "—"} />
+                  </div>
+                </div>
+
+                <div className="mobile-status-card__stat">
+                  <span className="mobile-status-card__stat-label">
+                    <Compass size={12} strokeWidth={1.9} aria-hidden="true" />
+                    <span>{locale.startsWith("zh") ? "航向" : "Hdg"}</span>
+                  </span>
+                  <div className="mobile-status-card__stat-value notranslate tabular-nums" translate="no">
+                    <AnimatedNumber value={headingLabel || "—"} />
+                  </div>
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="mobile-status-card__header">
+                <div className="mobile-status-card__identity">
+                  <div className="mobile-status-card__code-row">
+                    <span className="mobile-status-card__code notranslate" translate="no">
+                      {summary.code}
+                    </span>
+                    {normalizedIcao && normalizedIcao !== summary.code ? (
+                      <span className="mobile-status-card__icao notranslate" translate="no">
+                        {normalizedIcao}
+                      </span>
+                    ) : null}
+                    {flightCategory ? (
+                      <span className="mobile-status-card__rule notranslate" translate="no">
+                        {flightCategory}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="mobile-status-card__name">
+                    {fullAirportName}
+                    {locationLine ? ` · ${locationLine}` : ""}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="mobile-status-card__close"
+                  aria-label={t("app.close")}
+                  onClick={collapseCard}
+                >
+                  <X size={15} strokeWidth={2.2} aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="mobile-status-card__strip">
+                <div className="mobile-status-card__stat">
+                  <span className="mobile-status-card__stat-label">
+                    <Plane size={12} strokeWidth={1.9} aria-hidden="true" />
+                    <span>{locale.startsWith("zh") ? "航班" : "Flights"}</span>
+                  </span>
+                  <div className="mobile-status-card__stat-value tabular-nums">
+                    <AnimatedNumber value={summary.count ?? 0} />
+                  </div>
+                </div>
+
+                <div className="mobile-status-card__stat">
+                  <span className="mobile-status-card__stat-label">
+                    <WeatherIcon glyph={weatherGlyph} size={12} />
+                    <span>{locale.startsWith("zh") ? "天气" : "Weather"}</span>
+                  </span>
+                  <div className="mobile-status-card__stat-value notranslate tabular-nums" translate="no">
+                    <AnimatedNumber value={tempFullDisplay} />
+                  </div>
+                </div>
+
+                <div className="mobile-status-card__stat">
+                  <span className="mobile-status-card__stat-label">
+                    <Clock3 size={12} strokeWidth={1.9} aria-hidden="true" />
+                    <span>{locale.startsWith("zh") ? "时间" : "Local"}</span>
+                  </span>
+                  <div className="mobile-status-card__stat-value notranslate tabular-nums" translate="no">
+                    <AnimatedNumber value={airportClock?.value || "—"} />
+                  </div>
+                </div>
+
+                <div className="mobile-status-card__stat">
+                  <span className="mobile-status-card__stat-label">
+                    <Compass size={12} strokeWidth={1.9} aria-hidden="true" />
+                    <span>{locale.startsWith("zh") ? "标高" : "Elev"}</span>
+                  </span>
+                  <div className="mobile-status-card__stat-value notranslate tabular-nums" translate="no">
+                    {elevationDisplay || airportDetailsLine}
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+        </Glass>
+      </div>
+    </>
+  ) : null;
 
   return (
-    <div className="mobile-primary-pill-anchor">
-      <Glass
-        interactive
-        variant="regular"
-        role="button"
-        tabIndex={0}
-        data-ui="mobile-primary-pill"
-        data-pill-mode={mode}
-        aria-haspopup="dialog"
-        aria-expanded={cardExpanded}
-        aria-label={ariaLabel}
-        onClick={handlePillClick}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            setCardExpanded((prev) => !prev);
-          }
-        }}
-        className="mobile-primary-pill"
+    <>
+      {statusCard}
+      <div
+        className="mobile-primary-pill-anchor"
+        data-island={island.mounted ? "open" : undefined}
       >
-        {isFlight && airlineIconUrl ? (
-          <img
-            src={airlineIconUrl}
-            alt=""
-            className="mobile-primary-pill__airline-logo"
-            loading="lazy"
-            decoding="async"
-          />
-        ) : null}
-
-        <span
-          className="mobile-primary-pill__code notranslate"
-          translate="no"
+        <Glass
+          ref={island.pillRef}
+          interactive
+          variant="regular"
+          role="button"
+          tabIndex={0}
+          data-ui="mobile-primary-pill"
+          data-pill-mode={mode}
+          aria-haspopup="dialog"
+          aria-expanded={island.expanded}
+          aria-label={ariaLabel}
+          onClick={island.toggle}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              island.toggle();
+            }
+          }}
+          className="mobile-primary-pill"
         >
-          {summary.code}
-        </span>
+          {isFlight && airlineIconUrl ? (
+            <img
+              src={airlineIconUrl}
+              alt=""
+              className="mobile-primary-pill__airline-logo"
+              loading="lazy"
+              decoding="async"
+            />
+          ) : null}
 
-        {summary.subtitle ? (
-          <>
-            <span className="mobile-primary-pill__dot" aria-hidden="true">
-              ·
-            </span>
-            <span className="mobile-primary-pill__subtitle">
-              {summary.subtitle}
-            </span>
-          </>
-        ) : null}
+          <span
+            className="mobile-primary-pill__code notranslate"
+            translate="no"
+          >
+            {summary.code}
+          </span>
 
-        {summary.count != null ? (
-          <>
-            <span className="mobile-primary-pill__dot" aria-hidden="true">
-              ·
-            </span>
-            <span className="mobile-primary-pill__count tabular-nums">
-              <Plane size={13} strokeWidth={2} aria-hidden="true" />
-              <AnimatedNumber value={summary.count} />
-            </span>
-          </>
-        ) : summary.trailingMetric ? (
-          <>
-            <span className="mobile-primary-pill__dot" aria-hidden="true">
-              ·
-            </span>
-            <span
-              className="mobile-primary-pill__metric notranslate tabular-nums"
-              translate="no"
-            >
-              {summary.trailingMetric}
-            </span>
-          </>
-        ) : null}
+          {summary.subtitle ? (
+            <>
+              <span className="mobile-primary-pill__dot" aria-hidden="true">
+                ·
+              </span>
+              <span className="mobile-primary-pill__subtitle">
+                {summary.subtitle}
+              </span>
+            </>
+          ) : null}
 
-        {supportsWeather && (tempDisplay || flightCategory) ? (
-          <>
-            <span className="mobile-primary-pill__dot" aria-hidden="true">
-              ·
-            </span>
-            <span
-              className="mobile-primary-pill__weather notranslate tabular-nums"
-              translate="no"
-            >
-              <WeatherIcon glyph={weatherGlyph} size={14} />
-              {tempDisplay ? <AnimatedNumber value={tempDisplay} /> : null}
-              {!tempDisplay && flightCategory ? flightCategory : null}
-            </span>
-          </>
-        ) : null}
-      </Glass>
-    </div>
+          {summary.count != null ? (
+            <>
+              <span className="mobile-primary-pill__dot" aria-hidden="true">
+                ·
+              </span>
+              <span className="mobile-primary-pill__count tabular-nums">
+                <Plane size={13} strokeWidth={2} aria-hidden="true" />
+                <AnimatedNumber value={summary.count} />
+              </span>
+            </>
+          ) : summary.trailingMetric ? (
+            <>
+              <span className="mobile-primary-pill__dot" aria-hidden="true">
+                ·
+              </span>
+              <span
+                className="mobile-primary-pill__metric notranslate tabular-nums"
+                translate="no"
+              >
+                {summary.trailingMetric}
+              </span>
+            </>
+          ) : null}
+
+          {supportsWeather && (tempDisplay || flightCategory) ? (
+            <>
+              <span className="mobile-primary-pill__dot" aria-hidden="true">
+                ·
+              </span>
+              <span
+                className="mobile-primary-pill__weather notranslate tabular-nums"
+                translate="no"
+              >
+                <WeatherIcon glyph={weatherGlyph} size={14} />
+                {tempDisplay ? <AnimatedNumber value={tempDisplay} /> : null}
+                {!tempDisplay && flightCategory ? flightCategory : null}
+              </span>
+            </>
+          ) : null}
+        </Glass>
+      </div>
+    </>
   );
 }
 
