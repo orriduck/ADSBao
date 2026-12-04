@@ -216,7 +216,7 @@ export default function PatternWavesCanvas({
     let rafId = 0;
 
     const renderAt = (now: number) => {
-      syncSize();
+      if (width === 0 || height === 0) syncSize();
       const elapsedSec = prefersReducedMotion
         ? 1.4
         : Math.max(0, (now - WAVE_CLOCK_EPOCH_MS) * 0.001);
