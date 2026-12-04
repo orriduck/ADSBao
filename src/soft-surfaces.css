@@ -1331,7 +1331,6 @@
     height: calc(var(--mobile-sheet-visible-height, 62dvh) - 18px);
     padding-bottom: max(12px, env(safe-area-inset-bottom));
     outline: none;
-    contain: layout style;
 }
 
 .sidebar-shell--sheet {
