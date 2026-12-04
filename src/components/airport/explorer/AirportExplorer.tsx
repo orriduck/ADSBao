@@ -54,6 +54,7 @@ import { mapSettingsToExplorerLayers } from "@/features/airport/map-settings/map
 import { resolveAirportExplorerMountKey } from "@/features/airport/explorer/airportExplorerUiModel";
 
 import { lazyWithRetry } from "@/features/app-shell/lazyWithRetry";
+import { useGlassEntrance } from "@/animations/useGlassEntrance";
 
 const AirportMap = lazyWithRetry(() => import("@/components/map/AirportMap"));
 const AircraftPreviewCard = lazyWithRetry(() => import("../../aircraft/preview/AircraftPreviewCard"));
@@ -150,6 +151,7 @@ function AirportExplorerContent({
 }) {
   const nearMe = mode === "nearMe";
   const [mapMainContentLoading, setMapMainContentLoading] = useState(true);
+  useGlassEntrance(!mapMainContentLoading);
   const [nearMeSidebarHydrated, setNearMeSidebarHydrated] = useState(false);
   const { t } = useI18n();
   const {
