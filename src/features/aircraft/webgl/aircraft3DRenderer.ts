@@ -189,6 +189,187 @@ function buildAttitudeMatrix3(
   return new Float32Array([m00, m10, m20, m01, m11, m21, m02, m12, m22]);
 }
 
+const AIRCRAFT_3D_TILT_RAD = 0.48;
+const AIRCRAFT_3D_TILT_COS = Math.cos(AIRCRAFT_3D_TILT_RAD);
+const AIRCRAFT_3D_TILT_SIN = Math.sin(AIRCRAFT_3D_TILT_RAD);
+
+function project3DLocalPoint(
+  pt: [number, number, number],
+  rot: Float32Array,
+  centerX: number,
+  centerY: number,
+  scale: number,
+): [number, number] {
+  const rx = rot[0] * pt[0] + rot[3] * pt[1] + rot[6] * pt[2];
+  const ry = rot[1] * pt[0] + rot[4] * pt[1] + rot[7] * pt[2];
+  const rz = rot[2] * pt[0] + rot[5] * pt[1] + rot[8] * pt[2];
+  const ty = ry * AIRCRAFT_3D_TILT_COS + rz * AIRCRAFT_3D_TILT_SIN;
+  return [centerX + rx * scale, centerY - ty * scale];
+}
+
+function drawNavLightDot(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  coreColor: string,
+  haloRgb: string,
+  scaleFactor: number,
+  isDark: boolean,
+  alpha: number,
+) {
+  const haloR = (isDark ? 4.4 : 2.8) * scaleFactor;
+  const grad = ctx.createRadialGradient(x, y, 0, x, y, haloR);
+  grad.addColorStop(0, `rgba(${haloRgb}, ${(isDark ? 0.92 : 0.52) * alpha})`);
+  grad.addColorStop(0.42, `rgba(${haloRgb}, ${(isDark ? 0.36 : 0.16) * alpha})`);
+  grad.addColorStop(1, `rgba(${haloRgb}, 0)`);
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(x, y, haloR, 0, Math.PI * 2);
+  ctx.fill();
+
+  const coreR = (isDark ? 1.35 : 1.25) * scaleFactor;
+  ctx.fillStyle = coreColor;
+  ctx.globalAlpha = alpha;
+  ctx.beginPath();
+  ctx.arc(x, y, coreR, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/**
+ * Draws 3D-projected wingtip navigation lights (port red / starboard green)
+ * and forward landing/taxi headlight beam onto the 2D overlay canvas in exact
+ * lockstep with the WebGL 3D airframe attitude and tilt.
+ */
+export function drawAircraft3DLights(
+  ctx: CanvasRenderingContext2D,
+  item: Aircraft3DRenderItem,
+  layerX: number,
+  layerY: number,
+  isDark: boolean,
+  speedKt = 0,
+) {
+  const anchors = item.mesh.anchors;
+  if (!anchors || item.opacity <= 0.05) return;
+
+  const rot = buildAttitudeMatrix3(
+    item.headingDeg,
+    item.bankDeg,
+    item.pitchDeg,
+  );
+  const scaleFactor = Math.max(0.75, Math.min(1.4, item.sizePx / 30));
+
+  ctx.save();
+  if (isDark) {
+    ctx.globalCompositeOperation = "lighter";
+  }
+
+  // 1. Front headlight / landing & taxi light beam (below 10,500 ft or on ground)
+  const showLandingBeam = !item.onGround && item.altitudeFt < 10500;
+  const showTaxiBeam = item.onGround && speedKt > 1.5;
+  if (showLandingBeam || showTaxiBeam) {
+    const nose = anchors.noseTip;
+    const beamLen = showLandingBeam ? 1.15 : 0.62;
+    const halfSpread = showLandingBeam ? 0.34 : 0.22;
+    const [nx, ny] = project3DLocalPoint(nose, rot, layerX, layerY, item.sizePx);
+    const [flx, fly] = project3DLocalPoint(
+      [nose[0] - halfSpread, nose[1] + beamLen, nose[2] - 0.04],
+      rot,
+      layerX,
+      layerY,
+      item.sizePx,
+    );
+    const [frx, fry] = project3DLocalPoint(
+      [nose[0] + halfSpread, nose[1] + beamLen, nose[2] - 0.04],
+      rot,
+      layerX,
+      layerY,
+      item.sizePx,
+    );
+    const [tipX, tipY] = project3DLocalPoint(
+      [nose[0], nose[1] + beamLen, nose[2] - 0.04],
+      rot,
+      layerX,
+      layerY,
+      item.sizePx,
+    );
+
+    const beamAlpha =
+      item.opacity *
+      (isDark
+        ? showLandingBeam
+          ? 0.44
+          : 0.28
+        : showLandingBeam
+          ? 0.36
+          : 0.22);
+    const beamRgb = isDark ? "255, 250, 232" : "245, 198, 72";
+    const beamMidRgb = isDark ? "255, 246, 214" : "250, 214, 110";
+    const beamGrad = ctx.createLinearGradient(nx, ny, tipX, tipY);
+    beamGrad.addColorStop(0, `rgba(${beamRgb}, ${beamAlpha})`);
+    beamGrad.addColorStop(0.5, `rgba(${beamMidRgb}, ${beamAlpha * 0.42})`);
+    beamGrad.addColorStop(1, `rgba(${beamMidRgb}, 0)`);
+
+    ctx.fillStyle = beamGrad;
+    ctx.beginPath();
+    ctx.moveTo(nx, ny);
+    ctx.lineTo(flx, fly);
+    ctx.lineTo(frx, fry);
+    ctx.closePath();
+    ctx.fill();
+
+    // Crisp nose lamp core
+    drawNavLightDot(
+      ctx,
+      nx,
+      ny,
+      isDark ? "#fff9e6" : "#f59e0b",
+      isDark ? "255, 248, 220" : "245, 180, 48",
+      scaleFactor * 0.85,
+      isDark,
+      item.opacity * (showLandingBeam ? 0.95 : 0.78),
+    );
+  }
+
+  // 2. Wingtip navigation lights: Port (left, -X) = Red, Starboard (right, +X) = Green
+  const [px, py] = project3DLocalPoint(
+    anchors.portTip,
+    rot,
+    layerX,
+    layerY,
+    item.sizePx,
+  );
+  const [sx, sy] = project3DLocalPoint(
+    anchors.starboardTip,
+    rot,
+    layerX,
+    layerY,
+    item.sizePx,
+  );
+
+  drawNavLightDot(
+    ctx,
+    px,
+    py,
+    isDark ? "#ff5247" : "#e53935",
+    "255, 59, 48",
+    scaleFactor,
+    isDark,
+    item.opacity,
+  );
+  drawNavLightDot(
+    ctx,
+    sx,
+    sy,
+    isDark ? "#40e068" : "#18a34a",
+    "48, 209, 88",
+    scaleFactor,
+    isDark,
+    item.opacity,
+  );
+
+  ctx.restore();
+}
+
 function compileShader(
   gl: WebGLRenderingContext,
   type: number,

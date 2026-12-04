@@ -48,6 +48,7 @@ import {
 } from "../../features/aircraft/webgl/aircraft3DMeshStore";
 import {
   Aircraft3DRenderer,
+  drawAircraft3DLights,
   type Aircraft3DRenderItem,
 } from "../../features/aircraft/webgl/aircraft3DRenderer";
 
@@ -84,6 +85,7 @@ interface AircraftCanvasSetData {
   showCallsigns: boolean;
   matchesFilters: (aircraft: any) => boolean;
   palette: AircraftCanvasPalette;
+  isDark: boolean;
   reducedMotion: boolean;
 }
 
@@ -354,7 +356,7 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
         const mesh = getAircraft3DMesh(iconName);
         if (mesh) {
           const onGround = Boolean(motion?.onGround);
-          items3D.push({
+          const item3D: Aircraft3DRenderItem = {
             iconName,
             mesh,
             x: lp.x - b.min.x,
@@ -368,7 +370,16 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
             onGround,
             altitudeFt: Number(motion?.altitude ?? 0) || 0,
             selected: Boolean(d.selected || d.focal),
-          });
+          };
+          items3D.push(item3D);
+          drawAircraft3DLights(
+            ctx,
+            item3D,
+            lp.x,
+            lp.y,
+            Boolean(this._isDark),
+            Number(motion?.velocity ?? 0) || 0,
+          );
           renderedIn3D = true;
           // Keep helicopter rotors spinning smoothly even while hovering
           if (!reducedMotion && !onGround && getHelicopterRotorMounts(iconName)) {
@@ -422,6 +433,7 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
     );
     this._focalVisualPositionRef = data.focalVisualPositionRef;
     this._palette = data.palette;
+    this._isDark = data.isDark;
     this._reducedMotion = data.reducedMotion;
     this._drawList = buildDrawList(data.aircraft, {
       selectedId: data.selectedId,
@@ -609,6 +621,7 @@ export default function AircraftCanvasLayer({
       showCallsigns,
       matchesFilters,
       palette: resolveAircraftCanvasPalette(map, theme),
+      isDark: theme !== "light",
       reducedMotion,
     });
   }, [
