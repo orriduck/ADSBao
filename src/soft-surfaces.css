@@ -6592,3 +6592,124 @@ button.sidebar-telemetry-pill:hover {
 
 .map-settings-sheet--mobile .map-settings-footer { padding-top: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
 }
+
+/* ==========================================================================
+   PAGE ENTRANCE — useGlassEntrance sets [data-glass-entrance] on <html> from
+   page mount until just after the page's data is ready. A glass surface that
+   first appears inside that window condenses into place once.
+   ========================================================================== */
+:root {
+    --glass-entrance-name: glass-entrance-condense;
+    --glass-entrance-duration: 340ms;
+    --glass-entrance-step: 45ms;
+    --glass-entrance-sheen-name: glass-entrance-sheen;
+    --glass-entrance-sheen: rgb(255 255 255 / 0.7);
+    --glass-entrance-sheen-edge: rgb(60 64 72 / 0.07);
+}
+
+:root[data-theme="dark"] {
+    --glass-entrance-sheen: rgb(255 255 255 / 0.2);
+    --glass-entrance-sheen-edge: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+:root {
+        --glass-entrance-name: glass-entrance-fade;
+        --glass-entrance-duration: 160ms;
+        --glass-entrance-step: 0ms;
+        --glass-entrance-sheen-name: none;
+    }
+}
+
+.lg-toolbar > :is(.lg-toolbar-group, .lg-toolbar-slot):nth-child(2) { --glass-entrance-sub: 0.4; }
+
+.lg-toolbar > :is(.lg-toolbar-group, .lg-toolbar-slot):nth-child(3) { --glass-entrance-sub: 0.8; }
+
+.lg-toolbar > :is(.lg-toolbar-group, .lg-toolbar-slot):nth-child(n + 4) { --glass-entrance-sub: 1.2; }
+
+:is(.mobile-primary-pill-anchor, .airport-sidebar-reopen-trigger, .airport-map-menu--desktop, .page-nav-dock) {
+    --glass-entrance-order: 0;
+    --glass-entrance-rise: -6px;
+}
+
+:is(.sidebar-header-island, .airport-time-status-bar, .home-search-bar) { --glass-entrance-order: 1; }
+
+:is(.aircraft-table-search-row, .sidebar-landscape-card, .home-near-me-btn) { --glass-entrance-order: 2; }
+
+:is(.floating-island--flight-list, .airport-map-menu--mobile) {
+    --glass-entrance-order: 3;
+    --glass-entrance-rise: 8px;
+}
+
+@media (max-width: 768px) {
+.page-nav-dock {
+        --glass-entrance-order: 3;
+        --glass-entrance-rise: 8px;
+    }
+}
+
+:root[data-glass-entrance] :is(
+    .mobile-primary-pill-anchor > .mobile-primary-pill,
+    .airport-sidebar-reopen-trigger > .lg-button,
+    .lg-toolbar > .lg-toolbar-group.lg-glass,
+    .lg-toolbar .lg-menu > .lg-button.lg-glass,
+    .sidebar-header-island,
+    .airport-time-status-bar,
+    .home-search-bar > .lg-input,
+    .home-near-me-btn,
+    .aircraft-table-search-row > .lg-glass,
+    .sidebar-landscape-card,
+    .floating-island--flight-list
+) {
+    animation: var(--glass-entrance-name) var(--glass-entrance-duration) var(--motion-ease-snap) backwards;
+    animation-delay: calc((var(--glass-entrance-order, 0) + var(--glass-entrance-sub, 0)) * var(--glass-entrance-step));
+}
+
+:root[data-glass-entrance] :is(
+    .mobile-primary-pill-anchor > .mobile-primary-pill,
+    .airport-sidebar-reopen-trigger > .lg-button,
+    .lg-toolbar > .lg-toolbar-group.lg-glass,
+    .lg-toolbar .lg-menu > .lg-button.lg-glass,
+    .home-search-bar > .lg-input,
+    .home-near-me-btn,
+    .aircraft-table-search-row > .lg-glass
+)::after {
+    animation-name: var(--glass-entrance-sheen-name);
+    animation-duration: 360ms;
+    animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1);
+    animation-fill-mode: backwards;
+    animation-delay: calc((var(--glass-entrance-order, 0) + var(--glass-entrance-sub, 0)) * var(--glass-entrance-step) + 60ms);
+}
+
+@keyframes glass-entrance-condense {
+    from {
+        opacity: 0;
+        scale: 0.94;
+        translate: 0 var(--glass-entrance-rise, 8px);
+    }
+    55% {
+        opacity: 1;
+    }
+    to {
+        opacity: 1;
+        scale: 1;
+        translate: 0 0;
+    }
+}
+
+@keyframes glass-entrance-sheen {
+    from {
+        opacity: 1;
+        background: linear-gradient(105deg, transparent 41%, var(--glass-entrance-sheen-edge) 45%, var(--glass-entrance-sheen) 50%, var(--glass-entrance-sheen-edge) 55%, transparent 59%) 140% 0 / 250% 100% no-repeat;
+    }
+    to {
+        opacity: 1;
+        background: linear-gradient(105deg, transparent 41%, var(--glass-entrance-sheen-edge) 45%, var(--glass-entrance-sheen) 50%, var(--glass-entrance-sheen-edge) 55%, transparent 59%) -40% 0 / 250% 100% no-repeat;
+    }
+}
+
+@keyframes glass-entrance-fade {
+    from {
+        opacity: 0;
+    }
+}

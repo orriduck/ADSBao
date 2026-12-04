@@ -78,6 +78,7 @@ import { useUserLocationLayer } from "@/hooks/useUserLocationLayer";
 import { mapSettingsToExplorerLayers } from "@/features/airport/map-settings/mapSettingsModel";
 
 import { lazyWithRetry } from "@/features/app-shell/lazyWithRetry";
+import { useGlassEntrance } from "@/animations/useGlassEntrance";
 
 const FlightRouteArc = lazyWithRetry(() => import("@/components/map/FlightRouteArc"));
 const MapFitToTraceController = lazyWithRetry(() => import("@/components/map/MapFitToTraceController"));
@@ -865,6 +866,7 @@ function FlightExplorerContent({ callsign }) {
     hasFocalPosition,
   });
   const flightTrackingLoadingActive = flightLifecycle === "loading";
+  useGlassEntrance(!flightTrackingLoadingActive && !mapMainContentLoading);
   const flightTerminalReason =
     flightLifecycle === "terminal"
       ? resolveFlightTerminalReason({

@@ -8,6 +8,7 @@ import { resolveClientDeviceLayoutProfile } from "@/features/app-shell/device/cl
 import { useClientDeviceProfile } from "@/features/app-shell/device/useClientDeviceProfile";
 import { scheduleViewportScrollReset } from "@/features/app-shell/viewportScroll";
 import PageMotionGrid from "@/components/app-shell/PageMotionGrid";
+import { useGlassEntrance } from "@/animations/useGlassEntrance";
 
 type DitherPageShellProps = {
   className?: string;
@@ -24,6 +25,7 @@ export default function DitherPageShell({
 }: DitherPageShellProps) {
   const { locale, t } = useI18n();
   const { pathname } = useLocation();
+  useGlassEntrance(true);
   const clientDeviceProfile = useClientDeviceProfile({
     includeSafeAreaInsets: true,
   });
