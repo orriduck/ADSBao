@@ -1,7 +1,8 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, ChevronRight, Home } from "lucide-react";
-import { Glass, Toolbar, type ToolbarItem } from "glisse";
+import { ChevronRight, Home } from "lucide-react";
+import { Toolbar, type ToolbarItem } from "glisse";
+import Dropdown, { type DropdownEntry } from "@/components/ui/dropdown/Dropdown";
 import { getThemeIconKey } from "@/features/app-shell/themePreference";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { buildPageNavigationHref } from "@/features/app-shell/navigationModel";
@@ -44,24 +45,6 @@ function MapControlRail({
       (mobileLayout && !refreshItem.hasUpdate),
   );
   const mapMenuTitle = t("map.viewMenu");
-
-  useEffect(() => {
-    if (!zoomOpen) return undefined;
-    const handleDocClick = (event: MouseEvent) => {
-      if (!railRef.current?.contains(event.target as Node)) {
-        setZoomOpen(false);
-      }
-    };
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setZoomOpen(false);
-    };
-    document.addEventListener("mousedown", handleDocClick);
-    document.addEventListener("keydown", handleKey);
-    return () => {
-      document.removeEventListener("mousedown", handleDocClick);
-      document.removeEventListener("keydown", handleKey);
-    };
-  }, [zoomOpen]);
 
   const handleGoHome = useCallback(() => {
     navigate(buildPageNavigationHref("/", locale));
@@ -155,110 +138,79 @@ function MapControlRail({
     [currentTheme, navigationGroup, onCycleTheme, onSelectTheme, themeTitle, toolsGroup],
   );
 
-  const popoverPlacementClass =
-    menuPlacement === "bottom"
-      ? "top-full mt-2.5 right-0"
-      : "bottom-full mb-2.5 left-1/2 -translate-x-1/2";
+  const mapMenuEntries = useMemo<DropdownEntry[]>(() => {
+    const actions: DropdownEntry[] = [];
+    if (onRecenter) {
+      actions.push({
+        id: "recenter",
+        label: t("map.recenter"),
+        textValue: t("map.recenter"),
+        icon: <MapControlIcon iconKey="locateFixed" />,
+      });
+    }
+    if (showSettings) {
+      actions.push({
+        id: "settings",
+        label: t("map.settings"),
+        textValue: t("map.settings"),
+        icon: <MapControlIcon iconKey={SETTINGS_ICON_KEY} />,
+        trailing: <ChevronRight size={14} strokeWidth={2} aria-hidden="true" />,
+      });
+    }
+    if (mobileLayout && !refreshItem.hasUpdate) {
+      actions.push({
+        id: "refresh",
+        label: refreshItem.label,
+        textValue: refreshItem.label,
+        icon: refreshItem.icon,
+      });
+    }
+    const traces: DropdownEntry[] = traceItems.map((item: any) => ({
+      id: `trace:${item.id}`,
+      label: item.label,
+      textValue: String(item.label),
+      icon: <MapControlIcon iconKey={item.iconKey} />,
+      checked: Boolean(item.active),
+      disabled: Boolean(item.disabled),
+    }));
+    return actions.length && traces.length
+      ? [...actions, "separator", ...traces]
+      : [...actions, ...traces];
+  }, [mobileLayout, onRecenter, refreshItem, showSettings, t, traceItems]);
+
+  const handleMapMenuSelect = (id: string) => {
+    if (id === "recenter") onRecenter?.();
+    else if (id === "settings") onToggleSettings?.();
+    else if (id === "refresh") refreshItem.onSelect();
+    else {
+      const trace = traceItems.find((item: any) => `trace:${item.id}` === id);
+      trace?.onSelect?.();
+    }
+  };
+
+  const getMapMenuAnchor = useCallback(
+    () =>
+      railRef.current?.querySelector<HTMLElement>(
+        `.lg-toolbar-item[aria-label="${CSS.escape(mapMenuTitle)}"]`,
+      ) ?? null,
+    [mapMenuTitle],
+  );
 
   return (
     <div ref={railRef} className="map-control-rail-wrap relative inline-flex items-center pointer-events-auto">
-      {showZoom && hasMapMenuItems && zoomOpen ? (
-        <Glass
-          variant="regular"
-          role="group"
-          aria-label={t("map.viewMenu")}
-          data-placement={menuPlacement}
-          className={`adsbao-zoom-popover absolute z-dropdown ${popoverPlacementClass}`}
-        >
-          {(onRecenter || showSettings || (mobileLayout && !refreshItem.hasUpdate)) ? (
-            <div className="adsbao-zoom-popover__section">
-              {onRecenter ? (
-                <button
-                  type="button"
-                  className="adsbao-zoom-popover__item"
-                  onClick={() => {
-                    onRecenter();
-                    setZoomOpen(false);
-                  }}
-                >
-                  <span className="adsbao-zoom-popover__item-icon">
-                    <MapControlIcon iconKey="locateFixed" />
-                  </span>
-                  <span className="adsbao-zoom-popover__item-label">
-                    {t("map.recenter")}
-                  </span>
-                </button>
-              ) : null}
-              {showSettings ? (
-                <button
-                  type="button"
-                  className="adsbao-zoom-popover__item"
-                  onClick={handleOpenSettings}
-                >
-                  <span className="adsbao-zoom-popover__item-icon">
-                    <MapControlIcon iconKey={SETTINGS_ICON_KEY} />
-                  </span>
-                  <span className="adsbao-zoom-popover__item-label">
-                    {t("map.settings")}
-                  </span>
-                  <ChevronRight
-                    size={14}
-                    strokeWidth={2}
-                    className="adsbao-zoom-popover__item-chevron"
-                    aria-hidden="true"
-                  />
-                </button>
-              ) : null}
-              {mobileLayout && !refreshItem.hasUpdate ? (
-                <button
-                  type="button"
-                  className="adsbao-zoom-popover__item"
-                  onClick={() => {
-                    setZoomOpen(false);
-                    refreshItem.onSelect();
-                  }}
-                >
-                  <span className="adsbao-zoom-popover__item-icon">
-                    {refreshItem.icon}
-                  </span>
-                  <span className="adsbao-zoom-popover__item-label">
-                    {refreshItem.label}
-                  </span>
-                </button>
-              ) : null}
-            </div>
-          ) : null}
-
-          {traceItems.length > 0 ? (
-            <div className="adsbao-zoom-popover__section">
-              {traceItems.map((item: any) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={Boolean(item.active)}
-                  disabled={Boolean(item.disabled)}
-                  onClick={() => {
-                    item.onSelect?.();
-                    setZoomOpen(false);
-                  }}
-                  className="adsbao-zoom-popover__item"
-                  data-active={item.active ? "true" : undefined}
-                >
-                  <span className="adsbao-zoom-popover__item-icon">
-                    <MapControlIcon iconKey={item.iconKey} />
-                  </span>
-                  <span className="adsbao-zoom-popover__item-label">
-                    {item.label}
-                  </span>
-                  {item.active ? (
-                    <Check className="adsbao-zoom-popover__item-check" size={14} strokeWidth={2.2} aria-hidden="true" />
-                  ) : null}
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </Glass>
+      {showZoom && hasMapMenuItems ? (
+        <Dropdown
+          mode="action"
+          label={mapMenuTitle}
+          items={mapMenuEntries}
+          onSelect={handleMapMenuSelect}
+          open={zoomOpen}
+          onOpenChange={setZoomOpen}
+          getAnchor={getMapMenuAnchor}
+          align={menuPlacement === "bottom" ? "end" : "start"}
+          prefer={menuPlacement === "bottom" ? "bottom" : "top"}
+          minWidth={224}
+        />
       ) : null}
 
       <Toolbar

@@ -1,6 +1,7 @@
 import { memo, useMemo } from "react";
-import { Check, Monitor, Moon, Sun } from "lucide-react";
-import { Button, Menu } from "glisse";
+import { Monitor, Moon, Sun } from "lucide-react";
+import { Button } from "glisse";
+import Dropdown from "@/components/ui/dropdown/Dropdown";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 
 const THEME_ITEMS = [
@@ -37,6 +38,7 @@ function ThemeToggle({
   className = "",
   iconKey = "monitor",
   menuAlign = "right",
+  menuPlacement = "bottom",
   preference = "system",
   showLabel = false,
   title,
@@ -55,30 +57,21 @@ function ThemeToggle({
     : title;
   const ariaLabel = resolvedTitle || label;
 
-  const menuItems = useMemo(() => {
-    if (typeof onSelectTheme !== "function") return [];
-    return THEME_ITEMS.map((item) => {
-      const active = item.value === preference;
-      const ItemIcon = THEME_ICONS[item.iconKey];
-      const itemLabel = t(THEME_LABEL_KEYS[item.value]);
-      return {
-        label: (
-          <span className="adsbao-glisse-menu-row">
-            <span>{itemLabel}</span>
-            {active ? (
-              <Check
-                className="adsbao-glisse-menu-check"
-                strokeWidth={2}
-                aria-hidden
-              />
-            ) : null}
-          </span>
-        ),
-        icon: <ItemIcon strokeWidth={1.8} aria-hidden />,
-        onSelect: () => onSelectTheme(item.value),
-      };
-    });
-  }, [onSelectTheme, preference, t]);
+  const menuItems = useMemo(
+    () =>
+      THEME_ITEMS.map((item) => {
+        const ItemIcon = THEME_ICONS[item.iconKey];
+        const itemLabel = t(THEME_LABEL_KEYS[item.value]);
+        return {
+          id: item.value,
+          label: itemLabel,
+          textValue: itemLabel,
+          icon: <ItemIcon strokeWidth={1.8} />,
+          checked: item.value === preference,
+        };
+      }),
+    [preference, t],
+  );
 
   if (typeof onSelectTheme !== "function") {
     return (
@@ -95,13 +88,25 @@ function ThemeToggle({
   }
 
   return (
-    <Menu
-      aria-label={ariaLabel}
-      title={ariaLabel}
-      align={menuAlign === "left" ? "start" : "end"}
-      className={className || undefined}
-      icon={<ThemeIcon strokeWidth={1.8} aria-hidden />}
+    <Dropdown
+      mode="single"
+      label={ariaLabel}
       items={menuItems}
+      onSelect={onSelectTheme}
+      align={menuAlign === "left" ? "start" : "end"}
+      prefer={menuPlacement}
+      minWidth={184}
+      renderTrigger={(trigger) => (
+        <div className={`adsbao-dropdown-anchor ${className}`.trim()}>
+          <Button
+            {...trigger}
+            ref={trigger.ref}
+            aria-label={ariaLabel}
+            title={ariaLabel}
+            icon={<ThemeIcon strokeWidth={1.8} aria-hidden />}
+          />
+        </div>
+      )}
     />
   );
 }

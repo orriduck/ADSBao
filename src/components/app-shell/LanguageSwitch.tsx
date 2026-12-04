@@ -1,6 +1,7 @@
 import { memo, useMemo } from "react";
-import { Check, Languages } from "lucide-react";
-import { Menu } from "glisse";
+import { Languages } from "lucide-react";
+import { Button } from "glisse";
+import Dropdown from "@/components/ui/dropdown/Dropdown";
 import {
   SUPPORTED_LOCALES,
   getLocaleMenuItems,
@@ -15,42 +16,45 @@ type LanguageSwitchProps = {
 
 function LanguageSwitchBase({
   className = "",
+  menuPlacement = "bottom",
   menuAlign = "right",
 }: LanguageSwitchProps) {
   const { locale, setLocale, t } = useI18n();
   const aria = t("language.selectAria");
   const items = useMemo(
     () =>
-      getLocaleMenuItems().map((item) => {
-        const active = item.locale === locale;
-        return {
-          label: (
-            <span className="adsbao-glisse-menu-row">
-              <span>{item.label}</span>
-              {active ? (
-                <Check
-                  className="adsbao-glisse-menu-check"
-                  strokeWidth={2.2}
-                  aria-hidden
-                />
-              ) : null}
-            </span>
-          ),
-          onSelect: () => setLocale(item.locale),
-        };
-      }),
-    [locale, setLocale],
+      getLocaleMenuItems().map((item) => ({
+        id: item.locale,
+        label: item.label,
+        textValue: item.label,
+        checked: item.locale === locale,
+      })),
+    [locale],
   );
 
   return (
-    <Menu
-      aria-label={aria}
-      title={aria}
-      align={menuAlign === "left" ? "start" : "end"}
-      className={className || undefined}
-      data-current-locale={locale}
-      icon={<Languages strokeWidth={1.8} aria-hidden />}
+    <Dropdown
+      mode="single"
+      label={aria}
       items={items}
+      onSelect={setLocale}
+      align={menuAlign === "left" ? "start" : "end"}
+      prefer={menuPlacement}
+      minWidth={168}
+      renderTrigger={(trigger) => (
+        <div
+          className={`adsbao-dropdown-anchor ${className}`.trim()}
+          data-current-locale={locale}
+        >
+          <Button
+            {...trigger}
+            ref={trigger.ref}
+            aria-label={aria}
+            title={aria}
+            icon={<Languages strokeWidth={1.8} aria-hidden />}
+          />
+        </div>
+      )}
     />
   );
 }

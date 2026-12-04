@@ -9,6 +9,7 @@ import {
   getNextEntityFilter,
   isAltitudeSelectionAll,
   normalizeAltitudeLevelSelection,
+  summarizeAltitudeSelection,
 } from "./aircraftFilters";
 
 test("cycles airborne filter from all to airborne to ground and back", () => {
@@ -199,4 +200,29 @@ test("labels category-only aircraft as unclassified in type filters", () => {
       },
     ],
   );
+});
+
+test("summarizes altitude selections as one short reading", () => {
+  assert.deepEqual(summarizeAltitudeSelection(["below-3000", "3000-10000"]), {
+    kind: "below",
+    ft: 10000,
+  });
+  assert.deepEqual(summarizeAltitudeSelection(["above-20000", "10000-20000"]), {
+    kind: "above",
+    ft: 10000,
+  });
+  assert.deepEqual(summarizeAltitudeSelection(["3000-10000", "10000-20000"]), {
+    kind: "range",
+    fromFt: 3000,
+    toFt: 20000,
+  });
+  assert.deepEqual(summarizeAltitudeSelection(["below-3000", "above-20000"]), {
+    kind: "bands",
+    count: 2,
+  });
+  assert.deepEqual(summarizeAltitudeSelection(["10000-20000"]), {
+    kind: "option",
+    value: "10000-20000",
+  });
+  assert.deepEqual(summarizeAltitudeSelection("all"), { kind: "all" });
 });

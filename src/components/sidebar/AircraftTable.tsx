@@ -1,20 +1,11 @@
 import type { CSSProperties } from "react";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import {
-  Check,
-  ChevronDown,
-  Minus,
-  SlidersHorizontal,
-} from "lucide-react";
+import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { Button, Glass, SearchField } from "glisse";
-import {
-  MenuSurface,
-  MenuItem,
-  MenuItemCheck,
-  MenuItemLabel,
-  MenuItemCount,
-} from "@/components/ui/MenuPanel";
+import Dropdown, {
+  type DropdownEntry,
+  type DropdownMode,
+} from "@/components/ui/dropdown/Dropdown";
 import { useExplorerFilters } from "@/components/explorer/ExplorerUiContext";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { useListReorderMotion } from "@/animations/useListReorderMotion";
@@ -32,6 +23,7 @@ import {
   getAircraftTypeGroups,
   isAltitudeSelectionAll,
   normalizeAltitudeLevelSelection,
+  summarizeAltitudeSelection,
 } from "@/features/aircraft/filters/aircraftFilters";
 import {
   getAircraftContextGroup,
@@ -41,7 +33,6 @@ import {
 import { formatFlightRouteMunicipalityLabel } from "../../utils/flightRouteDisplay";
 import { getDistanceNm } from "../../utils/aircraftTrafficIntent";
 import AircraftList from "./AircraftList";
-import { useFilterPopover } from "./useFilterPopover";
 import AirportSlot from "./AirportSlot";
 import VirtualNearbyList from "./VirtualNearbyList";
 import { SidebarLoadingRows } from "./SidebarLoadingSkeleton";
@@ -103,11 +94,14 @@ function AircraftTable({
     [altitudeLevel],
   );
 
-  const hasCustomFilters =
-    entityFilter !== "aircraft" ||
-    airborneFilter !== "all" ||
-    selectedTypes.length > 0 ||
-    selectedAltitudeLevels.join("|") !== DEFAULT_ALTITUDE_KEY;
+  const activeFilters = {
+    entity: entityFilter !== "aircraft",
+    status: airborneFilter !== "all",
+    type: selectedTypes.length > 0,
+    altitude: selectedAltitudeLevels.join("|") !== DEFAULT_ALTITUDE_KEY,
+  };
+  const activeFilterCount = Object.values(activeFilters).filter(Boolean).length;
+  const hasCustomFilters = activeFilterCount > 0;
 
   const resetFilters = () => {
     setEntityFilter("aircraft");
@@ -256,43 +250,52 @@ function AircraftTable({
   });
 
   const isSheetSurface = surface === "sheet";
-  const filterControls = (
+  const filterPanel = (
     <>
-      <EntityFilterChip
-        value={entityFilter}
-        onValueChange={setEntityFilter}
-        options={ENTITY_FILTER_OPTIONS}
-        ariaLabel={t("filters.showAria")}
-        active={entityFilter !== "aircraft"}
-      />
-      <EntityFilterChip
-        prefix={t("sidebar.status")}
-        value={airborneFilter}
-        onValueChange={setAirborneFilter}
-        options={AIRBORNE_FILTER_OPTIONS}
-        ariaLabel={t("filters.airborneFilterAria")}
-        active={airborneFilter !== "all"}
-      />
-      <AircraftTypeFilterChip
-        groups={typeGroups}
-        selectedTypes={selectedTypes}
-        onChange={setTypeFilter}
-      />
-      <AircraftAltitudeFilterChip
-        label={t("sidebar.altitudeFilter")}
-        selectedLevels={selectedAltitudeLevels}
-        onChange={setAltitudeLevel}
-        ariaLabel={t("filters.altitudeFilterAria")}
-      />
-      {hasCustomFilters || query.trim() ? (
+      <div className="flight-filter-panel__header">
+        <span className="flight-filter-panel__title">{t("filters.title")}</span>
+        {hasCustomFilters ? (
+          <span className="flight-filter-panel__count">
+            {t("filters.activeCount", { count: activeFilterCount })}
+          </span>
+        ) : null}
         <button
           type="button"
           onClick={resetFilters}
-          className="sidebar-filter-reset"
+          disabled={!hasCustomFilters && !query.trim()}
+          className="flight-filter-panel__reset"
         >
-          {t("filters.clearAll")}
+          {t("filters.reset")}
         </button>
-      ) : null}
+      </div>
+      <div className="flight-filter-grid">
+        <SingleFilterField
+          label={t("filters.show")}
+          value={entityFilter}
+          options={ENTITY_FILTER_OPTIONS}
+          onChange={setEntityFilter}
+          ariaLabel={t("filters.showAria")}
+          active={activeFilters.entity}
+        />
+        <SingleFilterField
+          label={t("sidebar.status")}
+          value={airborneFilter}
+          options={AIRBORNE_FILTER_OPTIONS}
+          onChange={setAirborneFilter}
+          ariaLabel={t("filters.airborneFilterAria")}
+          active={activeFilters.status}
+        />
+        <AircraftTypeFilterField
+          groups={typeGroups}
+          selectedTypes={selectedTypes}
+          onChange={setTypeFilter}
+        />
+        <AltitudeFilterField
+          selectedLevels={selectedAltitudeLevels}
+          onChange={setAltitudeLevel}
+          active={activeFilters.altitude}
+        />
+      </div>
     </>
   );
 
@@ -447,20 +450,20 @@ function AircraftTable({
       {!hideSearch && filtersOpen ? (
         isSheetSurface ? (
           <div
-            className="sidebar-filter-pills sidebar-filter-pills--sheet pointer-events-auto flex-none"
+            className="flight-filter-panel flight-filter-panel--sheet pointer-events-auto flex-none"
             role="group"
             aria-label={t("sidebar.filtersAria")}
           >
-            {filterControls}
+            {filterPanel}
           </div>
         ) : (
           <Glass
             variant="regular"
-            className="floating-island floating-island--filters sidebar-filter-pills pointer-events-auto"
+            className="floating-island floating-island--filters flight-filter-panel pointer-events-auto"
             role="group"
             aria-label={t("sidebar.filtersAria")}
           >
-            {filterControls}
+            {filterPanel}
           </Glass>
         )
       ) : null}
@@ -489,284 +492,246 @@ function AircraftTable({
   );
 }
 
-function EntityFilterChip({
-  prefix = "",
-  value,
-  onValueChange,
-  options,
-  ariaLabel,
-  active = false,
-}: {
-  prefix?: string;
-  value: string;
-  onValueChange: (value: string) => void;
-  options: readonly any[];
-  ariaLabel: string;
-  active?: boolean;
-}) {
-  const { t } = useI18n();
-  const option = options.find((item) => item.value === value) || options[0];
-  const displayValue = option?.labelKey ? t(option.labelKey) : option?.label;
-
-  return (
-    <div
-      className="sidebar-filter-chip soft-filter-select"
-      data-active={active ? "true" : undefined}
-    >
-      <span className="truncate">
-        {prefix ? `${prefix}: ${displayValue}` : displayValue}
-      </span>
-      <ChevronDown size={11} strokeWidth={2.2} aria-hidden="true" className="shrink-0 opacity-60" />
-      <select
-        aria-label={ariaLabel}
-        value={value}
-        onChange={(event) => onValueChange(event.target.value)}
-      >
-        {options.map((item) => (
-          <option key={item.value} value={item.value}>
-            {t(item.labelKey)}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-}
-
-function AircraftTypeFilterChip({ groups, selectedTypes, onChange }) {
-  const { t } = useI18n();
-  const { open, setOpen, panelStyle, wrapperRef, panelRef, menuId, onPanelKeyDown, portalTarget } = useFilterPopover();
-  const isMultiSelect = selectedTypes.length > 0;
-
-  const selectedSet = useMemo(() => new Set(selectedTypes), [selectedTypes]);
-  const displayValue = useMemo(() => {
-    if (!isMultiSelect) return t("sidebar.aircraftType");
-    if (selectedTypes.length === 1) {
-      return resolveAircraftDisplayModel({ type: selectedTypes[0] }).displayName;
-    }
-    return t("sidebar.typesCount", { count: selectedTypes.length });
-  }, [isMultiSelect, selectedTypes, t]);
-
-  const commit = (next) => {
-    if (!next || next.length === 0) {
-      onChange("all");
-    } else {
-      onChange(next);
-    }
-  };
-
-  const toggleType = (type) => {
-    const next = selectedSet.has(type)
-      ? selectedTypes.filter((item) => item !== type)
-      : [...selectedTypes, type];
-    commit(next);
-  };
-
-  const toggleGroup = (group) => {
-    const groupValues = group.types.map((type) => type.value);
-    const allSelected = groupValues.every((value) => selectedSet.has(value));
-    const next = allSelected
-      ? selectedTypes.filter((type) => !groupValues.includes(type))
-      : [...new Set([...selectedTypes, ...groupValues])];
-    commit(next);
-  };
-
-  const clearAll = () => onChange("all");
-
-  return (
-    <div ref={wrapperRef} className="relative">
-      <button
-        type="button"
-        className="sidebar-filter-chip"
-        data-state={open ? "open" : "closed"}
-        data-active={isMultiSelect ? "true" : undefined}
-        aria-haspopup="menu"
-        aria-controls={open ? menuId : undefined}
-        aria-expanded={open}
-        aria-label={t("filters.aircraftFilterAria")}
-        onClick={() => setOpen((value) => !value)}
-      >
-        <span className="truncate">{displayValue}</span>
-        <ChevronDown size={11} strokeWidth={2.2} aria-hidden="true" className="shrink-0 opacity-60" />
-      </button>
-      {open && panelStyle && typeof document !== "undefined" && createPortal(
-        <MenuSurface
-          ref={panelRef}
-          style={panelStyle}
-          id={menuId}
-          aria-label={t("filters.aircraftFilterAria")}
-          role="menu"
-          onKeyDown={onPanelKeyDown}
-          className="aircraft-filter-menu absolute z-popover max-h-[320px] overflow-y-auto"
-        >
-          <MenuItem
-            role="menuitemcheckbox"
-            aria-checked={!isMultiSelect}
-            selected={!isMultiSelect}
-            onClick={clearAll}
-          >
-            <MenuItemCheck>
-              {!isMultiSelect ? <Check size={11} aria-hidden="true" /> : null}
-            </MenuItemCheck>
-            <MenuItemLabel>{t("sidebar.all")}</MenuItemLabel>
-          </MenuItem>
-          {groups.map((group) => {
-            const groupSelectedCount = group.types.filter((type) =>
-              selectedSet.has(type.value),
-            ).length;
-            const allSelected = groupSelectedCount === group.types.length;
-            const partialSelected =
-              groupSelectedCount > 0 && !allSelected;
-            return (
-              <div key={group.category} className="[&:not(:first-of-type)]:mt-1">
-                <MenuItem
-                  variant="header"
-                  role="menuitemcheckbox"
-                  aria-checked={partialSelected ? "mixed" : allSelected}
-                  selected={allSelected}
-                  partial={partialSelected}
-                  onClick={() => toggleGroup(group)}
-                >
-                  <MenuItemCheck>
-                    {allSelected ? (
-                      <Check size={11} aria-hidden="true" />
-                    ) : partialSelected ? (
-                      <Minus size={11} aria-hidden="true" />
-                    ) : null}
-                  </MenuItemCheck>
-                  <MenuItemLabel>
-                    {group.labelKey ? t(group.labelKey) : group.label}
-                  </MenuItemLabel>
-                  <MenuItemCount>{group.types.length}</MenuItemCount>
-                </MenuItem>
-                {group.types.map((type) => (
-                  <MenuItem
-                    key={type.value}
-                    role="menuitemcheckbox"
-                    aria-checked={selectedSet.has(type.value)}
-                    selected={selectedSet.has(type.value)}
-                    onClick={() => toggleType(type.value)}
-                    className="[&_[data-ui=menu-label]]:pl-2"
-                  >
-                    <MenuItemCheck>
-                      {selectedSet.has(type.value) ? (
-                        <Check size={11} aria-hidden="true" />
-                      ) : null}
-                    </MenuItemCheck>
-                    <MenuItemLabel
-                      data-ui="menu-label"
-                      className="flex min-w-0 flex-col gap-0.5"
-                    >
-                      <span className="min-w-0 truncate">{type.label}</span>
-                      {type.icaoType && type.icaoType !== type.label ? (
-                        <span
-                          className="notranslate min-w-0 truncate font-mono text-[calc(9px*var(--sb-body-scale))] uppercase tracking-normal text-atc-faint"
-                          translate="no"
-                        >
-                          {type.icaoType}
-                        </span>
-                      ) : null}
-                    </MenuItemLabel>
-                  </MenuItem>
-                ))}
-              </div>
-            );
-          })}
-        </MenuSurface>,
-        portalTarget || document.body,
-      )}
-    </div>
-  );
-}
-
-function AircraftAltitudeFilterChip({
+function FilterField({
   label,
-  selectedLevels,
+  value,
+  active,
+  mode,
+  items,
+  onSelect,
+  ariaLabel,
+}: {
+  label: string;
+  value: string;
+  active: boolean;
+  mode: DropdownMode;
+  items: readonly DropdownEntry[];
+  onSelect: (id: string) => void;
+  ariaLabel: string;
+}) {
+  return (
+    <Dropdown
+      mode={mode}
+      label={ariaLabel}
+      items={items}
+      onSelect={onSelect}
+      minWidth={mode === "single" ? 0 : 240}
+      maxHeight={340}
+      renderTrigger={(trigger) => (
+        <button
+          {...trigger}
+          className="flight-filter-field"
+          data-active={active ? "true" : undefined}
+          title={ariaLabel}
+        >
+          <span className="flight-filter-field__label">
+            {active ? <span className="flight-filter-field__dot" aria-hidden="true" /> : null}
+            {label}
+          </span>
+          <span className="flight-filter-field__value">{value}</span>
+          <ChevronDown
+            className="flight-filter-field__chevron"
+            strokeWidth={2.2}
+            aria-hidden="true"
+          />
+        </button>
+      )}
+    />
+  );
+}
+
+function SingleFilterField({
+  label,
+  value,
+  options,
   onChange,
   ariaLabel,
+  active,
+}: {
+  label: string;
+  value: string;
+  options: readonly { value: string; labelKey: string }[];
+  onChange: (value: string) => void;
+  ariaLabel: string;
+  active: boolean;
 }) {
   const { t } = useI18n();
-  const { open, setOpen, panelStyle, wrapperRef, panelRef, menuId, onPanelKeyDown, portalTarget } = useFilterPopover();
+  const items = options.map((option) => ({
+    id: option.value,
+    label: t(option.labelKey),
+    textValue: t(option.labelKey),
+    checked: option.value === value,
+  }));
+  const current = items.find((item) => item.checked) || items[0];
+  return (
+    <FilterField
+      mode="single"
+      label={label}
+      value={current?.label ?? ""}
+      active={active}
+      items={items}
+      onSelect={onChange}
+      ariaLabel={ariaLabel}
+    />
+  );
+}
+
+function AircraftTypeFilterField({ groups, selectedTypes, onChange }) {
+  const { t } = useI18n();
+  const selectedSet = useMemo(() => new Set(selectedTypes), [selectedTypes]);
+  const isFiltered = selectedTypes.length > 0;
+
+  const displayValue = !isFiltered
+    ? t("sidebar.all")
+    : selectedTypes.length === 1
+      ? resolveAircraftDisplayModel({ type: selectedTypes[0] }).displayName
+      : t("sidebar.typesCount", { count: selectedTypes.length });
+
+  const commit = (next) => onChange(next.length > 0 ? next : "all");
+
+  const items = useMemo(() => {
+    const entries: DropdownEntry[] = [
+      {
+        id: "all",
+        label: t("sidebar.all"),
+        textValue: t("sidebar.all"),
+        checked: !isFiltered,
+      },
+    ];
+    for (const group of groups) {
+      const groupLabel = group.labelKey ? t(group.labelKey) : group.label;
+      const count = group.types.filter((type) => selectedSet.has(type.value)).length;
+      entries.push({
+        id: `group:${group.category}`,
+        label: groupLabel,
+        textValue: groupLabel,
+        tone: "header",
+        trailing: group.types.length,
+        checked:
+          count === 0 ? false : count === group.types.length ? true : "mixed",
+      });
+      for (const type of group.types) {
+        entries.push({
+          id: `type:${type.value}`,
+          label: type.label,
+          textValue: type.label,
+          indent: true,
+          checked: selectedSet.has(type.value),
+          detail:
+            type.icaoType && type.icaoType !== type.label ? (
+              <span className="notranslate" translate="no">
+                {type.icaoType}
+              </span>
+            ) : undefined,
+        });
+      }
+    }
+    return entries;
+  }, [groups, isFiltered, selectedSet, t]);
+
+  const onSelect = (id: string) => {
+    if (id === "all") {
+      onChange("all");
+      return;
+    }
+    if (id.startsWith("group:")) {
+      const group = groups.find((item) => `group:${item.category}` === id);
+      if (!group) return;
+      const values = group.types.map((type) => type.value);
+      const allSelected = values.every((value) => selectedSet.has(value));
+      commit(
+        allSelected
+          ? selectedTypes.filter((type) => !values.includes(type))
+          : [...new Set([...selectedTypes, ...values])],
+      );
+      return;
+    }
+    const type = id.slice("type:".length);
+    commit(
+      selectedSet.has(type)
+        ? selectedTypes.filter((item) => item !== type)
+        : [...selectedTypes, type],
+    );
+  };
+
+  return (
+    <FilterField
+      mode="multiple"
+      label={t("filters.type")}
+      value={displayValue}
+      active={isFiltered}
+      items={items}
+      onSelect={onSelect}
+      ariaLabel={t("filters.aircraftFilterAria")}
+    />
+  );
+}
+
+function formatFeet(value: number, locale: string) {
+  return locale === "zh-CN" ? String(value) : value.toLocaleString("en-US");
+}
+
+function AltitudeFilterField({ selectedLevels, onChange, active }) {
+  const { t, locale } = useI18n();
   const selectedSet = useMemo(() => new Set(selectedLevels), [selectedLevels]);
   const allSelected = isAltitudeSelectionAll(selectedLevels);
-  const isCustom = selectedLevels.join("|") !== DEFAULT_ALTITUDE_KEY;
-  const resolveLabel = (option) =>
-    option.labelKey ? t(option.labelKey) : option.label;
-  const selectedOption =
-    selectedLevels.length === 1
-      ? ALTITUDE_LEVEL_OPTIONS.find((item) => item.value === selectedLevels[0])
-      : null;
-  const displayValue = allSelected
-    ? `${label}: ${t("sidebar.all")}`
-    : selectedOption
-      ? resolveLabel(selectedOption)
-      : label;
+  const summary = summarizeAltitudeSelection(selectedLevels);
+  const optionLabel = (value: string) => {
+    const option = ALTITUDE_LEVEL_OPTIONS.find((item) => item.value === value);
+    return option ? t(option.labelKey) : value;
+  };
+  const displayValue =
+    summary.kind === "all"
+      ? t("sidebar.all")
+      : summary.kind === "option"
+        ? optionLabel(summary.value)
+        : summary.kind === "below"
+          ? t("filters.altBelow", { value: formatFeet(summary.ft, locale) })
+          : summary.kind === "above"
+            ? t("filters.altAbove", { value: formatFeet(summary.ft, locale) })
+            : summary.kind === "range"
+              ? t("filters.altRange", {
+                  from: formatFeet(summary.fromFt, locale),
+                  to: formatFeet(summary.toFt, locale),
+                })
+              : t("filters.altBands", { count: summary.count });
 
-  const commit = (next) => {
+  const items: DropdownEntry[] = [
+    {
+      id: "all",
+      label: t("sidebar.all"),
+      textValue: t("sidebar.all"),
+      checked: allSelected,
+    },
+    ...ALTITUDE_LEVEL_OPTIONS.map((option) => ({
+      id: option.value,
+      label: t(option.labelKey),
+      textValue: t(option.labelKey),
+      checked: selectedSet.has(option.value),
+    })),
+  ];
+
+  const onSelect = (id: string) => {
+    if (id === "all") {
+      onChange([...ALTITUDE_LEVEL_VALUES]);
+      return;
+    }
+    const next = selectedSet.has(id)
+      ? selectedLevels.filter((item) => item !== id)
+      : [...selectedLevels, id];
     onChange(next.length > 0 ? next : [...ALTITUDE_LEVEL_VALUES]);
   };
 
-  const selectAll = () => commit([...ALTITUDE_LEVEL_VALUES]);
-
-  const toggleLevel = (level) => {
-    const next = selectedSet.has(level)
-      ? selectedLevels.filter((item) => item !== level)
-      : [...selectedLevels, level];
-    commit(next);
-  };
-
   return (
-    <div ref={wrapperRef} className="relative">
-      <button
-        type="button"
-        className="sidebar-filter-chip"
-        data-state={open ? "open" : "closed"}
-        data-active={isCustom ? "true" : undefined}
-        aria-haspopup="menu"
-        aria-controls={open ? menuId : undefined}
-        aria-expanded={open}
-        aria-label={ariaLabel}
-        onClick={() => setOpen((value) => !value)}
-      >
-        <span className="truncate">{displayValue}</span>
-        <ChevronDown size={11} strokeWidth={2.2} aria-hidden="true" className="shrink-0 opacity-60" />
-      </button>
-      {open && panelStyle && typeof document !== "undefined" && createPortal(
-        <MenuSurface
-          ref={panelRef}
-          style={panelStyle}
-          id={menuId}
-          aria-label={ariaLabel}
-          role="menu"
-          onKeyDown={onPanelKeyDown}
-          className="aircraft-filter-menu absolute z-popover max-h-[320px] gap-1 overflow-y-auto"
-        >
-          <MenuItem role="menuitemcheckbox" aria-checked={allSelected} selected={allSelected} onClick={selectAll}>
-            <MenuItemCheck>
-              {allSelected ? <Check size={11} aria-hidden="true" /> : null}
-            </MenuItemCheck>
-            <MenuItemLabel>{t("sidebar.all")}</MenuItemLabel>
-          </MenuItem>
-          {ALTITUDE_LEVEL_OPTIONS.map((option) => {
-            const selected = selectedSet.has(option.value);
-            return (
-              <MenuItem
-                key={option.value}
-                role="menuitemcheckbox"
-                aria-checked={selected}
-                selected={selected}
-                onClick={() => toggleLevel(option.value)}
-              >
-                <MenuItemCheck>
-                  {selected ? <Check size={11} aria-hidden="true" /> : null}
-                </MenuItemCheck>
-                <MenuItemLabel>{resolveLabel(option)}</MenuItemLabel>
-              </MenuItem>
-            );
-          })}
-        </MenuSurface>,
-        portalTarget || document.body,
-      )}
-    </div>
+    <FilterField
+      mode="multiple"
+      label={t("filters.altitude")}
+      value={displayValue}
+      active={active}
+      items={items}
+      onSelect={onSelect}
+      ariaLabel={t("filters.altitudeFilterAria")}
+    />
   );
 }
 

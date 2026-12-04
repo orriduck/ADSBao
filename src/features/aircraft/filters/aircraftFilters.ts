@@ -260,6 +260,43 @@ export function isAltitudeSelectionAll(altitudeLevel: unknown) {
   return ALTITUDE_LEVEL_VALUES.every((value) => selected.includes(value));
 }
 
+const ALTITUDE_BAND_BOUNDS_FT: Record<string, [number, number]> = {
+  "below-3000": [0, 3000],
+  "3000-10000": [3000, 10000],
+  "10000-20000": [10000, 20000],
+  "above-20000": [20000, Infinity],
+};
+
+export type AltitudeSelectionSummary =
+  | { kind: "all" }
+  | { kind: "option"; value: string }
+  | { kind: "below"; ft: number }
+  | { kind: "above"; ft: number }
+  | { kind: "range"; fromFt: number; toFt: number }
+  | { kind: "bands"; count: number };
+
+/** One short reading for the altitude selection: contiguous bands merge into a range. */
+export function summarizeAltitudeSelection(
+  altitudeLevel: unknown,
+): AltitudeSelectionSummary {
+  const selected = normalizeAltitudeLevelSelection(altitudeLevel);
+  if (isAltitudeSelectionAll(selected)) return { kind: "all" };
+  if (selected.length === 1) return { kind: "option", value: selected[0] };
+  const indexes = selected
+    .map((value) => ALTITUDE_LEVEL_VALUES.indexOf(value))
+    .sort((left, right) => left - right);
+  const contiguous = indexes.every(
+    (index, at) => at === 0 || index === indexes[at - 1] + 1,
+  );
+  if (!contiguous) return { kind: "bands", count: selected.length };
+  const [fromFt] = ALTITUDE_BAND_BOUNDS_FT[ALTITUDE_LEVEL_VALUES[indexes[0]]];
+  const [, toFt] =
+    ALTITUDE_BAND_BOUNDS_FT[ALTITUDE_LEVEL_VALUES[indexes[indexes.length - 1]]];
+  if (fromFt === 0) return { kind: "below", ft: toFt };
+  if (toFt === Infinity) return { kind: "above", ft: fromFt };
+  return { kind: "range", fromFt, toFt };
+}
+
 function matchesAltitudeBand(aircraft: AircraftFilterRecord, altitudeLevel: string) {
   const altitude = aircraft.onGround ? 0 : toNumber(aircraft.altitude);
   if (altitudeLevel === "below-3000") return altitude == null || altitude < 3000;
