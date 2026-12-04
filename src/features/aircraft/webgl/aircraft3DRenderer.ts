@@ -13,6 +13,7 @@ import {
   type AircraftModelTone,
   type Rgba,
 } from "../canvas/aircraftModelLook";
+import { resolveRotorSpinRad } from "../canvas/aircraftRotorSpin";
 
 export type Aircraft3DRenderItem = {
   iconName: string;
@@ -138,8 +139,8 @@ void main() {
   if (u_flat > 0.5) {
     float a = u_color.a;
     if (u_sweep > 0.5) {
-      // Spinning rotor: two bright leading edges with motion-blur trails in
-      // the rotor's own frame, so the pattern turns with the rotor.
+      // Spinning rotor, in the rotor's own frame so the pattern turns with it.
+      // Mirrors rotorSweepAlpha() in aircraftRotorSpin.ts.
       float r = length(v_rotor) / max(u_rotorRadius, 0.001);
       float f = fract(-u_sweepDir * atan(v_rotor.y, v_rotor.x) / 3.14159265);
       float trail = pow(1.0 - f, 2.5);
@@ -163,16 +164,7 @@ void main() {
 `;
 
 const SHADOW_DEPTH_BIAS = 0.18;
-// ~1.75 turns per second: slow enough that the two-sweep disc reads as
-// turning at 30-60 fps instead of strobing.
-const SPIN_RAD_PER_S = 11;
 const PARKED_ROTOR_RAD = 0.35;
-
-export function resolveRotorSpinRad(nowMs: number) {
-  const turn = Math.PI * 2;
-  const rad = ((nowMs / 1000) * SPIN_RAD_PER_S) % turn;
-  return Number.isFinite(rad) ? rad : 0;
-}
 
 /**
  * Computes column-major 3x3 rotation matrix: Rz(-heading) * Ry(bank) * Rx(pitch).
@@ -709,8 +701,6 @@ export class Aircraft3DRenderer {
     gl.uniform1i(u.u_mask, 0);
     gl.activeTexture(gl.TEXTURE0);
 
-    // nowMs is epoch time; wrap in double precision before it reaches the
-    // GPU, where float32 sin/cos of ~1e10 rad collapses the rotor mesh.
     const spinTimeRad = resolveRotorSpinRad(nowMs);
 
     for (const item of items) {

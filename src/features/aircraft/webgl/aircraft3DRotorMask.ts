@@ -186,11 +186,58 @@ export function buildHelicopterRotorMask(
   const span = Math.max(maxX - minX, maxY - minY, 1e-6) * 1.1;
   const ox = (minX + maxX) / 2 - span / 2;
   const oy = (minY + maxY) / 2 - span / 2;
+  const silhouette = rasterize(positions, indices, size, ox, oy, span);
+  return buildRotorMaskFromSilhouette(silhouette, size, ox, oy, span, mounts, minY, maxY);
+}
+
+/**
+ * Same mask from a ready top-down silhouette grid (row-major, y up) covering
+ * the model-space square at (minX, minY) with side `span`. The 2D fallback
+ * feeds it the rasterised SVG.
+ */
+export function buildHelicopterRotorMaskFromSilhouette(
+  silhouette: Uint8Array,
+  size: number,
+  minX: number,
+  minY: number,
+  span: number,
+  mounts: RotorMount[],
+): HelicopterRotorMask {
+  let top = -1;
+  let bottom = size;
+  for (let i = 0; i < silhouette.length; i += 1) {
+    if (!silhouette[i]) continue;
+    const gy = (i / size) | 0;
+    bottom = Math.min(bottom, gy);
+    top = Math.max(top, gy);
+  }
+  const texel = span / size;
+  return buildRotorMaskFromSilhouette(
+    silhouette,
+    size,
+    minX,
+    minY,
+    span,
+    mounts,
+    minY + bottom * texel,
+    minY + (top + 1) * texel,
+  );
+}
+
+function buildRotorMaskFromSilhouette(
+  silhouette: Uint8Array,
+  size: number,
+  ox: number,
+  oy: number,
+  span: number,
+  mounts: RotorMount[],
+  minY: number,
+  maxY: number,
+): HelicopterRotorMask {
   const texel = span / size;
   const toX = (gx: number) => ox + (gx + 0.5) * texel;
   const toY = (gy: number) => oy + (gy + 0.5) * texel;
 
-  const silhouette = rasterize(positions, indices, size, ox, oy, span);
   const openPx = OPEN_RADIUS / texel;
   const opened = morph(morph(silhouette, size, openPx, true), size, openPx, false);
 

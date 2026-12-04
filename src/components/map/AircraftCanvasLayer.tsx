@@ -41,6 +41,7 @@ import {
   resolveAircraftModelLook,
   type AircraftModelLook,
 } from "../../features/aircraft/canvas/aircraftModelLook";
+import { resolveRotorSpinRad } from "../../features/aircraft/canvas/aircraftRotorSpin";
 import {
   pickVisibleMapLabels,
   shouldShowMapLabelsForZoom,
@@ -336,6 +337,7 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
     const renderer3D: Aircraft3DRenderer | null = this._renderer3D;
     const use3D = Boolean(renderer3D?.available);
     const sizeFor = mapSizer(map);
+    const rotorSpinRad = resolveRotorSpinRad(now);
     const items3D: Aircraft3DRenderItem[] = [];
     const hitPoints: { id: string; x: number; y: number }[] = [];
     const showTrafficLabels = shouldShowMapLabelsForZoom(zoom);
@@ -391,12 +393,20 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
         reducedMotion,
       );
 
+      const onGround = Boolean(motion?.onGround);
+      const rotorSpinning =
+        !reducedMotion &&
+        !onGround &&
+        d.kind === "silhouette" &&
+        Boolean(getHelicopterRotorMounts(d.iconName));
+      // Keep helicopter rotors turning smoothly even while hovering.
+      if (rotorSpinning) anyAnimating = true;
+
       let renderedIn3D = false;
       if (use3D && d.kind === "silhouette") {
         const iconName = d.iconName || "unidentified";
         const mesh = getAircraft3DMesh(iconName);
         if (mesh) {
-          const onGround = Boolean(motion?.onGround);
           const item3D: Aircraft3DRenderItem = {
             iconName,
             mesh,
@@ -411,7 +421,7 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
             onGround,
             altitudeFt: Number(motion?.altitude ?? 0) || 0,
             selected: Boolean(d.selected || d.focal),
-            spinning: !reducedMotion && !onGround,
+            spinning: rotorSpinning,
           };
           items3D.push(item3D);
           drawAircraft3DLights(
@@ -423,10 +433,6 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
             Number(motion?.velocity ?? 0) || 0,
           );
           renderedIn3D = true;
-          // Keep helicopter rotors spinning smoothly even while hovering
-          if (!reducedMotion && !onGround && getHelicopterRotorMounts(iconName)) {
-            anyAnimating = true;
-          }
         }
       }
 
@@ -440,6 +446,7 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
           look,
           dpr,
           sizePx,
+          rotorSpinning ? rotorSpinRad : null,
         );
       }
       const pinnedLabel = d.selected || d.focal;

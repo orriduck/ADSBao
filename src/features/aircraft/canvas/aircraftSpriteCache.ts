@@ -8,8 +8,10 @@
 // cast shadow. The per-frame draw is a plain `drawImage` with
 // NO canvas shadow state or gradients.
 //
-// Sprites are keyed by (src, look, tone, selected, size, dpr, light bucket)
-// and built lazily; until an SVG loads the caller draws the arrow instead.
+// Sprites are keyed by (src, look, tone, selected, size, dpr, light bucket,
+// rotor cut) and built lazily; until an SVG loads the caller draws the arrow
+// instead. A helicopter with a turning rotor uses a sprite without its baked
+// rotor (the same mask as the WebGL airframe) plus a cached swept-disc sprite.
 
 import { boxBlur } from "../../../utils/boxBlur";
 import { clamp, toRadians } from "../../../utils/math";
@@ -25,21 +27,36 @@ import {
   type AircraftModelTone,
   type Vec3,
 } from "./aircraftModelLook";
+import { rotorSweepAlpha } from "./aircraftRotorSpin";
+import { buildHelicopterRotorMaskFromSilhouette } from "../webgl/aircraft3DRotorMask";
+import type { RotorMount } from "../webgl/aircraft3DMeshStore";
 
 const SHADOW_BLUR_PX = 1.6;
 const MAX_SPRITES = 640;
 const DOT_RADIUS_PX = 3.5;
+const ROTOR_MASK_PX = 96;
+const ROTOR_DISC_PX = 256;
 
 export interface AircraftSprite {
   canvas: HTMLCanvasElement;
   /** CSS-pixel size of the (square, padded) sprite; draw it centred at this size. */
   sizeCss: number;
+  /** Rotors cut from this sprite, in model units (sprite square = [-0.5, 0.5]). */
+  rotors?: RotorMount[];
+}
+
+interface RotorCut {
+  mounts: RotorMount[];
+  /** Hard keep mask, image rows (y down), stretched over the glyph square. */
+  canvas: HTMLCanvasElement;
 }
 
 const readyImages = new Map<string, HTMLImageElement>();
 const pendingImages = new Set<string>();
 const failedImages = new Set<string>();
 const sprites = new Map<string, AircraftSprite>();
+const rotorCuts = new Map<string, RotorCut | null>();
+const rotorDiscs = new Map<string, HTMLCanvasElement>();
 
 let redrawCallback: (() => void) | null = null;
 
@@ -140,6 +157,49 @@ function shadeGlyph(
   return glyph;
 }
 
+/** Keep mask for an SVG helicopter: the airframe without its baked rotor. */
+function getRotorCut(src: string, img: HTMLImageElement, mounts: RotorMount[]) {
+  if (rotorCuts.has(src)) return rotorCuts.get(src) ?? null;
+  const size = ROTOR_MASK_PX;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  let cut: RotorCut | null = null;
+  if (ctx) {
+    ctx.drawImage(img, 0, 0, size, size);
+    const image = ctx.getImageData(0, 0, size, size);
+    const silhouette = new Uint8Array(size * size);
+    for (let row = 0; row < size; row += 1) {
+      for (let x = 0; x < size; x += 1) {
+        silhouette[(size - 1 - row) * size + x] =
+          image.data[(row * size + x) * 4 + 3] >= 128 ? 1 : 0;
+      }
+    }
+    const mask = buildHelicopterRotorMaskFromSilhouette(
+      silhouette,
+      size,
+      -0.5,
+      -0.5,
+      1,
+      mounts,
+    );
+    for (let row = 0; row < size; row += 1) {
+      for (let x = 0; x < size; x += 1) {
+        const o = (row * size + x) * 4;
+        image.data[o] = 0;
+        image.data[o + 1] = 0;
+        image.data[o + 2] = 0;
+        image.data[o + 3] = mask.data[(size - 1 - row) * size + x] >= 128 ? 255 : 0;
+      }
+    }
+    ctx.putImageData(image, 0, 0);
+    cut = { mounts: mask.mounts, canvas };
+  }
+  rotorCuts.set(src, cut);
+  return cut;
+}
+
 function buildSilhouetteSprite(
   img: HTMLImageElement,
   look: AircraftModelLook,
@@ -148,17 +208,20 @@ function buildSilhouetteSprite(
   sizePx: number,
   dpr: number,
   headingDeg: number,
+  cut: RotorCut | null,
 ): AircraftSprite {
   const glyph = document.createElement("canvas");
   glyph.width = Math.max(1, Math.round(sizePx * dpr));
   glyph.height = glyph.width;
-  glyph.getContext("2d", { willReadFrequently: true })?.drawImage(
-    img,
-    0,
-    0,
-    glyph.width,
-    glyph.height,
-  );
+  const gctx = glyph.getContext("2d", { willReadFrequently: true });
+  if (gctx) {
+    gctx.drawImage(img, 0, 0, glyph.width, glyph.height);
+    if (cut) {
+      gctx.globalCompositeOperation = "destination-in";
+      gctx.drawImage(cut.canvas, 0, 0, glyph.width, glyph.height);
+      gctx.globalCompositeOperation = "source-over";
+    }
+  }
 
   const style = resolveAircraftShadow(look, selected);
   const cast = resolveAircraftCastShadowPx(0, tone === "ground");
@@ -187,12 +250,14 @@ function buildSilhouetteSprite(
     ctx.restore();
     ctx.drawImage(shadeGlyph(glyph, look, tone, headingDeg), pad, pad, sizePx, sizePx);
   }
-  return { canvas, sizeCss };
+  return cut ? { canvas, sizeCss, rotors: cut.mounts } : { canvas, sizeCss };
 }
 
 /**
  * White painted-model sprite for a silhouette, lit for the given light bucket,
  * or `null` if its SVG has not loaded yet (draw the arrow fallback meanwhile).
+ * With `cutRotors`, the baked rotor is masked out and `rotors` locates the
+ * real hubs for the spinning disc.
  */
 export function getAircraftSprite(
   iconSrc: string,
@@ -202,11 +267,12 @@ export function getAircraftSprite(
   sizePx: number,
   dpr: number,
   lightBucket: number,
+  cutRotors: RotorMount[] | null = null,
 ): AircraftSprite | null {
   if (!iconSrc) return null;
   const img = ensureImage(iconSrc);
   if (!img) return null;
-  const key = `${iconSrc}|${look.dark ? 1 : 0}|${tone}|${selected ? 1 : 0}|${sizePx.toFixed(1)}|${dpr}|${lightBucket}`;
+  const key = `${iconSrc}|${look.dark ? 1 : 0}|${tone}|${selected ? 1 : 0}|${sizePx.toFixed(1)}|${dpr}|${lightBucket}|${cutRotors ? 1 : 0}`;
   const cached = recall(key);
   if (cached) return cached;
   return remember(
@@ -219,8 +285,46 @@ export function getAircraftSprite(
       sizePx,
       dpr,
       spriteHeadingForBucket(lightBucket),
+      cutRotors ? getRotorCut(iconSrc, img, cutRotors) : null,
     ),
   );
+}
+
+/**
+ * Swept rotor disc in the rotor frame (draw it centred on the hub, rotated by
+ * the spin angle, at the rotor's diameter). One per theme and direction.
+ */
+export function getRotorDiscSprite(look: AircraftModelLook, direction: number) {
+  const key = `${look.dark ? 1 : 0}|${direction < 0 ? -1 : 1}`;
+  let canvas = rotorDiscs.get(key);
+  if (canvas) return canvas;
+  canvas = document.createElement("canvas");
+  canvas.width = ROTOR_DISC_PX;
+  canvas.height = ROTOR_DISC_PX;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    const image = ctx.createImageData(ROTOR_DISC_PX, ROTOR_DISC_PX);
+    const [r, g, b, a] = look.rotorDisc;
+    const half = ROTOR_DISC_PX / 2;
+    for (let row = 0; row < ROTOR_DISC_PX; row += 1) {
+      for (let x = 0; x < ROTOR_DISC_PX; x += 1) {
+        const share = rotorSweepAlpha(
+          (x + 0.5 - half) / half,
+          (half - row - 0.5) / half,
+          direction,
+        );
+        if (share <= 0) continue;
+        const o = (row * ROTOR_DISC_PX + x) * 4;
+        image.data[o] = Math.round(r * 255);
+        image.data[o + 1] = Math.round(g * 255);
+        image.data[o + 2] = Math.round(b * 255);
+        image.data[o + 3] = Math.round(a * share * 255);
+      }
+    }
+    ctx.putImageData(image, 0, 0);
+  }
+  rotorDiscs.set(key, canvas);
+  return canvas;
 }
 
 /** Small white sphere for slow traffic; a sphere's lighting ignores heading. */

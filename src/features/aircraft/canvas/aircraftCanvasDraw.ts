@@ -6,7 +6,12 @@
 // shadows), and a label in the theme's ink.
 
 import type { AircraftDrawDescriptor } from "./aircraftCanvasModel";
-import { getAircraftDotSprite, getAircraftSprite } from "./aircraftSpriteCache";
+import {
+  getAircraftDotSprite,
+  getAircraftSprite,
+  getRotorDiscSprite,
+} from "./aircraftSpriteCache";
+import { getHelicopterRotorMounts } from "../webgl/aircraft3DMeshStore";
 import { resolveAircraftSpriteRasterPx } from "./aircraftZoomSizeModel";
 import {
   facetNormalForHeading,
@@ -142,7 +147,11 @@ function drawArrowModel(
   ctx.fill();
 }
 
-/** Draw the rotated glyph (silhouette sprite, or arrow / dot fallback). */
+/**
+ * Draw the rotated glyph (silhouette sprite, or arrow / dot fallback). A
+ * helicopter given `rotorSpinRad` shows a turning disc instead of its baked
+ * rotor; `null` keeps the baked (parked) rotor.
+ */
 export function drawAircraftGlyph(
   ctx: CanvasRenderingContext2D,
   d: AircraftDrawDescriptor,
@@ -152,6 +161,7 @@ export function drawAircraftGlyph(
   look: AircraftModelLook,
   dpr: number,
   sizePx: number,
+  rotorSpinRad: number | null = null,
 ) {
   const tone = modelToneFor(d);
   const emphasised = d.selected || d.focal;
@@ -176,6 +186,7 @@ export function drawAircraftGlyph(
           rasterPx,
           dpr,
           resolveSpriteLightBucket(displayedHeadingDeg),
+          rotorSpinRad == null ? null : getHelicopterRotorMounts(d.iconName),
         )
       : null;
 
@@ -185,6 +196,14 @@ export function drawAircraftGlyph(
     ctx.rotate(toRadians(displayedHeadingDeg));
     const s = sprite.sizeCss * (sizePx / rasterPx);
     ctx.drawImage(sprite.canvas, -s / 2, -s / 2, s, s);
+    for (const mount of sprite.rotors ?? []) {
+      const r = mount.radius * sizePx;
+      ctx.save();
+      ctx.translate(mount.x * sizePx, -mount.y * sizePx);
+      ctx.rotate(-(rotorSpinRad ?? 0) * mount.direction);
+      ctx.drawImage(getRotorDiscSprite(look, mount.direction), -r, -r, r * 2, r * 2);
+      ctx.restore();
+    }
   } else {
     drawArrowModel(ctx, d, x, y, displayedHeadingDeg, look, sizePx);
   }
