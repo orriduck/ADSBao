@@ -70,6 +70,7 @@ import { MAP_LABEL_LEVEL_IDS } from "../map/mapLabelLevelModel";
     showAirspaces: false,
     showCandidateWatchingSpots: false,
     showCallsigns: true,
+    showAtmosphericHaze: true,
   });
   assert.deepEqual(settings.layerOverrides, {
     [MAP_LAYER_KEYS.NAVAID_MARKERS]: false,
@@ -156,6 +157,7 @@ import { MAP_LABEL_LEVEL_IDS } from "../map/mapLabelLevelModel";
     [MAP_LAYER_KEYS.AIRSPACES]: true,
     [MAP_LAYER_KEYS.CANDIDATE_WATCHING_SPOTS]: true,
     [MAP_LAYER_KEYS.SHOW_CALLSIGNS]: false,
+    [MAP_LAYER_KEYS.ATMOSPHERIC_HAZE]: true,
     [MAP_LAYER_KEYS.USER_LOCATION]: true,
   });
 }
@@ -177,6 +179,7 @@ import { MAP_LABEL_LEVEL_IDS } from "../map/mapLabelLevelModel";
       showAirspaces: false,
       showCandidateWatchingSpots: true,
       showCallsigns: false,
+      showAtmosphericHaze: true,
     },
   );
 }
@@ -201,6 +204,7 @@ import { MAP_LABEL_LEVEL_IDS } from "../map/mapLabelLevelModel";
     showAirspaces: false,
     showCandidateWatchingSpots: true,
     showCallsigns: false,
+    showAtmosphericHaze: true,
   });
 }
 

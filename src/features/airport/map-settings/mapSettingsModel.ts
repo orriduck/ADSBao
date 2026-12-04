@@ -22,6 +22,7 @@ export const MAP_LAYER_KEYS = Object.freeze({
   AIRSPACES: "airspaces",
   CANDIDATE_WATCHING_SPOTS: "candidateWatchingSpots",
   SHOW_CALLSIGNS: "showCallsigns",
+  ATMOSPHERIC_HAZE: "atmosphericHaze",
   USER_LOCATION: "userLocation",
 });
 
@@ -33,6 +34,7 @@ const PERSISTED_MAP_LAYER_KEYS = Object.freeze([
   MAP_LAYER_KEYS.AIRSPACES,
   MAP_LAYER_KEYS.CANDIDATE_WATCHING_SPOTS,
   MAP_LAYER_KEYS.SHOW_CALLSIGNS,
+  MAP_LAYER_KEYS.ATMOSPHERIC_HAZE,
   MAP_LAYER_KEYS.USER_LOCATION,
 ]);
 
@@ -303,6 +305,7 @@ function resolveMapSettingsLayers(
     [MAP_LAYER_KEYS.AIRSPACES]: false,
     [MAP_LAYER_KEYS.CANDIDATE_WATCHING_SPOTS]: false,
     [MAP_LAYER_KEYS.SHOW_CALLSIGNS]: true,
+    [MAP_LAYER_KEYS.ATMOSPHERIC_HAZE]: true,
     [MAP_LAYER_KEYS.USER_LOCATION]: false,
     ...normalized.layerOverrides,
   };
@@ -368,6 +371,7 @@ export function mapSettingsToExplorerLayers(
     showAirspaces: layers[MAP_LAYER_KEYS.AIRSPACES],
     showCandidateWatchingSpots: layers[MAP_LAYER_KEYS.CANDIDATE_WATCHING_SPOTS],
     showCallsigns: layers[MAP_LAYER_KEYS.SHOW_CALLSIGNS],
+    showAtmosphericHaze: layers[MAP_LAYER_KEYS.ATMOSPHERIC_HAZE],
   };
 }
 

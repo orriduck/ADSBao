@@ -115,6 +115,7 @@ export default function AirportMap({
   showAirspaces = true,
   showCandidateWatchingSpots = false,
   showCallsigns = true,
+  showAtmosphericHaze = true,
   baseLayer = "terrain",
   airborneFilter = "all",
   typeFilter = "all",
@@ -1011,6 +1012,7 @@ export default function AirportMap({
             labelLevel={mapLabelLevel}
             baseLayer={baseLayer}
             selectionActive={selectionActive}
+            atmosphericHaze={showAtmosphericHaze}
             onReadinessChange={handleMapTileReadinessChange}
           />
           <AirspaceLayer

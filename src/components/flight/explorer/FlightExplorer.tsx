@@ -1156,6 +1156,9 @@ function FlightExplorerContent({ callsign }) {
               showRunwayBeams={false}
               showNavaidMarkers={showNavaidMarkers}
               showAirspaces={mapSettingsToExplorerLayers(mapSettings).showAirspaces}
+              showAtmosphericHaze={
+                mapSettingsToExplorerLayers(mapSettings).showAtmosphericHaze
+              }
               baseLayer={mapSettings?.baseLayer}
               airborneFilter={airborneFilter}
               typeFilter={typeFilter}

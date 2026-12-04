@@ -17,6 +17,10 @@ import {
   shouldApplyStandardDetail,
 } from "@/features/airport/map/mapTileLanguageModel";
 import { MAP_TILE_READY_CUTOFF_MS } from "@/features/airport/map/mapVisualReadinessModel";
+import {
+  ATMOSPHERIC_HAZE_LAYER_ID,
+  withAtmosphericHazeLayer,
+} from "@/features/airport/map/atmosphericHazeModel";
 
 const MAP_STYLE_THEME_REVISION = "muted-natural-v24";
 const MAP_TILE_REBUILD_AFTER_HIDDEN_MS = 15_000;
@@ -27,11 +31,13 @@ export default function MapTileLayers({
   labelLevel = "all",
   baseLayer = "terrain",
   selectionActive = false,
+  atmosphericHaze = true,
   onReadinessChange = null,
 }: Record<string, any>) {
   const map = useMapInstance();
   const layerRef = useRef(null);
   const selectionActiveRef = useRef(selectionActive);
+  const atmosphericHazeRef = useRef(atmosphericHaze);
   const hiddenSinceRef = useRef(0);
   const [resumeRevision, setResumeRevision] = useState(0);
 
@@ -66,7 +72,11 @@ export default function MapTileLayers({
       baseLayer,
       signal: abort.signal,
     })
-      .then((style) => {
+      .then((localizedStyle) => {
+        const style = withAtmosphericHazeLayer(localizedStyle, {
+          theme,
+          enabled: atmosphericHazeRef.current,
+        });
         if (cancelled || !hasTilePane(map)) return;
         removeLayer(layerRef.current, map);
         let nextLayer = null;
@@ -130,6 +140,11 @@ export default function MapTileLayers({
   useEffect(() => {
     setSelectionOpacity(layerRef.current, theme, selectionActive);
   }, [selectionActive, theme]);
+
+  useEffect(() => {
+    atmosphericHazeRef.current = atmosphericHaze;
+    setAtmosphericHazeVisibility(layerRef.current, atmosphericHaze);
+  }, [atmosphericHaze]);
 
   useEffect(() => {
     const refreshCurrentLayer = () => {
@@ -380,6 +395,24 @@ function setSelectionOpacity(layer, theme, selectionActive) {
     return;
   }
   container.style.opacity = "1";
+}
+
+function setAtmosphericHazeVisibility(layer, enabled) {
+  const maplibreMap = layer?.getMaplibreMap?.();
+  if (!maplibreMap) return;
+  const apply = () => {
+    if (!maplibreMap.getLayer?.(ATMOSPHERIC_HAZE_LAYER_ID)) return;
+    maplibreMap.setLayoutProperty(
+      ATMOSPHERIC_HAZE_LAYER_ID,
+      "visibility",
+      enabled ? "visible" : "none",
+    );
+  };
+  if (maplibreMap.getLayer?.(ATMOSPHERIC_HAZE_LAYER_ID)) {
+    apply();
+    return;
+  }
+  maplibreMap.once?.("style.load", apply);
 }
 
 function guardMapLibreLayerLifecycle(layer: any) {

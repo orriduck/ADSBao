@@ -4,6 +4,7 @@ import {
   ArrowUpToLine,
   ChartNoAxesColumnIncreasing,
   ChartScatter,
+  CloudFog,
   Coffee,
   Crosshair,
   Gauge,
@@ -48,6 +49,8 @@ export function MapControlIcon({ iconKey }) {
       return <ChartNoAxesColumnIncreasing />;
     case "chartScatter":
       return <ChartScatter />;
+    case "cloudFog":
+      return <CloudFog />;
     case "crosshair":
       return <Crosshair />;
     case "gauge":

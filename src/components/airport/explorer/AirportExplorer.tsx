@@ -820,6 +820,9 @@ function AirportExplorerContent({
               showAirspaces={mapSettingsToExplorerLayers(mapSettings).showAirspaces}
               showCandidateWatchingSpots={showCandidateWatchingSpots}
               showCallsigns={showCallsigns}
+              showAtmosphericHaze={
+                mapSettingsToExplorerLayers(mapSettings).showAtmosphericHaze
+              }
               baseLayer={mapSettings?.baseLayer}
               airborneFilter={airborneFilter}
               typeFilter={typeFilter}

@@ -122,6 +122,15 @@ const LAYER_CONTROLS = [
     prop: "showCallsigns",
     handler: "onToggleShowCallsigns",
   },
+  {
+    layerKey: MAP_LAYER_KEYS.ATMOSPHERIC_HAZE,
+    iconKey: "cloudFog",
+    labelKey: "mapLayers.atmosphericHaze",
+    activeKey: "mapLayers.showAtmosphericHaze",
+    inactiveKey: "mapLayers.hideAtmosphericHaze",
+    prop: "showAtmosphericHaze",
+    handler: "onToggleAtmosphericHaze",
+  },
 ];
 
 const sectionTitleClassName = "map-settings-section-title";
@@ -335,6 +344,7 @@ export default function MapSettingsSheet({
     showAirspaces: draftLayers.showAirspaces,
     showCandidateWatchingSpots: draftLayers.showCandidateWatchingSpots,
     showCallsigns: draftLayers.showCallsigns,
+    showAtmosphericHaze: draftLayers.showAtmosphericHaze,
   };
   const updateLayerDraft = (layerKey: string) => {
     const layerValues: Record<string, boolean> = {
@@ -345,6 +355,7 @@ export default function MapSettingsSheet({
       [MAP_LAYER_KEYS.CANDIDATE_WATCHING_SPOTS]:
         state.showCandidateWatchingSpots,
       [MAP_LAYER_KEYS.SHOW_CALLSIGNS]: state.showCallsigns,
+      [MAP_LAYER_KEYS.ATMOSPHERIC_HAZE]: state.showAtmosphericHaze,
       [MAP_LAYER_KEYS.USER_LOCATION]:
         settings.layerOverrides?.[MAP_LAYER_KEYS.USER_LOCATION] === true,
     };
