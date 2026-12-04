@@ -1,8 +1,15 @@
+export type Aircraft3DLightAnchors = {
+  portTip: [number, number, number];
+  starboardTip: [number, number, number];
+  noseTip: [number, number, number];
+};
+
 export type Aircraft3DMeshData = {
   positions: Float32Array;
   normals: Float32Array;
   indices: Uint16Array | Uint32Array;
   indexType: "uint16" | "uint32";
+  anchors?: Aircraft3DLightAnchors;
 };
 
 export type RotorMount = {
@@ -140,6 +147,83 @@ export function createHelicopterRotorMesh(
   };
 }
 
+function computeLightAnchors(
+  positions: Float32Array,
+): Aircraft3DLightAnchors {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (let i = 0; i < positions.length; i += 3) {
+    const x = positions[i];
+    const y = positions[i + 1];
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y > maxY) maxY = y;
+  }
+  if (!Number.isFinite(minX) || !Number.isFinite(maxX) || !Number.isFinite(maxY)) {
+    return {
+      portTip: [-0.46, -0.06, 0.02],
+      starboardTip: [0.46, -0.06, 0.02],
+      noseTip: [0, 0.48, 0],
+    };
+  }
+
+  const eps = 0.025;
+  let pX = 0;
+  let pY = 0;
+  let pZ = 0;
+  let pN = 0;
+  let sX = 0;
+  let sY = 0;
+  let sZ = 0;
+  let sN = 0;
+  let nY = 0;
+  let nZ = 0;
+  let nN = 0;
+
+  for (let i = 0; i < positions.length; i += 3) {
+    const x = positions[i];
+    const y = positions[i + 1];
+    const z = positions[i + 2];
+    if (x <= minX + eps) {
+      pX += x;
+      pY += y;
+      pZ += z;
+      pN += 1;
+    }
+    if (x >= maxX - eps) {
+      sX += x;
+      sY += y;
+      sZ += z;
+      sN += 1;
+    }
+    if (y >= maxY - eps) {
+      nY += y;
+      nZ += z;
+      nN += 1;
+    }
+  }
+
+  const portTip: [number, number, number] =
+    pN > 0 ? [pX / pN, pY / pN, pZ / pN] : [minX, 0, 0.02];
+  const starboardTip: [number, number, number] =
+    sN > 0 ? [sX / sN, sY / sN, sZ / sN] : [maxX, 0, 0.02];
+  const noseTip: [number, number, number] =
+    nN > 0 ? [0, nY / nN, nZ / nN] : [0, maxY, 0];
+
+  // Helicopters with baked asymmetric rotor blades in their GLB silhouette:
+  // place nav lights symmetrically on the fuselage sides instead of blade tips.
+  if (Math.abs(portTip[1] - starboardTip[1]) > 0.15) {
+    return {
+      portTip: [-0.14, 0.08, 0.04],
+      starboardTip: [0.14, 0.08, 0.04],
+      noseTip,
+    };
+  }
+
+  return { portTip, starboardTip, noseTip };
+}
+
 /**
  * Minimal zero-dependency GLB 2.0 binary mesh parser extracting POSITION,
  * NORMAL, and triangle indices from the first primitive.
@@ -202,17 +286,19 @@ export function parseGlbMesh(buffer: ArrayBuffer): Aircraft3DMeshData | null {
   const idxStart =
     binByteOffset + (idxBv.byteOffset || 0) + (idxAccessor.byteOffset || 0);
 
+  const anchors = computeLightAnchors(positions);
+
   // componentType 5123 = UNSIGNED_SHORT, 5125 = UNSIGNED_INT
   if (idxAccessor.componentType === 5125) {
     const indices = new Uint32Array(
       buffer.slice(idxStart, idxStart + idxAccessor.count * 4),
     );
-    return { positions, normals, indices, indexType: "uint32" };
+    return { positions, normals, indices, indexType: "uint32", anchors };
   }
   const indices = new Uint16Array(
     buffer.slice(idxStart, idxStart + idxAccessor.count * 2),
   );
-  return { positions, normals, indices, indexType: "uint16" };
+  return { positions, normals, indices, indexType: "uint16", anchors };
 }
 
 const meshCache = new Map<string, Aircraft3DMeshData | null>();
