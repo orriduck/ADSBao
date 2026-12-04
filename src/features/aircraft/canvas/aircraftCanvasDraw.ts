@@ -1,16 +1,28 @@
 // Per-aircraft canvas drawing. Each helper draws ONE plane into a 2D context
 // that the layer has already scaled by DPR and translated into layer-pixel
-// space, so these draw in CSS pixels. Visual spec (user-approved): silhouette /
-// arrow / dot + heading + colour + a single static drop-shadow + label; a
-// minimal selected ring. NO 3D tilt, plate disc, nose beam, or nav lights.
+// space, so these draw in CSS pixels. Glyphs follow the white painted-model
+// look (aircraftModelLook.ts): cached sprites for silhouettes and dots, a
+// two-facet arrow lit per frame with flat fills (no gradients, no canvas
+// shadows), and a label in the theme's ink.
 
 import type { AircraftDrawDescriptor } from "./aircraftCanvasModel";
-import { getAircraftSprite } from "./aircraftSpriteCache";
+import { getAircraftDotSprite, getAircraftSprite } from "./aircraftSpriteCache";
 import { resolveAircraftSpriteRasterPx } from "./aircraftZoomSizeModel";
+import {
+  facetNormalForHeading,
+  resolveAircraftCastShadowPx,
+  resolveAircraftShadow,
+  resolveSpriteLightBucket,
+  rgbCss,
+  shadeForNormal,
+  shadeRgb,
+  type AircraftModelLook,
+  type AircraftModelTone,
+} from "./aircraftModelLook";
 import type { MapLabelBox } from "../../airport/map/mapLabelVisibility";
+import { toRadians } from "../../../utils/math";
 
-const DOT_RADIUS_PX = 3.5;
-const FALLBACK_SHADOW_BLUR_PX = 2.2;
+const ARROW_FACET_SLOPE_RAD = 0.62;
 
 export interface AircraftCanvasPalette {
   departure: string;
@@ -21,8 +33,6 @@ export interface AircraftCanvasPalette {
   focal: string;
   /** SECONDARY target (clicked) — the alternate neutral signal. */
   selected: string;
-  /** Contrast halo (light-on-dark / dark-on-light) — the static drop-shadow. */
-  halo: string;
   /** Glow behind label text for legibility on the basemap. */
   labelGlow: string;
   monoFont: string;
@@ -41,18 +51,95 @@ export function colorFor(
   return palette[d.colorKey];
 }
 
-function drawArrowPath(ctx: CanvasRenderingContext2D, sizePx: number) {
-  // Vector arrow: viewBox 0 0 24 24, path M12 2 L16 20 L12 17 L8 20 Z, centred
-  // on (12,12) and drawn so the 24-unit box spans the glyph size.
-  const k = sizePx / 24;
-  ctx.scale(k, k);
-  ctx.translate(-12, -12);
+export function modelToneFor(d: AircraftDrawDescriptor): AircraftModelTone {
+  return d.colorKey === "ground" ? "ground" : "air";
+}
+
+function arrowPath(ctx: CanvasRenderingContext2D) {
+  // Vector arrow: viewBox 0 0 24 24, path M12 2 L16 20 L12 17 L8 20 Z.
   ctx.beginPath();
   ctx.moveTo(12, 2);
   ctx.lineTo(16, 20);
   ctx.lineTo(12, 17);
   ctx.lineTo(8, 20);
   ctx.closePath();
+}
+
+// Per-frame arrows reuse cached CSS strings: facets by quantised shade, and
+// shadows by alpha.
+const FACET_STEPS = 48;
+const FACET_SLOTS = 64;
+const facetFills: string[] = [];
+const shadowFills = new Map<number, string>();
+
+function facetFill(look: AircraftModelLook, tone: AircraftModelTone, shade: number) {
+  const q = Math.round(shade * FACET_STEPS);
+  const slot = ((look.dark ? 2 : 0) + (tone === "ground" ? 1 : 0)) * FACET_SLOTS + q;
+  return (facetFills[slot] ??= rgbCss(shadeRgb(look, tone, q / FACET_STEPS)));
+}
+
+function shadowFill(alpha: number) {
+  let fill = shadowFills.get(alpha);
+  if (!fill) {
+    fill = rgbCss([0, 0, 0], alpha);
+    shadowFills.set(alpha, fill);
+  }
+  return fill;
+}
+
+/** Arrow as a ridged chevron: the two facets take their light per heading. */
+function drawArrowModel(
+  ctx: CanvasRenderingContext2D,
+  d: AircraftDrawDescriptor,
+  x: number,
+  y: number,
+  headingDeg: number,
+  look: AircraftModelLook,
+  sizePx: number,
+) {
+  const tone = modelToneFor(d);
+  const k = sizePx / 24;
+  const rad = toRadians(headingDeg);
+  const style = resolveAircraftShadow(look, d.selected || d.focal);
+  const cast = resolveAircraftCastShadowPx(0, tone === "ground");
+
+  ctx.save();
+  ctx.translate(x + cast.x * style.lift, y + cast.y * style.lift);
+  ctx.rotate(rad);
+  ctx.scale(k, k);
+  ctx.translate(-12, -12);
+  ctx.lineJoin = "round";
+  if (style.spreadPx > 0) {
+    arrowPath(ctx);
+    ctx.lineWidth = (style.spreadPx * 2) / k;
+    ctx.strokeStyle = shadowFill(style.spreadAlpha);
+    ctx.stroke();
+  }
+  arrowPath(ctx);
+  ctx.fillStyle = shadowFill(style.alpha);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.translate(x, y);
+  ctx.rotate(rad);
+  ctx.scale(k, k);
+  ctx.translate(-12, -12);
+  const port = shadeForNormal(look, facetNormalForHeading(headingDeg, -ARROW_FACET_SLOPE_RAD));
+  const starboard = shadeForNormal(look, facetNormalForHeading(headingDeg, ARROW_FACET_SLOPE_RAD));
+  ctx.beginPath();
+  ctx.moveTo(12, 2);
+  ctx.lineTo(12, 17);
+  ctx.lineTo(8, 20);
+  ctx.closePath();
+  ctx.fillStyle = facetFill(look, tone, port);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(12, 2);
+  ctx.lineTo(16, 20);
+  ctx.lineTo(12, 17);
+  ctx.closePath();
+  ctx.fillStyle = facetFill(look, tone, starboard);
+  ctx.fill();
 }
 
 /** Draw the rotated glyph (silhouette sprite, or arrow / dot fallback). */
@@ -62,45 +149,44 @@ export function drawAircraftGlyph(
   x: number,
   y: number,
   displayedHeadingDeg: number,
-  palette: AircraftCanvasPalette,
+  look: AircraftModelLook,
   dpr: number,
   sizePx: number,
 ) {
-  const color = colorFor(d, palette);
+  const tone = modelToneFor(d);
+  const emphasised = d.selected || d.focal;
   ctx.save();
   ctx.globalAlpha = d.opacity;
 
   if (d.kind === "dot") {
-    ctx.beginPath();
-    ctx.arc(x, y, DOT_RADIUS_PX, 0, Math.PI * 2);
-    ctx.shadowColor = palette.halo;
-    ctx.shadowBlur = FALLBACK_SHADOW_BLUR_PX;
-    ctx.fillStyle = color;
-    ctx.fill();
+    const dot = getAircraftDotSprite(look, tone, emphasised, dpr);
+    ctx.drawImage(dot.canvas, x - dot.sizeCss / 2, y - dot.sizeCss / 2, dot.sizeCss, dot.sizeCss);
     ctx.restore();
     return;
   }
 
-  ctx.translate(x, y);
-  ctx.rotate((displayedHeadingDeg * Math.PI) / 180);
   const rasterPx = resolveAircraftSpriteRasterPx(sizePx);
-
   const sprite =
     d.kind === "silhouette"
-      ? getAircraftSprite(d.iconSrc, color, palette.halo, rasterPx, dpr)
+      ? getAircraftSprite(
+          d.iconSrc,
+          look,
+          tone,
+          emphasised,
+          rasterPx,
+          dpr,
+          resolveSpriteLightBucket(displayedHeadingDeg),
+        )
       : null;
 
   if (sprite) {
-    // Sprite already carries the baked drop-shadow — plain drawImage, no shadow.
+    // Sprite already carries its light and shadow — plain drawImage.
+    ctx.translate(x, y);
+    ctx.rotate(toRadians(displayedHeadingDeg));
     const s = sprite.sizeCss * (sizePx / rasterPx);
     ctx.drawImage(sprite.canvas, -s / 2, -s / 2, s, s);
   } else {
-    // Arrow fallback (no silhouette, or sprite still loading).
-    ctx.shadowColor = palette.halo;
-    ctx.shadowBlur = FALLBACK_SHADOW_BLUR_PX;
-    ctx.fillStyle = color;
-    drawArrowPath(ctx, sizePx);
-    ctx.fill();
+    drawArrowModel(ctx, d, x, y, displayedHeadingDeg, look, sizePx);
   }
   ctx.restore();
 }

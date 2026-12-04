@@ -1,8 +1,18 @@
 import {
+  createHelicopterRotorDiscMesh,
   createHelicopterRotorMesh,
   getHelicopterRotorMounts,
   type Aircraft3DMeshData,
 } from "./aircraft3DMeshStore";
+import type { HelicopterRotorMask } from "./aircraft3DRotorMask";
+import {
+  resolveAircraftCastShadowPx,
+  resolveAircraftShadow,
+  type AircraftModelLook,
+  type AircraftModelShadow,
+  type AircraftModelTone,
+  type Rgba,
+} from "../canvas/aircraftModelLook";
 
 export type Aircraft3DRenderItem = {
   iconName: string;
@@ -13,16 +23,19 @@ export type Aircraft3DRenderItem = {
   headingDeg: number;
   bankDeg: number;
   pitchDeg: number;
-  color: string;
+  tone: AircraftModelTone;
   opacity: number;
   onGround: boolean;
   altitudeFt: number;
   selected: boolean;
+  /** Helicopter rotor turns; false keeps it parked (ground, reduced motion). */
+  spinning: boolean;
 };
 
 type GpuMeshBuffers = {
   posBuf: WebGLBuffer;
   normBuf: WebGLBuffer;
+  spreadBuf: WebGLBuffer | null;
   idxBuf: WebGLBuffer;
   indexCount: number;
   indexType: number;
@@ -33,6 +46,7 @@ precision highp float;
 
 attribute vec3 a_position;
 attribute vec3 a_normal;
+attribute vec2 a_spread;
 
 uniform vec2 u_viewport;
 uniform vec2 u_center;
@@ -40,12 +54,17 @@ uniform float u_scale;
 uniform mat3 u_rot;
 uniform vec3 u_localOffset;
 uniform float u_rotorSpin;
-uniform float u_isShadow;
+uniform float u_extrude;
+uniform float u_depthBias;
 
 varying vec3 v_normal;
+varying vec2 v_local;
+varying vec2 v_screen;
+varying vec2 v_rotor;
 
 void main() {
   vec3 p = a_position;
+  v_rotor = a_position.xy;
   vec3 n = a_normal;
 
   // Spin helicopter rotor mesh around local Z before mounting on hub
@@ -56,6 +75,9 @@ void main() {
     n = vec3(n.x * cs - n.y * sn, n.x * sn + n.y * cs, n.z);
   }
 
+  // The penumbra pass pushes the silhouette outwards in the airframe plane
+  p.xy += a_spread * u_extrude;
+  v_local = p.xy;
   p += u_localOffset;
 
   // Apply 6-DOF attitude rotation (pitch -> bank -> heading)
@@ -75,81 +97,81 @@ void main() {
   vec2 clip = (pixelPos / max(u_viewport, vec2(1.0))) * 2.0 - 1.0;
   clip.y = -clip.y;
 
-  // Depth buffer mapping (keep shadow slightly behind aircraft body)
-  float depth = clamp(0.5 - tilted.z * 0.35 + u_isShadow * 0.18, 0.02, 0.98);
+  // Depth buffer mapping (shadow passes sit behind the body)
+  float depth = clamp(0.5 - tilted.z * 0.35 + u_depthBias, 0.02, 0.98);
   gl_Position = vec4(clip, depth, 1.0);
   v_normal = tiltedN;
+  v_screen = tilted.xy;
 }
 `;
 
+// Matte white scale-model shading with one screen-fixed key light. Mirrors
+// shadeForNormal() in aircraftModelLook.ts, plus a screen-space falloff so
+// flat wings still carry a gradient from the lit to the shaded side.
 const FRAGMENT_SHADER_SRC = `
 precision highp float;
 
 uniform vec4 u_color;
-uniform float u_isShadow;
-uniform float u_isRotor;
-uniform float u_selected;
+uniform float u_flat;
+uniform float u_sweep;
+uniform float u_sweepDir;
+uniform float u_rotorRadius;
+uniform vec3 u_lightDir;
+uniform vec4 u_shade;
+uniform vec2 u_tone;
+uniform float u_useMask;
+uniform float u_maskThreshold;
+uniform vec3 u_maskRect;
+uniform sampler2D u_mask;
 
 varying vec3 v_normal;
+varying vec2 v_local;
+varying vec2 v_screen;
+varying vec2 v_rotor;
 
 void main() {
-  if (u_isShadow > 0.5) {
-    gl_FragColor = vec4(0.0, 0.0, 0.0, u_color.a);
+  if (u_useMask > 0.5) {
+    vec2 uv = (v_local - u_maskRect.xy) / u_maskRect.z;
+    if (texture2D(u_mask, uv).r < u_maskThreshold) discard;
+  }
+  // Premultiplied output: the canvas composites alpha exactly once
+  if (u_flat > 0.5) {
+    float a = u_color.a;
+    if (u_sweep > 0.5) {
+      // Spinning rotor: two bright leading edges with motion-blur trails in
+      // the rotor's own frame, so the pattern turns with the rotor.
+      float r = length(v_rotor) / max(u_rotorRadius, 0.001);
+      float f = fract(-u_sweepDir * atan(v_rotor.y, v_rotor.x) / 3.14159265);
+      float trail = pow(1.0 - f, 2.5);
+      float body = (0.18 + 0.82 * trail) * smoothstep(0.12, 0.55, r);
+      float rim = smoothstep(0.84, 0.93, r) * (1.0 - smoothstep(0.96, 1.0, r)) * 0.5;
+      a *= clamp(body + rim, 0.0, 1.0);
+    }
+    gl_FragColor = vec4(u_color.rgb * a, a);
     return;
   }
 
   vec3 n = normalize(v_normal);
-  vec3 keyDir = normalize(vec3(-0.46, 0.52, 0.72));
-  vec3 rimDir = normalize(vec3(0.55, -0.38, 0.74));
-  vec3 viewDir = vec3(0.0, 0.0, 1.0);
-  vec3 halfVec = normalize(keyDir + viewDir);
-
-  float key = max(dot(n, keyDir), 0.0);
-  float spec = pow(max(dot(n, halfVec), 0.0), 18.0) * 0.28;
-  float rim = pow(max(dot(n, rimDir), 0.0), 3.0) * 0.22;
-  float hemi = 0.34 + 0.66 * clamp(n.z * 0.5 + 0.5, 0.0, 1.0);
-
-  float shade = clamp(hemi * 0.56 + key * 0.62 + rim + u_selected * 0.12, 0.22, 1.22);
-  vec3 lit = clamp(u_color.rgb * shade + vec3(spec), 0.0, 1.0);
-  float alpha = u_isRotor > 0.5 ? u_color.a * 0.78 : u_color.a;
-  gl_FragColor = vec4(lit, alpha);
+  float ndl = dot(n, u_lightDir);
+  float diffuse = clamp((ndl + u_shade.z) / (1.0 + u_shade.z), 0.0, 1.0);
+  vec3 halfVec = normalize(u_lightDir + vec3(0.0, 0.0, 1.0));
+  float spec = pow(max(dot(n, halfVec), 0.0), 24.0) * u_shade.w;
+  float falloff = dot(v_screen, normalize(u_lightDir.xy)) * 2.0 * u_tone.x;
+  float shade = clamp(u_shade.x + u_shade.y * diffuse + spec + falloff, u_tone.y, 1.08);
+  gl_FragColor = vec4(min(u_color.rgb * shade, vec3(1.0)) * u_color.a, u_color.a);
 }
 `;
 
-const colorParseCache = new Map<string, [number, number, number]>();
+const SHADOW_DEPTH_BIAS = 0.18;
+// ~1.75 turns per second: slow enough that the two-sweep disc reads as
+// turning at 30-60 fps instead of strobing.
+const SPIN_RAD_PER_S = 11;
+const PARKED_ROTOR_RAD = 0.35;
 
-function parseCssColorRgb(cssColor: string): [number, number, number] {
-  const key = String(cssColor || "").trim();
-  const cached = colorParseCache.get(key);
-  if (cached) return cached;
-
-  let rgb: [number, number, number] = [0.95, 0.96, 0.98];
-  if (typeof document !== "undefined") {
-    const ctx = document.createElement("canvas").getContext("2d");
-    if (ctx) {
-      ctx.fillStyle = "#f2f4f7";
-      ctx.fillStyle = key;
-      const resolved = ctx.fillStyle;
-      if (resolved.startsWith("#") && resolved.length === 7) {
-        rgb = [
-          parseInt(resolved.slice(1, 3), 16) / 255,
-          parseInt(resolved.slice(3, 5), 16) / 255,
-          parseInt(resolved.slice(5, 7), 16) / 255,
-        ];
-      } else {
-        const match = resolved.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-        if (match) {
-          rgb = [
-            Number(match[1]) / 255,
-            Number(match[2]) / 255,
-            Number(match[3]) / 255,
-          ];
-        }
-      }
-    }
-  }
-  colorParseCache.set(key, rgb);
-  return rgb;
+export function resolveRotorSpinRad(nowMs: number) {
+  const turn = Math.PI * 2;
+  const rad = ((nowMs / 1000) * SPIN_RAD_PER_S) % turn;
+  return Number.isFinite(rad) ? rad : 0;
 }
 
 /**
@@ -217,6 +239,7 @@ function drawNavLightDot(
   isDark: boolean,
   alpha: number,
 ) {
+  ctx.globalAlpha = 1;
   const haloR = (isDark ? 4.4 : 2.8) * scaleFactor;
   const grad = ctx.createRadialGradient(x, y, 0, x, y, haloR);
   grad.addColorStop(0, `rgba(${haloRgb}, ${(isDark ? 0.92 : 0.52) * alpha})`);
@@ -245,9 +268,11 @@ export function drawAircraft3DLights(
   item: Aircraft3DRenderItem,
   layerX: number,
   layerY: number,
-  isDark: boolean,
+  look: AircraftModelLook,
   speedKt = 0,
 ) {
+  const isDark = look.dark;
+  const navLightAlpha = look.navLightAlpha;
   const anchors = item.mesh.anchors;
   if (!anchors || item.opacity <= 0.05) return;
 
@@ -354,7 +379,7 @@ export function drawAircraft3DLights(
     "255, 59, 48",
     scaleFactor,
     isDark,
-    item.opacity,
+    item.opacity * navLightAlpha,
   );
   drawNavLightDot(
     ctx,
@@ -364,7 +389,7 @@ export function drawAircraft3DLights(
     "48, 209, 88",
     scaleFactor,
     isDark,
-    item.opacity,
+    item.opacity * navLightAlpha,
   );
 
   ctx.restore();
@@ -386,37 +411,91 @@ function compileShader(
   return shader;
 }
 
+type UniformName =
+  | "u_viewport"
+  | "u_center"
+  | "u_scale"
+  | "u_rot"
+  | "u_localOffset"
+  | "u_rotorSpin"
+  | "u_extrude"
+  | "u_depthBias"
+  | "u_color"
+  | "u_flat"
+  | "u_lightDir"
+  | "u_shade"
+  | "u_tone"
+  | "u_useMask"
+  | "u_maskThreshold"
+  | "u_maskRect"
+  | "u_mask"
+  | "u_sweep"
+  | "u_sweepDir"
+  | "u_rotorRadius";
+
+const UNIFORM_NAMES: UniformName[] = [
+  "u_viewport",
+  "u_center",
+  "u_scale",
+  "u_rot",
+  "u_localOffset",
+  "u_rotorSpin",
+  "u_extrude",
+  "u_depthBias",
+  "u_color",
+  "u_flat",
+  "u_lightDir",
+  "u_shade",
+  "u_tone",
+  "u_useMask",
+  "u_maskThreshold",
+  "u_maskRect",
+  "u_mask",
+  "u_sweep",
+  "u_sweepDir",
+  "u_rotorRadius",
+];
+
+// The penumbra pass samples the softened mask with a low threshold so it
+// survives just outside the airframe but not along cut-away blades.
+const MASK_BODY_THRESHOLD = 0.5;
+const MASK_SPREAD_THRESHOLD = 0.04;
+
+const shadowColorCache = new WeakMap<AircraftModelShadow, { core: Rgba; spread: Rgba }>();
+
+function shadowColors(shadow: AircraftModelShadow) {
+  let colors = shadowColorCache.get(shadow);
+  if (!colors) {
+    colors = { core: [0, 0, 0, shadow.alpha], spread: [0, 0, 0, shadow.spreadAlpha] };
+    shadowColorCache.set(shadow, colors);
+  }
+  return colors;
+}
+
 export class Aircraft3DRenderer {
   private gl: WebGLRenderingContext | null = null;
   private program: WebGLProgram | null = null;
   private buffers = new WeakMap<Aircraft3DMeshData, GpuMeshBuffers>();
+  private maskTextures = new WeakMap<HelicopterRotorMask, WebGLTexture>();
   private rotorMeshes = new Map<string, Aircraft3DMeshData>();
   private posLoc = -1;
   private normLoc = -1;
-  private uViewport: WebGLUniformLocation | null = null;
-  private uCenter: WebGLUniformLocation | null = null;
-  private uScale: WebGLUniformLocation | null = null;
-  private uRot: WebGLUniformLocation | null = null;
-  private uLocalOffset: WebGLUniformLocation | null = null;
-  private uRotorSpin: WebGLUniformLocation | null = null;
-  private uIsShadow: WebGLUniformLocation | null = null;
-  private uIsRotor: WebGLUniformLocation | null = null;
-  private uSelected: WebGLUniformLocation | null = null;
-  private uColor: WebGLUniformLocation | null = null;
+  private spreadLoc = -1;
+  private u = {} as Record<UniformName, WebGLUniformLocation | null>;
+  private stencilRef = 0;
 
   constructor(canvas: HTMLCanvasElement) {
-    const gl =
+    const attrs: WebGLContextAttributes = {
+      alpha: true,
+      antialias: true,
+      premultipliedAlpha: true,
+      stencil: true,
+    };
+    const gl: WebGLRenderingContext | null =
       canvas.getContext("webgl2", {
-        alpha: true,
-        antialias: true,
-        premultipliedAlpha: false,
+        ...attrs,
         powerPreference: "high-performance",
-      }) ||
-      canvas.getContext("webgl", {
-        alpha: true,
-        antialias: true,
-        premultipliedAlpha: false,
-      });
+      }) || canvas.getContext("webgl", attrs);
     if (!gl) return;
 
     const vs = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER_SRC);
@@ -439,16 +518,10 @@ export class Aircraft3DRenderer {
     this.program = program;
     this.posLoc = gl.getAttribLocation(program, "a_position");
     this.normLoc = gl.getAttribLocation(program, "a_normal");
-    this.uViewport = gl.getUniformLocation(program, "u_viewport");
-    this.uCenter = gl.getUniformLocation(program, "u_center");
-    this.uScale = gl.getUniformLocation(program, "u_scale");
-    this.uRot = gl.getUniformLocation(program, "u_rot");
-    this.uLocalOffset = gl.getUniformLocation(program, "u_localOffset");
-    this.uRotorSpin = gl.getUniformLocation(program, "u_rotorSpin");
-    this.uIsShadow = gl.getUniformLocation(program, "u_isShadow");
-    this.uIsRotor = gl.getUniformLocation(program, "u_isRotor");
-    this.uSelected = gl.getUniformLocation(program, "u_selected");
-    this.uColor = gl.getUniformLocation(program, "u_color");
+    this.spreadLoc = gl.getAttribLocation(program, "a_spread");
+    for (const name of UNIFORM_NAMES) {
+      this.u[name] = gl.getUniformLocation(program, name);
+    }
   }
 
   get available(): boolean {
@@ -463,8 +536,9 @@ export class Aircraft3DRenderer {
 
     const posBuf = gl.createBuffer();
     const normBuf = gl.createBuffer();
+    const spreadBuf = mesh.spread ? gl.createBuffer() : null;
     const idxBuf = gl.createBuffer();
-    if (!posBuf || !normBuf || !idxBuf) return null;
+    if (!posBuf || !normBuf || !idxBuf || (mesh.spread && !spreadBuf)) return null;
 
     gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
     gl.bufferData(gl.ARRAY_BUFFER, mesh.positions, gl.STATIC_DRAW);
@@ -472,12 +546,18 @@ export class Aircraft3DRenderer {
     gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
     gl.bufferData(gl.ARRAY_BUFFER, mesh.normals, gl.STATIC_DRAW);
 
+    if (spreadBuf && mesh.spread) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, spreadBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, mesh.spread, gl.STATIC_DRAW);
+    }
+
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
 
     const entry: GpuMeshBuffers = {
       posBuf,
       normBuf,
+      spreadBuf,
       idxBuf,
       indexCount: mesh.indices.length,
       indexType:
@@ -487,21 +567,49 @@ export class Aircraft3DRenderer {
     return entry;
   }
 
-  private getRotorMesh(blades: number, radius: number): Aircraft3DMeshData {
-    const key = `${blades}:${radius.toFixed(2)}`;
+  private getMaskTexture(mask: HelicopterRotorMask): WebGLTexture | null {
+    const gl = this.gl;
+    if (!gl) return null;
+    const cached = this.maskTextures.get(mask);
+    if (cached) return cached;
+    const tex = gl.createTexture();
+    if (!tex) return null;
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.LUMINANCE,
+      mask.size,
+      mask.size,
+      0,
+      gl.LUMINANCE,
+      gl.UNSIGNED_BYTE,
+      mask.data,
+    );
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    this.maskTextures.set(mask, tex);
+    return tex;
+  }
+
+  private rotorMesh(key: string, create: () => Aircraft3DMeshData) {
     let mesh = this.rotorMeshes.get(key);
     if (!mesh) {
-      mesh = createHelicopterRotorMesh(blades, radius);
+      mesh = create();
       this.rotorMeshes.set(key, mesh);
     }
     return mesh;
   }
 
-  private drawMesh(mesh: Aircraft3DMeshData) {
+  /** Bind a mesh's vertex streams; returns its draw parameters. */
+  private bindMesh(mesh: Aircraft3DMeshData): GpuMeshBuffers | null {
     const gl = this.gl;
-    if (!gl) return;
+    if (!gl) return null;
     const gpu = this.getGpuBuffers(mesh);
-    if (!gpu) return;
+    if (!gpu) return null;
 
     gl.bindBuffer(gl.ARRAY_BUFFER, gpu.posBuf);
     gl.enableVertexAttribArray(this.posLoc);
@@ -511,15 +619,59 @@ export class Aircraft3DRenderer {
     gl.enableVertexAttribArray(this.normLoc);
     gl.vertexAttribPointer(this.normLoc, 3, gl.FLOAT, false, 0, 0);
 
+    if (this.spreadLoc >= 0) {
+      if (gpu.spreadBuf) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, gpu.spreadBuf);
+        gl.enableVertexAttribArray(this.spreadLoc);
+        gl.vertexAttribPointer(this.spreadLoc, 2, gl.FLOAT, false, 0, 0);
+      } else {
+        gl.disableVertexAttribArray(this.spreadLoc);
+        gl.vertexAttrib2f(this.spreadLoc, 0, 0);
+      }
+    }
+
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gpu.idxBuf);
-    gl.drawElements(gl.TRIANGLES, gpu.indexCount, gpu.indexType, 0);
+    return gpu;
+  }
+
+  private draw(gpu: GpuMeshBuffers) {
+    this.gl?.drawElements(this.gl.TRIANGLES, gpu.indexCount, gpu.indexType, 0);
+  }
+
+  // A fresh stencil value per translucent pass: every pixel is blended once,
+  // so overlapping caps and walls of one mesh never darken a shadow or rotor disc.
+  private beginFlatPass(color: Rgba, alpha: number, depthBias: number) {
+    const gl = this.gl;
+    if (!gl) return;
+    if (this.stencilRef >= 255) {
+      gl.clear(gl.STENCIL_BUFFER_BIT);
+      this.stencilRef = 0;
+    }
+    this.stencilRef += 1;
+    gl.enable(gl.STENCIL_TEST);
+    gl.stencilFunc(gl.NOTEQUAL, this.stencilRef, 0xff);
+    gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+    gl.depthMask(false);
+    gl.uniform1f(this.u.u_flat, 1);
+    gl.uniform1f(this.u.u_depthBias, depthBias);
+    gl.uniform4f(this.u.u_color, color[0], color[1], color[2], color[3] * alpha);
+  }
+
+  private endFlatPass() {
+    const gl = this.gl;
+    if (!gl) return;
+    gl.disable(gl.STENCIL_TEST);
+    gl.depthMask(true);
+    gl.uniform1f(this.u.u_flat, 0);
+    gl.uniform1f(this.u.u_depthBias, 0);
   }
 
   clear() {
     const gl = this.gl;
     if (!gl) return;
     gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+    this.stencilRef = 0;
   }
 
   render(
@@ -527,75 +679,132 @@ export class Aircraft3DRenderer {
     viewportWidthCss: number,
     viewportHeightCss: number,
     nowMs: number,
+    look: AircraftModelLook,
   ) {
     const gl = this.gl;
     if (!gl || !this.program) return;
 
     gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
-    gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    this.clear();
 
     if (!items.length) return;
 
+    const u = this.u;
     gl.useProgram(this.program);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    gl.uniform2f(this.uViewport, viewportWidthCss, viewportHeightCss);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniform2f(u.u_viewport, viewportWidthCss, viewportHeightCss);
+    gl.uniform3f(u.u_lightDir, look.lightDir[0], look.lightDir[1], look.lightDir[2]);
+    gl.uniform4f(u.u_shade, look.ambient, look.key, look.wrap, look.spec);
+    gl.uniform2f(u.u_tone, look.gradient, look.floor);
+    gl.uniform3f(u.u_localOffset, 0, 0, 0);
+    gl.uniform1f(u.u_rotorSpin, 0);
+    gl.uniform1f(u.u_extrude, 0);
+    gl.uniform1f(u.u_depthBias, 0);
+    gl.uniform1f(u.u_flat, 0);
+    gl.uniform1f(u.u_sweep, 0);
+    gl.uniform1f(u.u_maskThreshold, MASK_BODY_THRESHOLD);
+    gl.uniform1i(u.u_mask, 0);
+    gl.activeTexture(gl.TEXTURE0);
 
-    const spinTimeRad = (nowMs * 0.001) * 14.5; // ~140 visual RPM (smooth & legible at 60fps)
+    // nowMs is epoch time; wrap in double precision before it reaches the
+    // GPU, where float32 sin/cos of ~1e10 rad collapses the rotor mesh.
+    const spinTimeRad = resolveRotorSpinRad(nowMs);
 
     for (const item of items) {
+      const gpu = this.bindMesh(item.mesh);
+      if (!gpu) continue;
       const rot = buildAttitudeMatrix3(
         item.headingDeg,
         item.bankDeg,
         item.pitchDeg,
       );
-      const [r, g, b] = parseCssColorRgb(item.color);
+      gl.uniformMatrix3fv(u.u_rot, false, rot);
 
-      // 1. Subtle ground shadow for airborne aircraft
-      if (!item.onGround) {
-        const altNorm = Math.min(1, Math.max(0.15, item.altitudeFt / 35000));
-        const shadowOffsetX = 2.5 + altNorm * 5.0;
-        const shadowOffsetY = 3.5 + altNorm * 6.5;
-        gl.depthMask(false);
-        gl.uniform2f(this.uCenter, item.x + shadowOffsetX, item.y + shadowOffsetY);
-        gl.uniform1f(this.uScale, item.sizePx * 0.96);
-        gl.uniformMatrix3fv(this.uRot, false, rot);
-        gl.uniform3f(this.uLocalOffset, 0, 0, 0);
-        gl.uniform1f(this.uRotorSpin, 0);
-        gl.uniform1f(this.uIsShadow, 1);
-        gl.uniform1f(this.uIsRotor, 0);
-        gl.uniform1f(this.uSelected, 0);
-        gl.uniform4f(this.uColor, 0, 0, 0, 0.24 * item.opacity);
-        this.drawMesh(item.mesh);
-        gl.depthMask(true);
+      const mask = item.mesh.rotorMask;
+      const maskTex = mask ? this.getMaskTexture(mask) : null;
+      if (mask && maskTex) {
+        gl.bindTexture(gl.TEXTURE_2D, maskTex);
+        gl.uniform1f(u.u_useMask, 1);
+        gl.uniform3f(u.u_maskRect, mask.minX, mask.minY, mask.span);
+      } else {
+        gl.uniform1f(u.u_useMask, 0);
       }
 
-      // 2. Lit 3D airframe
-      gl.uniform2f(this.uCenter, item.x, item.y);
-      gl.uniform1f(this.uScale, item.sizePx);
-      gl.uniformMatrix3fv(this.uRot, false, rot);
-      gl.uniform3f(this.uLocalOffset, 0, 0, 0);
-      gl.uniform1f(this.uRotorSpin, 0);
-      gl.uniform1f(this.uIsShadow, 0);
-      gl.uniform1f(this.uIsRotor, 0);
-      gl.uniform1f(this.uSelected, item.selected ? 1 : 0);
-      gl.uniform4f(this.uColor, r, g, b, item.opacity);
-      this.drawMesh(item.mesh);
+      // 1. Cast shadow, down-right of the screen-fixed key light. A selected
+      // plane floats higher: longer offset plus a soft penumbra.
+      const shadow = resolveAircraftShadow(look, item.selected);
+      const offset = resolveAircraftCastShadowPx(item.altitudeFt, item.onGround);
+      gl.uniform2f(
+        u.u_center,
+        item.x + offset.x * shadow.lift,
+        item.y + offset.y * shadow.lift,
+      );
+      gl.uniform1f(u.u_scale, item.sizePx * (item.onGround ? 1 : 0.96));
+      const colors = shadowColors(shadow);
+      if (shadow.spreadPx > 0) {
+        gl.uniform1f(u.u_maskThreshold, MASK_SPREAD_THRESHOLD);
+        gl.uniform1f(u.u_extrude, shadow.spreadPx / Math.max(1, item.sizePx));
+        this.beginFlatPass(colors.spread, item.opacity, SHADOW_DEPTH_BIAS);
+        this.draw(gpu);
+        this.endFlatPass();
+        gl.uniform1f(u.u_extrude, 0);
+        gl.uniform1f(u.u_maskThreshold, MASK_BODY_THRESHOLD);
+      }
+      this.beginFlatPass(colors.core, item.opacity, SHADOW_DEPTH_BIAS);
+      this.draw(gpu);
+      this.endFlatPass();
 
-      // 3. Spinning 3D rotor assembly for helicopters (mounted in local 3D frame)
-      const rotorMounts = getHelicopterRotorMounts(item.iconName);
+      // 2. Painted white airframe
+      gl.uniform2f(u.u_center, item.x, item.y);
+      gl.uniform1f(u.u_scale, item.sizePx);
+      const albedo = look.albedo[item.tone];
+      gl.uniform4f(u.u_color, albedo[0], albedo[1], albedo[2], item.opacity);
+      this.draw(gpu);
+
+      // 3. Helicopter rotor, mounted in the local 3D frame
+      const rotorMounts = mask?.mounts ?? getHelicopterRotorMounts(item.iconName);
       if (rotorMounts) {
-        gl.uniform1f(this.uIsRotor, 1);
+        gl.uniform1f(u.u_useMask, 0);
         for (const mount of rotorMounts) {
-          const rotorMesh = this.getRotorMesh(mount.blades, mount.radius);
-          const spin = item.onGround ? 0.35 : spinTimeRad * mount.direction;
-          gl.uniform3f(this.uLocalOffset, mount.x, mount.y, mount.z);
-          gl.uniform1f(this.uRotorSpin, spin);
-          this.drawMesh(rotorMesh);
+          gl.uniform3f(u.u_localOffset, mount.x, mount.y, mount.z);
+          if (item.spinning) {
+            // Turning rotor: a swept disc whose blurred blades visibly rotate
+            const disc = this.bindMesh(
+              this.rotorMesh(`disc:${mount.radius.toFixed(3)}`, () =>
+                createHelicopterRotorDiscMesh(mount.radius),
+              ),
+            );
+            if (disc) {
+              gl.uniform1f(u.u_rotorSpin, spinTimeRad * mount.direction);
+              gl.uniform1f(u.u_sweep, 1);
+              gl.uniform1f(u.u_sweepDir, mount.direction);
+              gl.uniform1f(u.u_rotorRadius, mount.radius);
+              this.beginFlatPass(look.rotorDisc, item.opacity, 0);
+              this.draw(disc);
+              this.endFlatPass();
+              gl.uniform1f(u.u_sweep, 0);
+              gl.uniform1f(u.u_rotorSpin, 0);
+            }
+          } else {
+            // Parked rotor: still blades
+            const blades = this.bindMesh(
+              this.rotorMesh(`${mount.blades}:${mount.radius.toFixed(3)}`, () =>
+                createHelicopterRotorMesh(mount.blades, mount.radius),
+              ),
+            );
+            if (blades) {
+              gl.uniform1f(u.u_rotorSpin, PARKED_ROTOR_RAD);
+              this.beginFlatPass(look.rotorBlade, item.opacity, 0);
+              this.draw(blades);
+              this.endFlatPass();
+              gl.uniform1f(u.u_rotorSpin, 0);
+            }
+          }
         }
+        gl.uniform3f(u.u_localOffset, 0, 0, 0);
       }
     }
   }

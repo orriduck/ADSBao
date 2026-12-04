@@ -1,3 +1,8 @@
+import {
+  buildHelicopterRotorMask,
+  type HelicopterRotorMask,
+} from "./aircraft3DRotorMask";
+
 export type Aircraft3DLightAnchors = {
   portTip: [number, number, number];
   starboardTip: [number, number, number];
@@ -7,9 +12,13 @@ export type Aircraft3DLightAnchors = {
 export type Aircraft3DMeshData = {
   positions: Float32Array;
   normals: Float32Array;
+  /** Per-vertex outward direction in the model's XY plane (shadow penumbra). */
+  spread?: Float32Array;
   indices: Uint16Array | Uint32Array;
   indexType: "uint16" | "uint32";
   anchors?: Aircraft3DLightAnchors;
+  /** Helicopters: airframe footprint without the baked rotor, plus real hubs. */
+  rotorMask?: HelicopterRotorMask;
 };
 
 export type RotorMount = {
@@ -105,7 +114,7 @@ export function createHelicopterRotorMesh(
   }
 
   // Individual swept rotor blades
-  const halfW = blades >= 4 ? 0.026 : 0.032;
+  const halfW = blades >= 4 ? 0.034 : 0.04;
   const thick = 0.01;
   for (let b = 0; b < blades; b += 1) {
     const angle = (b / blades) * Math.PI * 2;
@@ -145,6 +154,60 @@ export function createHelicopterRotorMesh(
     indices: new Uint16Array(indices),
     indexType: "uint16",
   };
+}
+
+/** Flat disc swept by a spinning rotor, slightly below the blades. */
+export function createHelicopterRotorDiscMesh(
+  radius: number,
+  segments = 28,
+): Aircraft3DMeshData {
+  const positions: number[] = [0, 0, 0.004];
+  const normals: number[] = [0, 0, 1];
+  const indices: number[] = [];
+  for (let i = 0; i < segments; i += 1) {
+    const a = (i / segments) * Math.PI * 2;
+    positions.push(Math.cos(a) * radius, Math.sin(a) * radius, 0.004);
+    normals.push(0, 0, 1);
+    indices.push(0, i + 1, ((i + 1) % segments) + 1);
+  }
+  return {
+    positions: new Float32Array(positions),
+    normals: new Float32Array(normals),
+    indices: new Uint16Array(indices),
+    indexType: "uint16",
+  };
+}
+
+/**
+ * Outward direction of every vertex in the model's XY plane: the summed XY
+ * part of the normals of all faces meeting at that position. Side walls point
+ * outwards, caps contribute nothing, so silhouette vertices get a clean
+ * outward vector (corners get the bisector) and interior ones stay near zero.
+ */
+export function computeSpreadDirections(
+  positions: Float32Array,
+  normals: Float32Array,
+): Float32Array {
+  const count = positions.length / 3;
+  const sums = new Map<string, [number, number]>();
+  const keys: string[] = new Array(count);
+  for (let i = 0; i < count; i += 1) {
+    const key = `${positions[i * 3].toFixed(4)},${positions[i * 3 + 1].toFixed(4)},${positions[i * 3 + 2].toFixed(4)}`;
+    keys[i] = key;
+    const sum = sums.get(key) || [0, 0];
+    sum[0] += normals[i * 3];
+    sum[1] += normals[i * 3 + 1];
+    sums.set(key, sum);
+  }
+  const spread = new Float32Array(count * 2);
+  for (let i = 0; i < count; i += 1) {
+    const [x, y] = sums.get(keys[i]) as [number, number];
+    const len = Math.hypot(x, y);
+    if (len < 1e-3) continue;
+    spread[i * 2] = x / len;
+    spread[i * 2 + 1] = y / len;
+  }
+  return spread;
 }
 
 function computeLightAnchors(
@@ -287,18 +350,19 @@ export function parseGlbMesh(buffer: ArrayBuffer): Aircraft3DMeshData | null {
     binByteOffset + (idxBv.byteOffset || 0) + (idxAccessor.byteOffset || 0);
 
   const anchors = computeLightAnchors(positions);
+  const spread = computeSpreadDirections(positions, normals);
 
   // componentType 5123 = UNSIGNED_SHORT, 5125 = UNSIGNED_INT
   if (idxAccessor.componentType === 5125) {
     const indices = new Uint32Array(
       buffer.slice(idxStart, idxStart + idxAccessor.count * 4),
     );
-    return { positions, normals, indices, indexType: "uint32", anchors };
+    return { positions, normals, spread, indices, indexType: "uint32", anchors };
   }
   const indices = new Uint16Array(
     buffer.slice(idxStart, idxStart + idxAccessor.count * 2),
   );
-  return { positions, normals, indices, indexType: "uint16", anchors };
+  return { positions, normals, spread, indices, indexType: "uint16", anchors };
 }
 
 const meshCache = new Map<string, Aircraft3DMeshData | null>();
@@ -322,6 +386,14 @@ export function getAircraft3DMesh(iconName: string): Aircraft3DMeshData | null {
       .then((res) => (res.ok ? res.arrayBuffer() : null))
       .then((buf) => {
         const parsed = buf ? parseGlbMesh(buf) : null;
+        const mounts = getHelicopterRotorMounts(key);
+        if (parsed && mounts) {
+          parsed.rotorMask = buildHelicopterRotorMask(
+            parsed.positions,
+            parsed.indices,
+            mounts,
+          );
+        }
         meshCache.set(key, parsed);
         if (parsed) onMeshReadyCallback?.();
       })

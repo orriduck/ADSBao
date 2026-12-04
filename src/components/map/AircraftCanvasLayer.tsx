@@ -32,11 +32,15 @@ import {
 } from "../../features/aircraft/canvas/aircraftCanvasModel";
 import {
   aircraftLabelBox,
-  colorFor,
   drawAircraftGlyph,
   drawAircraftLabel,
+  modelToneFor,
   type AircraftCanvasPalette,
 } from "../../features/aircraft/canvas/aircraftCanvasDraw";
+import {
+  resolveAircraftModelLook,
+  type AircraftModelLook,
+} from "../../features/aircraft/canvas/aircraftModelLook";
 import {
   pickVisibleMapLabels,
   shouldShowMapLabelsForZoom,
@@ -326,6 +330,7 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
     const map = this._map;
     const zoom = typeof map?.getZoom === "function" ? map.getZoom() : undefined;
     const palette: AircraftCanvasPalette = this._palette;
+    const look: AircraftModelLook = resolveAircraftModelLook(Boolean(this._isDark));
     const reducedMotion = Boolean(this._reducedMotion);
     const dpr = this._dpr;
     const renderer3D: Aircraft3DRenderer | null = this._renderer3D;
@@ -401,11 +406,12 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
             headingDeg: attitude.headingDeg,
             bankDeg: attitude.bankDeg,
             pitchDeg: attitude.pitchDeg,
-            color: colorFor(d, palette),
+            tone: modelToneFor(d),
             opacity: d.opacity,
             onGround,
             altitudeFt: Number(motion?.altitude ?? 0) || 0,
             selected: Boolean(d.selected || d.focal),
+            spinning: !reducedMotion && !onGround,
           };
           items3D.push(item3D);
           drawAircraft3DLights(
@@ -413,7 +419,7 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
             item3D,
             lp.x,
             lp.y,
-            Boolean(this._isDark),
+            look,
             Number(motion?.velocity ?? 0) || 0,
           );
           renderedIn3D = true;
@@ -431,7 +437,7 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
           lp.x,
           lp.y,
           attitude.headingDeg,
-          palette,
+          look,
           dpr,
           sizePx,
         );
@@ -461,7 +467,7 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
     this._labelIds = labelIds;
 
     if (use3D && renderer3D) {
-      renderer3D.render(items3D, size.x, size.y, now);
+      renderer3D.render(items3D, size.x, size.y, now, look);
     }
 
     this._hitPoints = hitPoints;
@@ -574,8 +580,6 @@ function resolveAircraftCanvasPalette(
     // Focal target uses crisp neutral monochrome signal; selected stays neutral.
     focal: read("--aviation-live-signal", dark ? "#f5f5f7" : "#111111"),
     selected: read("--atc-signal-secondary", dark ? "#f5f5f7" : "#111111"),
-    // Contrast halo separates dark glyphs on light maps and light glyphs on dark maps.
-    halo: dark ? "rgba(0,0,0,0.72)" : "rgba(255,255,255,0.86)",
     labelGlow: read(
       "--map-label-glow",
       dark ? "rgba(0,0,0,0.72)" : "rgba(255,255,255,0.82)",
