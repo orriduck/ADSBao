@@ -1046,10 +1046,10 @@ function FlightExplorerContent({ callsign }) {
   return (
     <SelectedAircraftTraceProvider
       selectedAircraft={selectedAircraft}
-      focalAircraft={enrichedTrackedAircraft}
-      showSelectedTrace={showNearbyMapContext}
-      focalFullTrace
-      focalClipToLeg
+      focalAircraft={null}
+      showSelectedTrace={false}
+      focalFullTrace={false}
+      focalClipToLeg={false}
       focalVisualPosition={focalVisualPosition}
       focalTraceRefreshKey={focalTraceRefreshKey}
     >

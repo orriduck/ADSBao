@@ -14,7 +14,6 @@ import MapBadgeCollisionLayer from "./MapBadgeCollisionLayer";
 import CandidateWatchingSpotsLayer from "./CandidateWatchingSpotsLayer";
 import AircraftCanvasLayer from "./AircraftCanvasLayer";
 import UserLocationMarker from "./UserLocationMarker";
-import SelectedAircraftTrace from "./SelectedAircraftTrace";
 import RunwayAnnotationLayer from "./RunwayAnnotationLayer";
 import AirportSurfaceLayer from "./AirportSurfaceLayer";
 import AirportGroundLightingLayer from "./AirportGroundLightingLayer";
@@ -43,7 +42,6 @@ import {
   resolveNearbyAirportLayerDisplay,
   resolveAirportMapFocalCenter,
   resolveDocumentTheme,
-  shouldRenderSelectedAircraftTrace,
 } from "../../features/airport/map/airportMapModel";
 import {
   MAP_DEFERRED_FOCAL_CENTER_CUTOFF_MS,
@@ -685,11 +683,7 @@ export default function AirportMap({
     [aircraft, selectedAircraftId, visibleAircraft],
   );
   const selectionActive = Boolean(selectedAircraftId && selectedAircraft);
-  const renderSelectedAircraftTrace = shouldRenderSelectedAircraftTrace({
-    selectedAircraftId,
-    selectedAircraft,
-    focalAircraftId,
-  });
+  const renderSelectedAircraftTrace = false;
   const feedLoadingActive = hasActiveMapLoadingSource({
     active: loadingOverlayActive,
     sources: loadingOverlaySources,
@@ -1079,9 +1073,6 @@ export default function AirportMap({
             selectedSpotId={selectedCandidateWatchingSpotId}
             onSelectSpot={onSelectCandidateWatchingSpot}
           />
-          {renderSelectedAircraftTrace && (
-            <SelectedAircraftTrace theme={currentTheme} />
-          )}
           <MapRangeLegend />
           <UserLocationMarker location={userLocation} />
           {children}
