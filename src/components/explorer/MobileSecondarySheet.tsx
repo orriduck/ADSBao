@@ -56,9 +56,10 @@ export default function MobileSecondarySheet({
 
   useEffect(() => {
     if (!open) {
-      setActiveSnapPoint(MOBILE_SECONDARY_SHEET_DEFAULT_SNAP);
       return undefined;
     }
+
+    setActiveSnapPoint(MOBILE_SECONDARY_SHEET_DEFAULT_SNAP);
 
     const syncViewport = () => {
       const next = readViewportSnapshot();

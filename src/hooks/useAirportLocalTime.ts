@@ -1,6 +1,34 @@
 import { useEffect, useMemo, useState } from "react";
 
 const MINUTE_MS = 60_000;
+const formatterCache = new Map<string, Intl.DateTimeFormat>();
+let cachedBrowserTimeZone: string | null = null;
+
+function getBrowserTimeZone(): string {
+  if (cachedBrowserTimeZone === null) {
+    try {
+      cachedBrowserTimeZone =
+        Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    } catch {
+      cachedBrowserTimeZone = "";
+    }
+  }
+  return cachedBrowserTimeZone;
+}
+
+function getCachedFormatter(
+  key: string,
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+): Intl.DateTimeFormat {
+  let formatter = formatterCache.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, options);
+    if (formatterCache.size > 64) formatterCache.clear();
+    formatterCache.set(key, formatter);
+  }
+  return formatter;
+}
 
 export type AirportLocalTime = {
   value: string;
@@ -30,14 +58,14 @@ export function formatAirportLocalTime(
   }
 
   try {
-    const value = new Intl.DateTimeFormat("en-GB", {
+    const value = getCachedFormatter(`hm|${normalizedTimeZone}`, "en-GB", {
       hour: "2-digit",
       minute: "2-digit",
       hour12: false,
       timeZone: normalizedTimeZone,
     }).format(instant);
     const offsetName =
-      new Intl.DateTimeFormat("en-US", {
+      getCachedFormatter(`off|${normalizedTimeZone}`, "en-US", {
         timeZone: normalizedTimeZone,
         timeZoneName: "longOffset",
       })
@@ -106,7 +134,10 @@ export function formatAirportTimeComparison(
       ...time,
       timeZone: time.zone ? timeZone : "",
       date: time.zone
-        ? new Intl.DateTimeFormat(locale, { timeZone, dateStyle: "medium" }).format(instant)
+        ? getCachedFormatter(`date|${locale}|${timeZone}`, locale, {
+            timeZone,
+            dateStyle: "medium",
+          }).format(instant)
         : "",
     };
   };
@@ -124,7 +155,7 @@ export function formatAirportTimeComparison(
 }
 
 export function useAirportTimeComparison(airportTimeZone: string, locale: string) {
-  const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const browserTimeZone = getBrowserTimeZone();
   const now = useMinuteClock(`${airportTimeZone}|${browserTimeZone}`);
   return useMemo(
     () => formatAirportTimeComparison(airportTimeZone, browserTimeZone, now, locale),

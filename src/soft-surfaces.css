@@ -128,7 +128,7 @@
 }
 
 .lg-glass[data-variant="regular"] {
-    --lg-blur: 18px;
+    --lg-blur: 14px;
 }
 
 /* NON-NEGOTIABLE FONT LOCK:
@@ -444,6 +444,8 @@
     pointer-events: auto;
     border-radius: var(--soft-island-radius);
     corner-shape: round;
+    --lg-blur: 14px;
+    contain: layout style;
 }
 
 /* Outer-only ambient lift + hairline meniscus outside Glisse's painted --lg-rim
@@ -524,12 +526,12 @@
     pointer-events: none;
     opacity: 1;
     visibility: visible;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0);
     transform-origin: top left;
     will-change: transform, opacity;
     transition:
-        transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 240ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
         visibility 0ms linear 0ms;
     z-index: var(--z-index-map-panel);
 }
@@ -547,7 +549,9 @@
     max-height: calc(100dvh - 28px);
 }
 
-.sidebar-landscape-card {
+.sidebar-landscape-card,
+.sidebar-landscape-card.lg-glass {
+    --lg-blur: 12px;
     display: flex;
     flex-direction: column;
     flex: 1 1 0%;
@@ -611,42 +615,17 @@
 .airport-map-kit .airport-desktop-sidebar[data-open="false"] {
     opacity: 0;
     visibility: hidden;
-    transform: translate3d(calc(-100% - 20px), 0, 0) scale(0.965);
+    transform: translate3d(calc(-100% - 20px), 0, 0);
     pointer-events: none;
     transition:
-        transform 280ms cubic-bezier(0.32, 0.72, 0, 1),
-        opacity 200ms cubic-bezier(0.32, 0.72, 0, 1),
-        visibility 0ms linear 280ms;
-}
-
-.airport-map-kit .airport-desktop-sidebar .floating-island {
-    transition:
-        transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 240ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.airport-map-kit .airport-desktop-sidebar[data-open="true"] .floating-island:nth-child(2) {
-    transition-delay: 26ms;
-}
-
-.airport-map-kit .airport-desktop-sidebar[data-open="true"] .floating-island:nth-child(3) {
-    transition-delay: 52ms;
-}
-
-.airport-map-kit .airport-desktop-sidebar[data-open="false"] .floating-island {
-    opacity: 0;
-    transform: translate3d(-10px, 0, 0) scale(0.98);
-    transition:
-        transform 220ms cubic-bezier(0.32, 0.72, 0, 1),
-        opacity 160ms cubic-bezier(0.32, 0.72, 0, 1);
-    transition-delay: 0ms;
+        transform 260ms cubic-bezier(0.32, 0.72, 0, 1),
+        opacity 180ms cubic-bezier(0.32, 0.72, 0, 1),
+        visibility 0ms linear 260ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
 .airport-map-kit .airport-desktop-sidebar,
-.airport-map-kit .airport-desktop-sidebar[data-open="false"],
-.airport-map-kit .airport-desktop-sidebar .floating-island,
-.airport-map-kit .airport-desktop-sidebar[data-open="false"] .floating-island {
+.airport-map-kit .airport-desktop-sidebar[data-open="false"] {
         transition-duration: 0.01ms !important;
         transition-delay: 0ms !important;
         transform: none !important;
@@ -792,6 +771,7 @@
 }
 
 .mobile-status-card {
+    --lg-blur: 14px;
     pointer-events: auto;
     width: min(412px, 100%);
     padding: 13px 14px 12px;
@@ -801,18 +781,20 @@
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
+    contain: layout style;
+    will-change: transform, opacity;
     transform-origin: top center;
-    animation: mobile-status-card-expand 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: mobile-status-card-expand 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes mobile-status-card-expand {
     from {
         opacity: 0;
-        transform: scale(0.92, 0.72);
+        transform: translate3d(0, -6px, 0) scale(0.96);
     }
     to {
         opacity: 1;
-        transform: scale(1, 1);
+        transform: translate3d(0, 0, 0) scale(1);
     }
 }
 
@@ -966,8 +948,8 @@
         rgba(220, 227, 238, 0.88) 0%,
         rgba(206, 215, 230, 0.82) 100%
     );
-    -webkit-backdrop-filter: blur(16px) saturate(1.6);
-    backdrop-filter: blur(16px) saturate(1.6);
+    -webkit-backdrop-filter: blur(10px) saturate(1.5);
+    backdrop-filter: blur(10px) saturate(1.5);
     box-shadow:
         inset 0 1px 0.5px rgba(255, 255, 255, 0.8),
         inset 0 -10px 12px -8px rgba(15, 23, 34, 0.18),
@@ -1097,17 +1079,15 @@
     z-index: 0;
     background: linear-gradient(
         180deg,
-        rgba(255, 255, 255, 0.78) 0%,
-        rgba(255, 255, 255, 0.56) 100%
+        rgba(255, 255, 255, 0.82) 0%,
+        rgba(255, 255, 255, 0.62) 100%
     );
-    -webkit-backdrop-filter: blur(14px) saturate(1.8);
-    backdrop-filter: blur(14px) saturate(1.8);
     box-shadow:
         inset 0 1px 0.5px rgba(255, 255, 255, 0.92),
         inset 0 -0.5px 0 rgba(15, 23, 34, 0.08),
         0 0 0 0.5px rgba(15, 23, 34, 0.08),
         0 2px 8px rgba(15, 23, 34, 0.07);
-    will-change: transform, width;
+    will-change: transform;
 }
 
 .mobile-sheet-tabs__indicator[data-ready="true"] {
@@ -1212,11 +1192,9 @@
 .mobile-sheet-tab--solo[data-active="true"] {
     background: linear-gradient(
         180deg,
-        rgba(255, 255, 255, 0.78) 0%,
-        rgba(255, 255, 255, 0.56) 100%
+        rgba(255, 255, 255, 0.82) 0%,
+        rgba(255, 255, 255, 0.62) 100%
     );
-    -webkit-backdrop-filter: blur(14px) saturate(1.8);
-    backdrop-filter: blur(14px) saturate(1.8);
     box-shadow:
         inset 0 1px 0.5px rgba(255, 255, 255, 0.92),
         0 0 0 0.5px rgba(15, 23, 34, 0.08),
@@ -1246,11 +1224,9 @@
     corner-shape: round;
     background: linear-gradient(
         180deg,
-        rgba(255, 255, 255, 0.68) 0%,
-        rgba(255, 255, 255, 0.46) 100%
+        rgba(255, 255, 255, 0.74) 0%,
+        rgba(255, 255, 255, 0.52) 100%
     );
-    -webkit-backdrop-filter: blur(14px) saturate(1.8);
-    backdrop-filter: blur(14px) saturate(1.8);
     box-shadow:
         inset 0 1px 0.5px rgba(255, 255, 255, 0.88),
         0 0 0 0.5px rgba(15, 23, 34, 0.08),
@@ -1355,7 +1331,7 @@
     height: calc(var(--mobile-sheet-visible-height, 62dvh) - 18px);
     padding-bottom: max(12px, env(safe-area-inset-bottom));
     outline: none;
-    transition: height 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    contain: layout style;
 }
 
 .sidebar-shell--sheet {
@@ -5063,13 +5039,17 @@ button.sidebar-telemetry-pill:hover {
     }
 }
 
-.map-settings-sheet {
+.map-settings-sheet,
+.map-settings-sheet.lg-glass {
+    --lg-blur: 12px;
     position: fixed;
     display: flex;
     flex-direction: column;
     outline: none;
     border-radius: var(--soft-popover-radius);
     corner-shape: round;
+    contain: layout style;
+    will-change: transform, opacity;
 }
 
 .map-settings-sheet :is(.map-settings-inner, .map-settings-header, .map-settings-body) {
@@ -5189,14 +5169,14 @@ button.sidebar-telemetry-pill:hover {
 
 .map-settings-sheet .adsbao-glisse-segmented.lg-segmented > .lg-tab-bar-glass {
     z-index: 0;
-    background-color: rgba(118, 118, 128, 0.11) !important;
+    background-color: rgba(118, 118, 128, 0.12) !important;
     background-image: linear-gradient(
         180deg,
-        rgba(255, 255, 255, 0.42) 0%,
-        rgba(255, 255, 255, 0.18) 100%
+        rgba(255, 255, 255, 0.44) 0%,
+        rgba(255, 255, 255, 0.2) 100%
     ) !important;
-    -webkit-backdrop-filter: blur(16px) saturate(1.85) !important;
-    backdrop-filter: blur(16px) saturate(1.85) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
     box-shadow:
         inset 0 1px 2px rgba(15, 23, 34, 0.06),
         0 0 0 0.5px rgba(15, 23, 34, 0.08) !important;
@@ -5617,17 +5597,17 @@ button.sidebar-telemetry-pill:hover {
 .map-settings-sheet .map-settings-footer .lg-button:not([data-variant="filled"]) {
     background: linear-gradient(
         180deg,
-        rgba(255, 255, 255, 0.72) 0%,
-        rgba(255, 255, 255, 0.48) 100%
+        rgba(255, 255, 255, 0.76) 0%,
+        rgba(255, 255, 255, 0.54) 100%
     );
-    -webkit-backdrop-filter: blur(16px) saturate(1.8);
-    backdrop-filter: blur(16px) saturate(1.8);
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
     box-shadow:
         inset 0 1px 0.5px rgba(255, 255, 255, 0.9),
         0 0 0 0.5px rgba(15, 23, 34, 0.09),
         0 2px 8px rgba(15, 23, 34, 0.06);
     transition:
-        background 200ms cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 180ms ease,
         transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -5784,9 +5764,11 @@ button.sidebar-telemetry-pill:hover {
    - Single vertical left keyline: x = 18px across header, route, and telemetry! */
 [data-ui="mobile-preview-card"],
 .aircraft-preview-card {
+    --lg-blur: 14px;
     position: fixed;
     border-radius: 30px !important;
     corner-shape: round;
+    contain: layout style;
 }
 
 /* Strip legacy solid #fff/#000 & dot-matrix placeholder inside focused preview cards */
@@ -5934,12 +5916,10 @@ button.sidebar-telemetry-pill:hover {
     bottom: 8px !important;
     padding: 2px 7px !important;
     border-radius: 9999px !important;
-    background: rgba(15, 20, 26, 0.52) !important;
+    background: rgba(15, 20, 26, 0.64) !important;
     color: rgba(255, 255, 255, 0.92) !important;
     font-size: 9px !important;
     line-height: 1.3 !important;
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
 }
 
 [data-ui="mobile-preview-card"][data-placement="bottom-right"][data-has-top-media="true"] .mobile-preview-identity-content {
@@ -6539,13 +6519,11 @@ button.sidebar-telemetry-pill:hover {
     @keyframes apple-loading-pill-exit {
         from {
             opacity: 1;
-            transform: translateY(0) scale(1);
-            filter: blur(0px);
+            transform: translate3d(0, 0, 0) scale(1);
         }
         to {
             opacity: 0;
-            transform: translateY(-2px) scale(0.96);
-            filter: blur(6px);
+            transform: translate3d(0, -2px, 0) scale(0.96);
         }
     }
 

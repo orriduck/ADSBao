@@ -432,9 +432,6 @@ export default function MapSettingsSheet({
           "z-[var(--z-index-modal-content)]",
           mobileSheet ? "rounded-t-[28px]" : "rounded-[28px]",
           "p-0 text-atc-text",
-          mobileSheet
-            ? "data-[state=open]:translate-y-0 data-[state=open]:opacity-100 data-[state=closed]:translate-y-full data-[state=closed]:opacity-0"
-            : "data-[state=open]:translate-x-0 data-[state=open]:opacity-100 data-[state=closed]:translate-x-[calc(100%+16px)] data-[state=closed]:opacity-0",
           "motion-reduce:transition-none motion-reduce:animate-none",
         )}
       >
