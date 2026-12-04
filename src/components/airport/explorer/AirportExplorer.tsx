@@ -692,7 +692,7 @@ function AirportExplorerContent({
   return (
     <SelectedAircraftTraceProvider
       selectedAircraft={selection.selectedAircraft}
-      showSelectedTrace
+      showSelectedTrace={false}
     >
       {previewSelectionActive && (
         <Suspense fallback={null}>
