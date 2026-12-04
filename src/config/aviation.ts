@@ -5,12 +5,12 @@ export const AIRPORT_MAP_ZOOM = {
 };
 
 // 机场地图自由缩放范围(Leaflet zoom)。预设作为滑条上的吸附点。
-export const AIRPORT_MAP_ZOOM_MIN = 10;
+// Zoom 9 is the widest airport view: the 80 NM traffic ring roughly fills a
+// desktop viewport, and nearby-airport labels still fit without leader lines.
+export const AIRPORT_MAP_ZOOM_MIN = 9;
 export const AIRPORT_MAP_ZOOM_MAX = 15;
-// Full-route and recorded-trace fitting may need a continent-scale viewport.
-// This is intentionally separate from the user-facing 10–15 range slider:
-// programmatic trace views can zoom farther out, while Follow aircraft keeps
-// the familiar adjustable range.
+// Full-route and recorded-trace fitting may need a continent-scale viewport,
+// so the flight page keeps this wider floor instead of AIRPORT_MAP_ZOOM_MIN.
 export const AIRPORT_MAP_FIT_ZOOM_MIN = 2;
 
 export const AIRPORT_EXPLORER_UI_CONFIG = {

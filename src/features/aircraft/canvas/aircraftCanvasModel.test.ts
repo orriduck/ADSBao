@@ -194,6 +194,25 @@ assert.equal(
   "over",
 );
 
+// Per-point radius: a large real-size glyph is hittable on its wingtip.
+assert.equal(
+  pickAircraftAtPoint([{ id: "heavy", x: 0, y: 0, radius: 30 }], 25, 0, 17),
+  "heavy",
+);
+assert.equal(
+  pickAircraftAtPoint([{ id: "light", x: 0, y: 0, radius: 17 }], 25, 0, 30),
+  null,
+);
+
+// ── extentM: real airframe size drives the zoom size curve ───────────────
+assert.ok(
+  buildAircraftDrawDescriptor({ icao24: "a", type: "B744", velocity: 400 }, baseCtx).extentM >
+    buildAircraftDrawDescriptor({ icao24: "b", type: "C172", velocity: 100 }, baseCtx).extentM,
+);
+assert.ok(
+  buildAircraftDrawDescriptor({ icao24: "c", onGround: true, velocity: 0 }, baseCtx).extentM > 0,
+);
+
 // ── colorFor: target emphasis precedence ─────────────────────────────────
 // PRIMARY (focal) → orange accent, SECONDARY (selected) → high-contrast
 // neutral, else movement tone; focal outranks selected when a plane is both

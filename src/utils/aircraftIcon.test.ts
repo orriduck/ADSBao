@@ -1,13 +1,16 @@
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import {
+  AIRCRAFT_DEFAULT_EXTENT_M,
   isKnownAircraftIconName,
+  resolveAircraftExtentM,
   resolveAircraftIcon,
-  resolveAircraftSizeScale,
 } from "./aircraftIcon";
+import { AIRCRAFT_ICON_EXTENT_M } from "./aircraftIconExtents";
 
 const AIRCRAFT_ICON_BASE_PATH = "/icons/aircraft";
-const AIRCRAFT_BASELINE_SCALE = 1;
 
 const expectIcon = (aircraft, expectedName, expectedSource) => {
   const result = resolveAircraftIcon(aircraft);
@@ -136,42 +139,39 @@ assert.equal(isKnownAircraftIconName("b77w"), true);
 assert.equal(isKnownAircraftIconName("crj9"), true);
 assert.equal(isKnownAircraftIconName("md11"), true);
 
-// Wake-class scale resolver: A1 small aircraft stay clearly smaller than
-// A320-class A3 traffic, while A4/A5 heavies read larger on the map.
-assert.equal(resolveAircraftSizeScale({ category: "A1" }), 0.7);
-assert.equal(resolveAircraftSizeScale({ category: "A2" }), 0.8);
-assert.equal(resolveAircraftSizeScale({ category: "A3" }), 1);
-assert.equal(resolveAircraftSizeScale({ category: "A4" }), 1.25);
-assert.equal(resolveAircraftSizeScale({ category: "A5" }), 1.45);
-assert.equal(resolveAircraftSizeScale({ category: " a5 " }), 1.45);
-assert.equal(
-  resolveAircraftSizeScale({ category: "A0" }),
-  AIRCRAFT_BASELINE_SCALE,
-);
-assert.equal(
-  resolveAircraftSizeScale({ category: "A6" }),
-  AIRCRAFT_BASELINE_SCALE,
-);
-assert.equal(
-  resolveAircraftSizeScale({ category: "A7" }),
-  AIRCRAFT_BASELINE_SCALE,
-);
-assert.equal(
-  resolveAircraftSizeScale({ category: "B1" }),
-  AIRCRAFT_BASELINE_SCALE,
-);
-assert.equal(
-  resolveAircraftSizeScale({ category: "" }),
-  AIRCRAFT_BASELINE_SCALE,
-);
-assert.equal(resolveAircraftSizeScale({}), AIRCRAFT_BASELINE_SCALE);
-assert.equal(resolveAircraftSizeScale(), AIRCRAFT_BASELINE_SCALE);
+// Real-size extents come straight from the silhouette viewBoxes (metres).
+const iconDir = join(process.cwd(), "public/icons/aircraft");
+const svgNames = readdirSync(iconDir)
+  .filter((file) => file.endsWith(".svg"))
+  .map((file) => file.replace(/\.svg$/, ""));
+assert.deepEqual(Object.keys(AIRCRAFT_ICON_EXTENT_M).sort(), svgNames.sort());
+for (const name of svgNames) {
+  const svg = readFileSync(join(iconDir, `${name}.svg`), "utf8");
+  const [, , width, height] = svg
+    .match(/viewBox="([^"]+)"/)[1]
+    .trim()
+    .split(/\s+/)
+    .map(Number);
+  assert.ok(
+    Math.abs(AIRCRAFT_ICON_EXTENT_M[name] - Math.max(width, height)) <= 0.051,
+    `${name} extent matches its viewBox`,
+  );
+}
+
+// A heavy reads larger than a narrow-body, which reads larger than a light single.
+assert.equal(resolveAircraftExtentM({ type: "B744" }), AIRCRAFT_ICON_EXTENT_M.b744);
+assert.equal(resolveAircraftExtentM({ type: "A320" }), AIRCRAFT_ICON_EXTENT_M.a320);
+assert.equal(resolveAircraftExtentM({ type: "C172" }), AIRCRAFT_ICON_EXTENT_M.c172);
 assert.ok(
-  resolveAircraftSizeScale({ category: "A5" }) > AIRCRAFT_BASELINE_SCALE,
+  resolveAircraftExtentM({ type: "B744" }) > resolveAircraftExtentM({ type: "A320" }),
 );
 assert.ok(
-  resolveAircraftSizeScale({ category: "A1" }) < AIRCRAFT_BASELINE_SCALE,
+  resolveAircraftExtentM({ type: "A320" }) > resolveAircraftExtentM({ type: "C172" }),
 );
-assert.equal(AIRCRAFT_BASELINE_SCALE, 1);
+// Category-only traffic sizes like its category silhouette.
+assert.equal(resolveAircraftExtentM({ category: "A5" }), AIRCRAFT_ICON_EXTENT_M.b77w);
+assert.equal(resolveAircraftExtentM({ category: "A1" }), AIRCRAFT_ICON_EXTENT_M.c172);
+assert.equal(resolveAircraftExtentM({}), AIRCRAFT_DEFAULT_EXTENT_M);
+assert.equal(resolveAircraftExtentM({ type: "ZZZZ", category: "B1" }), AIRCRAFT_DEFAULT_EXTENT_M);
 
 console.log("aircraftIcon.test.ts ok");

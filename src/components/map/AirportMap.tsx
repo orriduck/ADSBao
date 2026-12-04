@@ -22,7 +22,6 @@ import { AIRPORT_MAP_FALLBACK_CENTER } from "../../config/airportMap";
 import {
   AIRPORT_MAP_ZOOM,
   AIRPORT_MAP_ZOOM_MAX,
-  AIRPORT_MAP_FIT_ZOOM_MIN,
 } from "../../config/aviation";
 import MapAttribution from "./MapAttribution";
 import MapLoadingOverlay, {
@@ -236,7 +235,7 @@ export default function AirportMap({
     const map = L.map(mapEl.current, {
       center: [initialCenter.lat, initialCenter.lon],
       zoom,
-      minZoom: AIRPORT_MAP_FIT_ZOOM_MIN,
+      minZoom: mapInteraction.minZoom,
       maxZoom: Math.max(AIRPORT_MAP_ZOOM_MAX, 16),
       // Continuous fractional zoom so two-finger pinch/spread scales 1:1 with
       // finger distance instead of stepping in discrete increments.
@@ -411,13 +410,14 @@ export default function AirportMap({
     map.options.scrollWheelZoom = gestureZoomMode;
     map.options.touchZoom = gestureZoomMode;
     map.options.doubleClickZoom = gestureZoomMode;
+    map.setMinZoom(mapInteraction.minZoom);
     if (mapInteraction.allowsDragging) {
       map.dragging.enable();
     } else {
       map.dragging.disable();
       mapDragRef.current = false;
     }
-  }, [mapInstance, mapInteraction.allowsDragging]);
+  }, [mapInstance, mapInteraction.allowsDragging, mapInteraction.minZoom]);
 
   useEffect(() => {
     if (typeof onMapInstanceChange !== "function") return;
@@ -866,6 +866,7 @@ export default function AirportMap({
   });
   const nearbyAirportLayerDisplay = resolveNearbyAirportLayerDisplay({
     nearbyAirports,
+    zoom: leafletZoom,
   });
   const mapVisualReady = resolveMapVisualReady({
     mapCreated: Boolean(mapInstance),

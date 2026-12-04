@@ -6,8 +6,8 @@
 
 import type { AircraftDrawDescriptor } from "./aircraftCanvasModel";
 import { getAircraftSprite } from "./aircraftSpriteCache";
+import { resolveAircraftSpriteRasterPx } from "./aircraftZoomSizeModel";
 
-const AIRCRAFT_GLYPH_BASE_PX = 20;
 const DOT_RADIUS_PX = 3.5;
 const FALLBACK_SHADOW_BLUR_PX = 2.2;
 
@@ -40,10 +40,10 @@ export function colorFor(
   return palette[d.colorKey];
 }
 
-function drawArrowPath(ctx: CanvasRenderingContext2D, scale: number) {
-  // The old vector arrow: viewBox 0 0 24 24, path M12 2 L16 20 L12 17 L8 20 Z,
-  // rendered at 20px and centred on (12,12).
-  const k = (AIRCRAFT_GLYPH_BASE_PX / 24) * scale;
+function drawArrowPath(ctx: CanvasRenderingContext2D, sizePx: number) {
+  // Vector arrow: viewBox 0 0 24 24, path M12 2 L16 20 L12 17 L8 20 Z, centred
+  // on (12,12) and drawn so the 24-unit box spans the glyph size.
+  const k = sizePx / 24;
   ctx.scale(k, k);
   ctx.translate(-12, -12);
   ctx.beginPath();
@@ -63,6 +63,7 @@ export function drawAircraftGlyph(
   displayedHeadingDeg: number,
   palette: AircraftCanvasPalette,
   dpr: number,
+  sizePx: number,
 ) {
   const color = colorFor(d, palette);
   ctx.save();
@@ -81,29 +82,23 @@ export function drawAircraftGlyph(
 
   ctx.translate(x, y);
   ctx.rotate((displayedHeadingDeg * Math.PI) / 180);
-  const scale = d.sizeScale || 1;
+  const rasterPx = resolveAircraftSpriteRasterPx(sizePx);
 
   const sprite =
     d.kind === "silhouette"
-      ? getAircraftSprite(
-          d.iconSrc,
-          color,
-          palette.halo,
-          AIRCRAFT_GLYPH_BASE_PX,
-          dpr,
-        )
+      ? getAircraftSprite(d.iconSrc, color, palette.halo, rasterPx, dpr)
       : null;
 
   if (sprite) {
     // Sprite already carries the baked drop-shadow — plain drawImage, no shadow.
-    const s = sprite.sizeCss * scale;
+    const s = sprite.sizeCss * (sizePx / rasterPx);
     ctx.drawImage(sprite.canvas, -s / 2, -s / 2, s, s);
   } else {
     // Arrow fallback (no silhouette, or sprite still loading).
     ctx.shadowColor = palette.halo;
     ctx.shadowBlur = FALLBACK_SHADOW_BLUR_PX;
     ctx.fillStyle = color;
-    drawArrowPath(ctx, scale);
+    drawArrowPath(ctx, sizePx);
     ctx.fill();
   }
   ctx.restore();
@@ -116,11 +111,11 @@ export function drawAircraftLabel(
   x: number,
   y: number,
   palette: AircraftCanvasPalette,
+  sizePx: number,
 ) {
   if (!d.label) return;
   const color = colorFor(d, palette);
-  const scale = d.sizeScale || 1;
-  const lx = x + (AIRCRAFT_GLYPH_BASE_PX / 2) * scale + 3;
+  const lx = x + sizePx / 2 + 3;
   ctx.save();
   ctx.globalAlpha = d.opacity;
   ctx.textBaseline = "middle";

@@ -28,6 +28,7 @@ import {
   buildDrawList,
   pickAircraftAtPoint,
   type AircraftDrawDescriptor,
+  type HitTestPoint,
 } from "../../features/aircraft/canvas/aircraftCanvasModel";
 import {
   colorFor,
@@ -42,6 +43,10 @@ import {
 import { recordAircraftCanvasFrame } from "../../features/aircraft/canvas/aircraftCanvasPerfMonitor";
 import { resolveAircraftCanvasDpr } from "../../features/aircraft/canvas/aircraftCanvasResolution";
 import {
+  createAircraftSizer,
+  resolveAircraftHitRadiusPx,
+} from "../../features/aircraft/canvas/aircraftZoomSizeModel";
+import {
   getAircraft3DMesh,
   getHelicopterRotorMounts,
   setAircraft3DMeshReadyCallback,
@@ -52,9 +57,7 @@ import {
   type Aircraft3DRenderItem,
 } from "../../features/aircraft/webgl/aircraft3DRenderer";
 
-const HIT_RADIUS_PX = 17; // matches the old 34px invisible hit target
 const ATTITUDE_TAU_S = 0.2; // frame-rate-independent attitude damping constant
-const AIRCRAFT_3D_BASE_PX = 26;
 const MOUSEMOVE_THROTTLE_MS = 60;
 
 // Per-layer motion cadence — native display rAF (0ms throttle = 60/120fps) at
@@ -66,6 +69,20 @@ function resolveMotionIntervalMs(map: any, isFocal: boolean) {
   if (zoom >= 11) return 0;
   if (zoom >= 9) return 28;
   return 55;
+}
+
+function mapSizer(map: any) {
+  const zoom = typeof map?.getZoom === "function" ? map.getZoom() : undefined;
+  const lat = typeof map?.getCenter === "function" ? map.getCenter()?.lat : 0;
+  return createAircraftSizer(zoom, lat);
+}
+
+function prefersCoarsePointer() {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(pointer: coarse)").matches
+  );
 }
 
 function latLngFinite(lat: any, lon: any) {
@@ -306,6 +323,7 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
     const dpr = this._dpr;
     const renderer3D: Aircraft3DRenderer | null = this._renderer3D;
     const use3D = Boolean(renderer3D?.available);
+    const sizeFor = mapSizer(map);
     const items3D: Aircraft3DRenderItem[] = [];
     const hitPoints: { id: string; x: number; y: number }[] = [];
     let anyAnimating = false;
@@ -336,6 +354,7 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
         continue;
       }
 
+      const sizePx = sizeFor(d.extentM);
       const targetAttitude = calculateAircraftAttitude(motion, now);
       const attitude = this._easeAttitude(
         d.id,
@@ -361,7 +380,7 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
             mesh,
             x: lp.x - b.min.x,
             y: lp.y - b.min.y,
-            sizePx: AIRCRAFT_3D_BASE_PX * (d.sizeScale || 1),
+            sizePx,
             headingDeg: attitude.headingDeg,
             bankDeg: attitude.bankDeg,
             pitchDeg: attitude.pitchDeg,
@@ -397,9 +416,10 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
           attitude.headingDeg,
           palette,
           dpr,
+          sizePx,
         );
       }
-      if (d.showLabel) drawAircraftLabel(ctx, d, lp.x, lp.y, palette);
+      if (d.showLabel) drawAircraftLabel(ctx, d, lp.x, lp.y, palette, sizePx);
       drawn += 1;
       if (animating) anyAnimating = true;
       const cp = map.layerPointToContainerPoint(lp);
@@ -470,7 +490,9 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
   // positions so it matches what's on screen even between throttled draws.
   hitTest(containerPoint: any) {
     if (!this._map) return null;
-    const points: { id: string; x: number; y: number }[] = [];
+    const sizeFor = mapSizer(this._map);
+    const coarse = prefersCoarsePointer();
+    const points: HitTestPoint[] = [];
     for (let i = 0; i < this._drawList.length; i += 1) {
       const d: AircraftDrawDescriptor = this._drawList[i];
       const motion = this._motion.get(d.id);
@@ -486,14 +508,14 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
         : displayedPosition;
       if (!pos) continue;
       const cp = this._map.latLngToContainerPoint([pos.lat, pos.lon]);
-      points.push({ id: d.id, x: cp.x, y: cp.y });
+      points.push({
+        id: d.id,
+        x: cp.x,
+        y: cp.y,
+        radius: resolveAircraftHitRadiusPx(sizeFor(d.extentM), coarse),
+      });
     }
-    return pickAircraftAtPoint(
-      points,
-      containerPoint.x,
-      containerPoint.y,
-      HIT_RADIUS_PX,
-    );
+    return pickAircraftAtPoint(points, containerPoint.x, containerPoint.y, 0);
   },
 });
 

@@ -10,8 +10,8 @@
 import { SLOW_AIRCRAFT_THRESHOLD_KT } from "../../../utils/aircraftMotion";
 import { DEPARTURE, ARRIVAL } from "../../../utils/aircraftMovement";
 import {
+  resolveAircraftExtentM,
   resolveAircraftIcon,
-  resolveAircraftSizeScale,
 } from "../../../utils/aircraftIcon";
 import {
   getAircraftIdentity,
@@ -30,7 +30,8 @@ export interface AircraftDrawDescriptor {
   iconName: string;
   iconSrc: string;
   colorKey: AircraftColorKey;
-  sizeScale: number;
+  /** Real largest extent (wingspan or length) in metres; sizes the glyph per zoom. */
+  extentM: number;
   headingDeg: number;
   opacity: number;
   selected: boolean;
@@ -81,7 +82,6 @@ export function buildAircraftDrawDescriptor(
     : showArrow
       ? "arrow"
       : "dot";
-  const sizeScale = showArrow ? resolveAircraftSizeScale(aircraft) : 1;
   // The focal (page-subject) target is never dimmed — it always renders at
   // full opacity so the primary signal stays prominent regardless of filters.
   const emphasis = resolveAircraftContextEmphasis({
@@ -107,7 +107,7 @@ export function buildAircraftDrawDescriptor(
     iconName: silhouette?.name ?? "",
     iconSrc: silhouette?.src ?? "",
     colorKey: resolveAircraftColorKey(aircraft, showArrow),
-    sizeScale,
+    extentM: resolveAircraftExtentM(aircraft),
     headingDeg: Number(aircraft?.track) || 0,
     opacity,
     selected,
@@ -155,9 +155,11 @@ export interface HitTestPoint {
   id: string;
   x: number;
   y: number;
+  /** Per-point hit radius; falls back to the shared radius argument. */
+  radius?: number;
 }
 
-// Nearest drawn aircraft within `radius` px of (px, py), or null. Ties broken by
+// Nearest drawn aircraft within its radius (or `radius` px) of (px, py), or null. Ties broken by
 // later draw order (the plane visually on top), matching the old "topmost DOM
 // marker wins the click" behaviour.
 export function pickAircraftAtPoint(
@@ -166,7 +168,6 @@ export function pickAircraftAtPoint(
   py: number,
   radius: number,
 ): string | null {
-  const r2 = radius * radius;
   let bestId: string | null = null;
   let bestDist = Infinity;
   for (let i = 0; i < points.length; i += 1) {
@@ -174,6 +175,8 @@ export function pickAircraftAtPoint(
     const dx = p.x - px;
     const dy = p.y - py;
     const d2 = dx * dx + dy * dy;
+    const r = p.radius ?? radius;
+    const r2 = r * r;
     // `<=` so a later (visually-on-top) plane at the same distance wins.
     if (d2 <= r2 && d2 <= bestDist) {
       bestDist = d2;

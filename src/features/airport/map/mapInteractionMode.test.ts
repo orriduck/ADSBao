@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  AIRPORT_MAP_FIT_ZOOM_MIN,
+  AIRPORT_MAP_ZOOM_MIN,
+} from "../../../config/aviation";
+import {
   AirportMapInteractionMode,
   resolveAirportMapInteraction,
 } from "./mapInteractionMode";
@@ -12,6 +16,7 @@ test("airport exploration keeps bounded map dragging enabled", () => {
       allowsDragging: true,
       constrainsViewportToNearbyTraffic: true,
       showsNearbyTrafficBoundary: true,
+      minZoom: AIRPORT_MAP_ZOOM_MIN,
     },
   );
 });
@@ -23,6 +28,7 @@ test("flight tracking locks the map view", () => {
       allowsDragging: false,
       constrainsViewportToNearbyTraffic: false,
       showsNearbyTrafficBoundary: false,
+      minZoom: AIRPORT_MAP_FIT_ZOOM_MIN,
     },
   );
 });
@@ -34,6 +40,12 @@ test("Here locks the viewport to the GPS position without a draggable boundary",
       allowsDragging: false,
       constrainsViewportToNearbyTraffic: false,
       showsNearbyTrafficBoundary: false,
+      minZoom: AIRPORT_MAP_ZOOM_MIN,
     },
   );
+});
+
+test("airport views cap zoom-out at zoom 9 while flight routes can fit continents", () => {
+  assert.equal(AIRPORT_MAP_ZOOM_MIN, 9);
+  assert.ok(AIRPORT_MAP_FIT_ZOOM_MIN < AIRPORT_MAP_ZOOM_MIN);
 });
