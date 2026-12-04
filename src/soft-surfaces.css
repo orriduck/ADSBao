@@ -753,13 +753,12 @@
     color: var(--soft-label);
 }
 
-/* Long-press expanded Dynamic Island Airport Status Card */
+/* Dynamic Island status card: morphs out of the pill (useStatusIslandMorph) */
 .mobile-status-card-backdrop {
     position: fixed;
     inset: 0;
     z-index: calc(var(--z-index-map-ui-floating) - 1);
     background: rgb(15 23 34 / 0.16);
-    animation: mobile-status-backdrop-in 180ms ease-out both;
 }
 
 :root[data-theme="dark"] .mobile-status-card-backdrop {
@@ -768,6 +767,14 @@
 
 .mobile-primary-pill-anchor--expanded {
     z-index: calc(var(--z-index-map-ui-floating) + 2);
+}
+
+.mobile-primary-pill-anchor[data-island="open"] {
+    z-index: calc(var(--z-index-map-ui-floating) + 3);
+}
+
+.mobile-primary-pill-anchor[data-island="open"] .mobile-primary-pill {
+    pointer-events: none;
 }
 
 .mobile-status-card {
@@ -782,26 +789,9 @@
     -webkit-user-select: none;
     -webkit-touch-callout: none;
     contain: layout style;
-    will-change: transform, opacity;
-    transform-origin: top center;
-    animation: mobile-status-card-expand 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: transform, clip-path;
 }
 
-@keyframes mobile-status-card-expand {
-    from {
-        opacity: 0;
-        transform: translate3d(0, -6px, 0) scale(0.96);
-    }
-    to {
-        opacity: 1;
-        transform: translate3d(0, 0, 0) scale(1);
-    }
-}
-
-@keyframes mobile-status-backdrop-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
-}
 .mobile-status-card__header {
     display: flex;
     align-items: center;
