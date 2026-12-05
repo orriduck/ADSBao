@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 
-import { buildRunwayGroundLightingCollection } from "./runwayGroundLightingModel";
+import { AIRPORT_MAP_ZOOM, AIRPORT_MAP_ZOOM_MAX } from "../../../config/aviation";
+import {
+  buildRunwayGroundLightingCollection,
+  runwayEdgeGapPx,
+  runwayLightLineStyle,
+} from "./runwayGroundLightingModel";
 
 // A ~3 km straight runway near KBOS, north–south, ~60 m wide.
 const runway = (overrides: Record<string, any> = {}) => ({
@@ -66,6 +71,38 @@ const [wa, wb] = whiteEdge.geometry.coordinates;
 assert.ok(
   Math.abs(wb[1] - wa[1]) > 0.013,
   "white middle dominates the amber caution zones",
+);
+
+// Light sizes follow the runway's on-screen width. At the first lit zoom a
+// 45 m runway is ~4.5 px wide; a fixed 6.2 px halo merged both edges into one
+// row of blobs there.
+const kbosRunway = buildRunwayGroundLightingCollection({
+  runways: [runway({ widthFt: 150 })],
+}).features.find((f: Record<string, any>) => f.properties.role === "edge");
+const gapAtFirstLitZoom = runwayEdgeGapPx(kbosRunway.properties, AIRPORT_MAP_ZOOM.detail);
+assert.ok(gapAtFirstLitZoom > 4 && gapAtFirstLitZoom < 5, `edge gap ${gapAtFirstLitZoom}`);
+for (const role of ["edge", "edge-caution", "centerline"]) {
+  const halo = runwayLightLineStyle(role, gapAtFirstLitZoom, "halo");
+  const core = runwayLightLineStyle(role, gapAtFirstLitZoom, "core");
+  assert.ok(halo.weight < gapAtFirstLitZoom, `${role} halo stays inside the edge gap`);
+  assert.ok(core.weight >= 0.7 && core.weight <= halo.weight, `${role} core stays visible`);
+}
+
+// Sizes grow without a jump and settle at the full-detail style when zoomed in.
+let previous = 0;
+for (let zoom = AIRPORT_MAP_ZOOM.detail; zoom <= AIRPORT_MAP_ZOOM_MAX; zoom += 0.25) {
+  const { weight } = runwayLightLineStyle("edge", runwayEdgeGapPx(kbosRunway.properties, zoom), "halo");
+  assert.ok(weight >= previous, `halo weight never shrinks while zooming in (z${zoom})`);
+  previous = weight;
+}
+const fullDetailGap = runwayEdgeGapPx(kbosRunway.properties, AIRPORT_MAP_ZOOM_MAX);
+assert.deepEqual(
+  {
+    core: runwayLightLineStyle("edge", fullDetailGap, "core").weight,
+    halo: runwayLightLineStyle("edge", fullDetailGap, "halo").weight,
+    dash: runwayLightLineStyle("edge", fullDetailGap, "core").dashArray,
+  },
+  { core: 2, halo: 6.2, dash: "1 7" },
 );
 
 console.log("runwayGroundLightingModel: all assertions passed");

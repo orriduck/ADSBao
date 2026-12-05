@@ -21,6 +21,7 @@ import {
   runwayWidthMeters,
   type Coordinate2D,
 } from "./runwayAnnotationModel";
+import { clamp } from "../../../utils/math";
 
 // Last ~20% of the runway at each end is the amber caution zone, capped so very
 // long runways still keep a dominant white middle.
@@ -35,20 +36,30 @@ const isCoordinate2D = (value: unknown): value is Coordinate2D =>
   Number.isFinite(value[0]) &&
   Number.isFinite(value[1]);
 
+type RunwayLightProperties = {
+  runwayId: unknown;
+  widthMeters: number;
+  lat: number;
+};
+
 const lineFeature = (
   coordinates: Coordinate2D[],
   role: string,
-  runwayId: unknown,
+  runway: RunwayLightProperties,
 ) => ({
   type: "Feature" as const,
   geometry: { type: "LineString" as const, coordinates },
-  properties: { role, runwayId },
+  properties: { role, ...runway },
 });
 
-const pointFeature = (coordinate: Coordinate2D, role: string, runwayId: unknown) => ({
+const pointFeature = (
+  coordinate: Coordinate2D,
+  role: string,
+  runway: RunwayLightProperties,
+) => ({
   type: "Feature" as const,
   geometry: { type: "Point" as const, coordinates: coordinate },
-  properties: { role, runwayId },
+  properties: { role, ...runway },
 });
 
 // A straight runway edge offset to one side, split by arc length into
@@ -62,7 +73,7 @@ const edgeSegmentsForSide = (
   halfWidthMeters: number,
   side: number,
   cautionFraction: number,
-  runwayId: unknown,
+  runway: RunwayLightProperties,
 ) => {
   const at = (progress: number) =>
     offsetCoordinate(
@@ -73,9 +84,9 @@ const edgeSegmentsForSide = (
   const near = cautionFraction;
   const far = 1 - cautionFraction;
   return [
-    lineFeature([at(0), at(near)], "edge-caution", runwayId),
-    lineFeature([at(near), at(far)], "edge", runwayId),
-    lineFeature([at(far), at(1)], "edge-caution", runwayId),
+    lineFeature([at(0), at(near)], "edge-caution", runway),
+    lineFeature([at(near), at(far)], "edge", runway),
+    lineFeature([at(far), at(1)], "edge-caution", runway),
   ];
 };
 
@@ -95,7 +106,11 @@ const runwayLightingFeatures = (runway: Record<string, any>) => {
     CAUTION_MAX_METERS / vector.length,
     0.45,
   );
-  const runwayId = runway?.id;
+  const lightProperties: RunwayLightProperties = {
+    runwayId: runway?.id,
+    widthMeters: halfWidth * 2,
+    lat: (start[1] + end[1]) / 2,
+  };
   const features: Record<string, any>[] = [];
 
   // Two dashed edges (white middle + amber ends).
@@ -108,13 +123,13 @@ const runwayLightingFeatures = (runway: Record<string, any>) => {
         halfWidth,
         side,
         cautionFraction,
-        runwayId,
+        lightProperties,
       ),
     );
   }
 
   // Faint dashed centerline.
-  features.push(lineFeature([start, end], "centerline", runwayId));
+  features.push(lineFeature([start, end], "centerline", lightProperties));
 
   // Transverse end bar + REIL strobe pair at each physical end.
   for (const endpoint of [start, end]) {
@@ -125,13 +140,13 @@ const runwayLightingFeatures = (runway: Record<string, any>) => {
           offsetCoordinate(endpoint, vector, -halfWidth),
         ],
         "endbar",
-        runwayId,
+        lightProperties,
       ),
     );
     const reilOffset = halfWidth + REIL_OUTBOARD_METERS;
     features.push(
-      pointFeature(offsetCoordinate(endpoint, vector, reilOffset), "reil", runwayId),
-      pointFeature(offsetCoordinate(endpoint, vector, -reilOffset), "reil", runwayId),
+      pointFeature(offsetCoordinate(endpoint, vector, reilOffset), "reil", lightProperties),
+      pointFeature(offsetCoordinate(endpoint, vector, -reilOffset), "reil", lightProperties),
     );
   }
 
@@ -150,3 +165,116 @@ export const buildRunwayGroundLightingCollection = (
   );
   return { type: "FeatureCollection" as const, features };
 };
+
+// Light sizes are pixels but runway width is meters, so a fixed style merges
+// the two edge rows into beads once the runway is only a few pixels wide.
+// Everything scales with the on-screen edge gap and reaches full size when the
+// edges are FULL_DETAIL_EDGE_GAP_PX apart.
+const EARTH_CIRCUMFERENCE_METERS = 40_075_016.686;
+const FULL_DETAIL_EDGE_GAP_PX = 10;
+const MIN_LIGHT_SCALE = 0.35;
+const MIN_DASH_SCALE = 0.6;
+const HALO_WIDTH_FACTOR = 3.1;
+const MAX_HALO_EDGE_GAP_FRACTION = 0.7;
+
+export const metersPerPixelAt = (lat: number, zoom: number) =>
+  (EARTH_CIRCUMFERENCE_METERS * Math.cos((lat * Math.PI) / 180)) /
+  (256 * 2 ** zoom);
+
+export const runwayEdgeGapPx = (
+  properties: Record<string, any> | null | undefined,
+  zoom: number,
+) => {
+  const widthMeters = Number(properties?.widthMeters);
+  const lat = Number(properties?.lat);
+  if (!Number.isFinite(widthMeters) || !Number.isFinite(lat) || !Number.isFinite(zoom)) {
+    return FULL_DETAIL_EDGE_GAP_PX;
+  }
+  return widthMeters / metersPerPixelAt(lat, zoom);
+};
+
+const lightScaleForEdgeGap = (edgeGapPx: number) =>
+  clamp(edgeGapPx / FULL_DETAIL_EDGE_GAP_PX, MIN_LIGHT_SCALE, 1);
+
+type RunwayLightRoleStyle = {
+  color: string;
+  weight: number;
+  minWeight: number;
+  opacity: number;
+  haloOpacity: number;
+  dash?: [number, number];
+  lineCap: "round" | "butt";
+};
+
+const RUNWAY_LIGHT_ROLE_STYLE: Record<string, RunwayLightRoleStyle> = {
+  edge: {
+    color: "var(--atc-runway-light-white)",
+    weight: 2,
+    minWeight: 1,
+    opacity: 0.95,
+    haloOpacity: 0.28,
+    dash: [1, 7],
+    lineCap: "round",
+  },
+  "edge-caution": {
+    color: "var(--atc-runway-light-amber)",
+    weight: 2,
+    minWeight: 1,
+    opacity: 0.97,
+    haloOpacity: 0.28,
+    dash: [1, 7],
+    lineCap: "round",
+  },
+  centerline: {
+    color: "var(--atc-runway-light-white)",
+    weight: 1.1,
+    minWeight: 0.7,
+    opacity: 0.55,
+    haloOpacity: 0.16,
+    dash: [3, 6],
+    lineCap: "butt",
+  },
+  endbar: {
+    color: "var(--atc-runway-light-green)",
+    weight: 2.6,
+    minWeight: 1.2,
+    opacity: 0.96,
+    haloOpacity: 0.28,
+    lineCap: "round",
+  },
+};
+
+const REIL_RADIUS_PX = 1.8;
+const MIN_REIL_RADIUS_PX = 1;
+
+const roundPx = (value: number) => Math.round(value * 100) / 100;
+
+export const runwayLightLineStyle = (
+  role: unknown,
+  edgeGapPx: number,
+  pass: "halo" | "core",
+) => {
+  const base = RUNWAY_LIGHT_ROLE_STYLE[String(role)] || RUNWAY_LIGHT_ROLE_STYLE.edge;
+  const scale = lightScaleForEdgeGap(edgeGapPx);
+  const coreWeight = Math.max(base.weight * scale, base.minWeight);
+  const haloWeight = Math.max(
+    Math.min(coreWeight * HALO_WIDTH_FACTOR, edgeGapPx * MAX_HALO_EDGE_GAP_FRACTION),
+    coreWeight,
+  );
+  const dashScale = Math.max(scale, MIN_DASH_SCALE);
+  const halo = pass === "halo";
+  return {
+    fill: false,
+    color: base.color,
+    weight: roundPx(halo ? haloWeight : coreWeight),
+    opacity: halo ? base.haloOpacity : base.opacity,
+    dashArray: base.dash
+      ? base.dash.map((part) => roundPx(part * dashScale)).join(" ")
+      : undefined,
+    lineCap: halo ? "round" : base.lineCap,
+    lineJoin: "round",
+  };
+};
+
+export const runwayReilRadius = (edgeGapPx: number) =>
+  roundPx(Math.max(REIL_RADIUS_PX * lightScaleForEdgeGap(edgeGapPx), MIN_REIL_RADIUS_PX));

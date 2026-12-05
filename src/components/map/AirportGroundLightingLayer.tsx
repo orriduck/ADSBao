@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import L from "leaflet";
 import { AIRPORT_MAP_PANES } from "../../config/airportMap";
 import { ZOOM_DETAIL } from "../../utils/airportMapDisplay";
@@ -7,7 +7,12 @@ import {
   buildRenderableAirportSurfaceFeatureCollection,
   buildRunwayMapFromSurfaceMap,
 } from "../../features/airport/map/runwayAnnotationModel";
-import { buildRunwayGroundLightingCollection } from "../../features/airport/map/runwayGroundLightingModel";
+import {
+  buildRunwayGroundLightingCollection,
+  runwayEdgeGapPx,
+  runwayLightLineStyle,
+  runwayReilRadius,
+} from "../../features/airport/map/runwayGroundLightingModel";
 import {
   safeAddToMap,
   safeRemoveFromMap,
@@ -23,38 +28,6 @@ import { useMapInstance } from "./MapContext";
 
 const REIL_FLASH_MS = 640;
 const REIL_ON_OPACITY = 0.95;
-
-// Style by feature `role` from runwayGroundLightingModel. Colors are CSS tokens
-// so a [data-theme] flip retints without a rebuild.
-const RUNWAY_LIGHT_LINE_STYLE: Record<string, Record<string, any>> = {
-  edge: {
-    color: "var(--atc-runway-light-white)",
-    weight: 2,
-    opacity: 0.95,
-    dashArray: "1 7",
-    lineCap: "round",
-  },
-  "edge-caution": {
-    color: "var(--atc-runway-light-amber)",
-    weight: 2,
-    opacity: 0.97,
-    dashArray: "1 7",
-    lineCap: "round",
-  },
-  centerline: {
-    color: "var(--atc-runway-light-white)",
-    weight: 1.1,
-    opacity: 0.55,
-    dashArray: "3 6",
-    lineCap: "butt",
-  },
-  endbar: {
-    color: "var(--atc-runway-light-green)",
-    weight: 2.6,
-    opacity: 0.96,
-    lineCap: "round",
-  },
-};
 
 const TAXIWAY_BLUE_STYLE = {
   color: "var(--atc-runway-light-blue)",
@@ -73,6 +46,12 @@ const TAXIWAY_GREEN_STYLE = {
   fill: false,
 };
 
+const runwayLightStyle = (pass: "halo" | "core", zoom: number) => (feature: any) => {
+  const edgeGap = runwayEdgeGapPx(feature?.properties, zoom);
+  if (feature?.geometry?.type === "Point") return { radius: runwayReilRadius(edgeGap) };
+  return runwayLightLineStyle(feature?.properties?.role, edgeGap, pass);
+};
+
 const isTaxiwayFeature = (feature: Record<string, any>) => {
   const kind = String(feature?.properties?.kind || "");
   return kind === "taxiway" || kind === "taxilane";
@@ -85,6 +64,9 @@ export default function AirportGroundLightingLayer({
   zoom,
 }: Record<string, any>) {
   const map = useMapInstance();
+  const zoomRef = useRef(Number(zoom));
+  zoomRef.current = Number(zoom);
+  const runwayLayersRef = useRef<any[]>([]);
 
   // Night lighting only renders in the dark theme, at airport-detail zoom and
   // closer. This boolean is the primary perf guard — below the threshold nothing
@@ -142,60 +124,40 @@ export default function AirportGroundLightingLayer({
       );
     }
 
-    // Runway edges / centerline / end bars: draw a lightweight vector halo
-    // pass under the crisp core lights (zero full-pane CSS blur cost at 120fps)
-    // + REIL strobes (points).
+    // Runway edges / centerline / end bars: a lightweight vector halo pass
+    // under the crisp core lights (no full-pane CSS blur) + REIL strobes.
+    // Sizes follow the on-screen runway width; the zoom effect below restyles.
+    const runwayLayers: any[] = [];
     if (runwayLighting.features.length) {
-      group.addLayer(
-        L.geoJSON(runwayLighting as any, {
-          renderer,
-          interactive: false,
-          filter: (feature: any) => feature?.geometry?.type !== "Point",
-          style: (feature: any) => {
-            const role = String(feature?.properties?.role || "edge");
-            const base = RUNWAY_LIGHT_LINE_STYLE[role] || RUNWAY_LIGHT_LINE_STYLE.edge;
-            return {
-              fill: false,
-              lineJoin: "round",
-              lineCap: "round",
-              color: base.color,
-              weight: (base.weight || 2) * 3.1,
-              opacity: role === "centerline" ? 0.16 : 0.28,
-              dashArray: base.dashArray,
-            };
-          },
-        } as any),
-      );
-      group.addLayer(
-        L.geoJSON(runwayLighting as any, {
-          renderer,
-          interactive: false,
-          style: (feature: any) => {
-            const role = String(feature?.properties?.role || "edge");
-            return {
-              fill: false,
-              lineJoin: "round",
-              ...(RUNWAY_LIGHT_LINE_STYLE[role] || RUNWAY_LIGHT_LINE_STYLE.edge),
-            };
-          },
-          pointToLayer: (feature: any, latlng: any) => {
-            const marker = L.circleMarker(latlng, {
-              renderer,
-              interactive: false,
-              radius: 1.8,
-              color: "var(--atc-runway-light-white)",
-              fillColor: "var(--atc-runway-light-white)",
-              fill: true,
-              fillOpacity: REIL_ON_OPACITY,
-              opacity: REIL_ON_OPACITY,
-              stroke: false,
-              weight: 0,
-            } as any);
-            if (feature?.properties?.role === "reil") reilMarkers.push(marker);
-            return marker;
-          },
-        } as any),
-      );
+      const halo = L.geoJSON(runwayLighting as any, {
+        renderer,
+        interactive: false,
+        filter: (feature: any) => feature?.geometry?.type !== "Point",
+        style: runwayLightStyle("halo", zoomRef.current),
+      } as any);
+      const core = L.geoJSON(runwayLighting as any, {
+        renderer,
+        interactive: false,
+        style: runwayLightStyle("core", zoomRef.current),
+        pointToLayer: (feature: any, latlng: any) => {
+          const marker = L.circleMarker(latlng, {
+            renderer,
+            interactive: false,
+            color: "var(--atc-runway-light-white)",
+            fillColor: "var(--atc-runway-light-white)",
+            fill: true,
+            fillOpacity: REIL_ON_OPACITY,
+            opacity: REIL_ON_OPACITY,
+            stroke: false,
+            weight: 0,
+          } as any);
+          if (feature?.properties?.role === "reil") reilMarkers.push(marker);
+          return marker;
+        },
+      } as any);
+      group.addLayer(halo);
+      group.addLayer(core);
+      runwayLayers.push(halo, core);
     }
 
     const added = safeAddToMap(group, map, { label: "AirportGroundLightingLayer" });
@@ -203,6 +165,7 @@ export default function AirportGroundLightingLayer({
       renderer.remove();
       return undefined;
     }
+    runwayLayersRef.current = runwayLayers;
 
     // REIL flash: one shared ~1.5 Hz timer toggling a few points. Honors
     // prefers-reduced-motion (left steady-on). Touches only the REIL elements,
@@ -228,11 +191,20 @@ export default function AirportGroundLightingLayer({
     }
 
     return () => {
+      runwayLayersRef.current = [];
       if (flashTimer) window.clearInterval(flashTimer);
       safeRemoveFromMap(group, map);
       renderer.remove();
     };
   }, [map, lightsVisible, runwayLighting, taxiwayLines]);
+
+  useEffect(() => {
+    const numericZoom = Number(zoom);
+    const [halo, core] = runwayLayersRef.current;
+    if (!halo || !core || !Number.isFinite(numericZoom)) return;
+    halo.setStyle(runwayLightStyle("halo", numericZoom));
+    core.setStyle(runwayLightStyle("core", numericZoom));
+  }, [zoom, lightsVisible, runwayLighting]);
 
   return null;
 }
