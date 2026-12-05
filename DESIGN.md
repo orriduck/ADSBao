@@ -36,6 +36,13 @@ another card treatment.
 - Replace continuous vertical rails with small icon or identifier tiles. The
   36px rail primitive remains available for dense secondary content, but the
   main identity and metric layout no longer requires a 48px reading axis.
+- Glass-to-solid panels (`.glass-solid`): focus cards and the desktop airport
+  header island are a solid `--soft-paper` plate at the top that turns into
+  clear, refracting Glisse glass at the bottom. Identity text sits on the
+  solid part; chips and glass buttons sit on the glass part with a denser
+  chip fill. Home cards repeat the gradient without refraction. Keep these
+  panels under Glisse's 80,000 px² bend limit; larger glass only frosts, as
+  every glass does in Safari and the iOS PWA.
 - Search fields read as recessed rounded controls. Settings form compact
   groups with quiet separators. Every interactive element retains visible
   keyboard focus and its existing selected/expanded state.
@@ -97,7 +104,8 @@ spacing with clearance for the mobile dock, without decorative boundary text.
   view grid, single-choice dropdowns, base-map rows) sits under a clear Glisse
   lens (`GlassLens`) with no outline and no fill of its own. Its bend and
   dispersion mark the selection, and it slides on Glisse's spring. Glisse
-  refraction stays off page-wide; only these lenses opt back in.
+  refraction stays off page-wide; only these lenses and the glass-to-solid
+  panels opt back in.
 - Loading surfaces mirror the rounded identity and metric-group geometry.
 
 ## Visual review

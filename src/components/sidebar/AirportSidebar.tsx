@@ -254,8 +254,9 @@ export default function AirportSidebar({
     <div className="sidebar-header-deck pointer-events-auto">
       {timeStatusBar}
       <Glass
-        variant="regular"
-        className="floating-island sidebar-header-island"
+        variant="clear"
+        data-glisse-refraction="on"
+        className="floating-island sidebar-header-island glass-solid"
       >
         {headerBody}
       </Glass>

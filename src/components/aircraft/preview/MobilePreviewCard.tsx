@@ -92,7 +92,8 @@ export default function MobilePreviewCard({
 
   return (
     <Glass
-      variant="regular"
+      variant="clear"
+      data-glisse-refraction="on"
       role="complementary"
       aria-label={ariaLabel}
       data-density={compact ? "compact" : undefined}
@@ -124,7 +125,7 @@ export default function MobilePreviewCard({
               ],
         "select-none pointer-events-none",
         "app-preview-transition mobile-preview-card-enter",
-        "rounded-[28px] text-atc-text",
+        "glass-solid rounded-[28px] text-atc-text",
         "flex flex-col gap-0",
         compact &&
           placement === "top" &&

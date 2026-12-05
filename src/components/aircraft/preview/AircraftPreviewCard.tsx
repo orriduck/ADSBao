@@ -259,10 +259,11 @@ export default function AircraftPreviewCard({
     <>
       {entity && !isMobile && !preferMobilePreview && !isAircraftPreview && (
         <Glass
-          variant="regular"
+          variant="clear"
+          data-glisse-refraction="on"
           role="complementary"
           key={identityKey}
-          className={`aircraft-preview-card app-preview-transition aircraft-preview-card--desktop-reveal ${
+          className={`glass-solid aircraft-preview-card app-preview-transition aircraft-preview-card--desktop-reveal ${
             !isAirport && !isNavaid && !isReportingPoint && hasPhoto
               ? "aircraft-preview-card--has-photo"
               : ""
