@@ -4,21 +4,20 @@
 //
 // Each silhouette SVG is rasterised once and baked into a white painted-model
 // sprite: a soft height map from the blurred alpha gives per-pixel normals,
-// lit by the screen-fixed key light for the sprite's light bucket, over a soft
-// cast shadow. The per-frame draw is a plain `drawImage` with
+// lit by the base key light for the sprite's light bucket. The cast shadow is
+// a separate pre-blurred black sprite per softness bucket, so the sun can move
+// it every frame for free. The per-frame draw is a plain `drawImage` with
 // NO canvas shadow state or gradients.
 //
-// Sprites are keyed by (src, look, tone, selected, size, dpr, light bucket,
-// rotor cut) and built lazily; until an SVG loads the caller draws the arrow
-// instead. A helicopter with a turning rotor uses a sprite without its baked
+// Sprites are keyed by (src, look, tone, size, dpr, light bucket, rotor cut)
+// and built lazily; until an SVG loads the caller draws the arrow instead. A helicopter with a turning rotor uses a sprite without its baked
 // rotor (the same mask as the WebGL airframe) plus a cached swept-disc sprite.
 
 import { boxBlur } from "../../../utils/boxBlur";
 import { clamp, toRadians } from "../../../utils/math";
 import {
+  BASE_LIGHT_DIR,
   halfVector,
-  resolveAircraftCastShadowPx,
-  resolveAircraftShadow,
   rgbCss,
   shadeForNormal,
   shadeRgb,
@@ -31,8 +30,9 @@ import { rotorSweepAlpha } from "./aircraftRotorSpin";
 import { buildHelicopterRotorMaskFromSilhouette } from "../webgl/aircraft3DRotorMask";
 import type { RotorMount } from "../webgl/aircraft3DMeshStore";
 
-const SHADOW_BLUR_PX = 1.6;
 const MAX_SPRITES = 640;
+/** Far enough that the glyph itself lands off the shadow canvas. */
+const SHADOW_CAST_OFFSET_PX = 4096;
 const DOT_RADIUS_PX = 3.5;
 const ROTOR_MASK_PX = 96;
 const ROTOR_DISC_PX = 256;
@@ -123,10 +123,11 @@ function shadeGlyph(
   const height = boxBlur(boxBlur(alpha, w, h, r), w, h, r);
 
   // Sprite-local light: the sprite is drawn rotated clockwise by the heading.
+  // Always the base light; a turned sun light picks another bucket instead.
   const hr = toRadians(headingDeg);
   const cos = Math.cos(hr);
   const sin = Math.sin(hr);
-  const [lx, ly, lz] = look.lightDir;
+  const [lx, ly, lz] = BASE_LIGHT_DIR;
   const light: Vec3 = [lx * cos - ly * sin, lx * sin + ly * cos, lz];
   const half = halfVector(light);
   const lightLen = Math.hypot(light[0], light[1]) || 1;
@@ -200,16 +201,12 @@ function getRotorCut(src: string, img: HTMLImageElement, mounts: RotorMount[]) {
   return cut;
 }
 
-function buildSilhouetteSprite(
+function rasteriseGlyph(
   img: HTMLImageElement,
-  look: AircraftModelLook,
-  tone: AircraftModelTone,
-  selected: boolean,
   sizePx: number,
   dpr: number,
-  headingDeg: number,
   cut: RotorCut | null,
-): AircraftSprite {
+) {
   const glyph = document.createElement("canvas");
   glyph.width = Math.max(1, Math.round(sizePx * dpr));
   glyph.height = glyph.width;
@@ -222,17 +219,35 @@ function buildSilhouetteSprite(
       gctx.globalCompositeOperation = "source-over";
     }
   }
+  return glyph;
+}
 
-  const style = resolveAircraftShadow(look, selected);
-  const cast = resolveAircraftCastShadowPx(0, tone === "ground");
-  const ox = cast.x * style.lift;
-  const oy = cast.y * style.lift;
-  const hr = toRadians(headingDeg);
-  // Screen-space shadow offset (y down) expressed in the rotated sprite frame.
-  const sx = ox * Math.cos(hr) + oy * Math.sin(hr);
-  const sy = -ox * Math.sin(hr) + oy * Math.cos(hr);
-  const blur = SHADOW_BLUR_PX + style.spreadPx;
-  const pad = Math.ceil(Math.hypot(sx, sy) + blur * 1.5 + 1);
+function buildSilhouetteSprite(
+  img: HTMLImageElement,
+  look: AircraftModelLook,
+  tone: AircraftModelTone,
+  sizePx: number,
+  dpr: number,
+  headingDeg: number,
+  cut: RotorCut | null,
+): AircraftSprite {
+  const glyph = shadeGlyph(rasteriseGlyph(img, sizePx, dpr, cut), look, tone, headingDeg);
+  return cut
+    ? { canvas: glyph, sizeCss: sizePx, rotors: cut.mounts }
+    : { canvas: glyph, sizeCss: sizePx };
+}
+
+/**
+ * Black silhouette blurred once by `blurPx`; draw it rotated like the body,
+ * at the cast offset, with the shadow alpha as `globalAlpha`.
+ */
+function buildShadowSprite(
+  drawMask: (ctx: CanvasRenderingContext2D, x: number, y: number) => void,
+  sizePx: number,
+  dpr: number,
+  blurPx: number,
+): AircraftSprite {
+  const pad = Math.ceil(blurPx * 1.5 + 1);
   const sizeCss = sizePx + pad * 2;
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(sizeCss * dpr));
@@ -240,17 +255,55 @@ function buildSilhouetteSprite(
   const ctx = canvas.getContext("2d");
   if (ctx) {
     ctx.scale(dpr, dpr);
-    ctx.save();
-    ctx.shadowColor = rgbCss([0, 0, 0], Math.min(1, style.alpha + style.spreadAlpha));
-    ctx.shadowBlur = blur * dpr;
-    ctx.shadowOffsetX = sx * dpr;
-    ctx.shadowOffsetY = sy * dpr;
-    // Shadow from the raw glyph; the glyph itself is hidden under the body.
-    ctx.drawImage(glyph, pad, pad, sizePx, sizePx);
-    ctx.restore();
-    ctx.drawImage(shadeGlyph(glyph, look, tone, headingDeg), pad, pad, sizePx, sizePx);
+    ctx.shadowColor = "#000";
+    ctx.shadowBlur = blurPx * dpr;
+    ctx.shadowOffsetX = SHADOW_CAST_OFFSET_PX * dpr;
+    drawMask(ctx, pad - SHADOW_CAST_OFFSET_PX, pad);
   }
-  return cut ? { canvas, sizeCss, rotors: cut.mounts } : { canvas, sizeCss };
+  return { canvas, sizeCss };
+}
+
+/** Pre-blurred cast shadow for a silhouette, or `null` until its SVG loads. */
+export function getAircraftShadowSprite(
+  iconSrc: string,
+  sizePx: number,
+  dpr: number,
+  blurPx: number,
+  cutRotors: RotorMount[] | null = null,
+): AircraftSprite | null {
+  if (!iconSrc) return null;
+  const img = ensureImage(iconSrc);
+  if (!img) return null;
+  const key = `shadow|${iconSrc}|${sizePx.toFixed(1)}|${dpr}|${blurPx.toFixed(1)}|${cutRotors ? 1 : 0}`;
+  const cached = recall(key);
+  if (cached) return cached;
+  const glyph = rasteriseGlyph(img, sizePx, dpr, cutRotors ? getRotorCut(iconSrc, img, cutRotors) : null);
+  return remember(
+    key,
+    buildShadowSprite((ctx, x, y) => ctx.drawImage(glyph, x, y, sizePx, sizePx), sizePx, dpr, blurPx),
+  );
+}
+
+/** Pre-blurred cast shadow for the slow-traffic dot. */
+export function getAircraftDotShadowSprite(dpr: number, blurPx: number): AircraftSprite {
+  const key = `dot-shadow|${dpr}|${blurPx.toFixed(1)}`;
+  const cached = recall(key);
+  if (cached) return cached;
+  const d = DOT_RADIUS_PX * 2;
+  return remember(
+    key,
+    buildShadowSprite(
+      (ctx, x, y) => {
+        ctx.beginPath();
+        ctx.arc(x + d / 2, y + d / 2, DOT_RADIUS_PX, 0, Math.PI * 2);
+        ctx.fillStyle = "#000";
+        ctx.fill();
+      },
+      d,
+      dpr,
+      blurPx,
+    ),
+  );
 }
 
 /**
@@ -263,7 +316,6 @@ export function getAircraftSprite(
   iconSrc: string,
   look: AircraftModelLook,
   tone: AircraftModelTone,
-  selected: boolean,
   sizePx: number,
   dpr: number,
   lightBucket: number,
@@ -272,7 +324,7 @@ export function getAircraftSprite(
   if (!iconSrc) return null;
   const img = ensureImage(iconSrc);
   if (!img) return null;
-  const key = `${iconSrc}|${look.dark ? 1 : 0}|${tone}|${selected ? 1 : 0}|${sizePx.toFixed(1)}|${dpr}|${lightBucket}|${cutRotors ? 1 : 0}`;
+  const key = `${iconSrc}|${look.dark ? 1 : 0}|${tone}|${sizePx.toFixed(1)}|${dpr}|${lightBucket}|${cutRotors ? 1 : 0}`;
   const cached = recall(key);
   if (cached) return cached;
   return remember(
@@ -281,7 +333,6 @@ export function getAircraftSprite(
       img,
       look,
       tone,
-      selected,
       sizePx,
       dpr,
       spriteHeadingForBucket(lightBucket),
@@ -327,22 +378,18 @@ export function getRotorDiscSprite(look: AircraftModelLook, direction: number) {
   return canvas;
 }
 
-/** Small white sphere for slow traffic; a sphere's lighting ignores heading. */
+/** Small white sphere for slow traffic, lit from the look's key light. */
 export function getAircraftDotSprite(
   look: AircraftModelLook,
   tone: AircraftModelTone,
-  selected: boolean,
   dpr: number,
 ): AircraftSprite {
-  const key = `dot|${look.dark ? 1 : 0}|${tone}|${selected ? 1 : 0}|${dpr}`;
+  const key = `dot|${look.dark ? 1 : 0}|${tone}|${look.lightRotationDeg}|${dpr}`;
   const cached = recall(key);
   if (cached) return cached;
 
-  const style = resolveAircraftShadow(look, selected);
   const r = DOT_RADIUS_PX;
-  const blur = SHADOW_BLUR_PX + style.spreadPx;
-  const pad = Math.ceil(blur * 1.5 + 1.2 * style.lift + 1);
-  const sizeCss = r * 2 + pad * 2;
+  const sizeCss = r * 2 + 2;
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(sizeCss * dpr));
   canvas.height = canvas.width;
@@ -350,19 +397,6 @@ export function getAircraftDotSprite(
   if (ctx) {
     const c = sizeCss / 2;
     ctx.scale(dpr, dpr);
-    const disc = (radius: number, fill: string | CanvasGradient) => {
-      ctx.beginPath();
-      ctx.arc(c, c, radius, 0, Math.PI * 2);
-      ctx.fillStyle = fill;
-      ctx.fill();
-    };
-    ctx.save();
-    ctx.shadowColor = rgbCss([0, 0, 0], Math.min(1, (style.alpha + style.spreadAlpha) * 1.4));
-    ctx.shadowBlur = blur * dpr;
-    ctx.shadowOffsetX = 0.6 * style.lift * dpr;
-    ctx.shadowOffsetY = 0.9 * style.lift * dpr;
-    disc(r, "#000");
-    ctx.restore();
     const l = look.lightDir;
     const lit = shadeRgb(look, tone, shadeForNormal(look, l));
     const dim = shadeRgb(look, tone, shadeForNormal(look, [-l[0], -l[1], 0.2]));
@@ -376,7 +410,10 @@ export function getAircraftDotSprite(
     );
     grad.addColorStop(0, rgbCss(lit));
     grad.addColorStop(1, rgbCss(dim));
-    disc(r, grad);
+    ctx.beginPath();
+    ctx.arc(c, c, r, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
   }
   return remember(key, { canvas, sizeCss });
 }

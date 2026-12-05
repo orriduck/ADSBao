@@ -830,6 +830,8 @@ function AirportExplorerContent({
               showAtmosphericHaze={
                 mapSettingsToExplorerLayers(mapSettings).showAtmosphericHaze
               }
+              hazeWeather={weather.metar}
+              hazeWeatherRaw={weather.metarRaw}
               baseLayer={mapSettings?.baseLayer}
               airborneFilter={airborneFilter}
               typeFilter={typeFilter}

@@ -6,13 +6,14 @@ import {
 } from "./aircraft3DMeshStore";
 import type { HelicopterRotorMask } from "./aircraft3DRotorMask";
 import {
-  resolveAircraftCastShadowPx,
+  AIRCRAFT_SHADOW_BLUR_PX,
+  resolveAircraftCastShadow,
   resolveAircraftShadow,
   type AircraftModelLook,
-  type AircraftModelShadow,
   type AircraftModelTone,
   type Rgba,
 } from "../canvas/aircraftModelLook";
+import type { SunPosition } from "../../airport/map/sunPositionModel";
 import { resolveRotorSpinRad } from "../canvas/aircraftRotorSpin";
 import {
   HEADLIGHT_GEOMETRY,
@@ -113,7 +114,7 @@ void main() {
 }
 `;
 
-// Matte white scale-model shading with one screen-fixed key light. Mirrors
+// Matte white scale-model shading with one sun-turned key light. Mirrors
 // shadeForNormal() in aircraftModelLook.ts, plus a screen-space falloff so
 // flat wings still carry a gradient from the lit to the shaded side.
 const FRAGMENT_SHADER_SRC = `
@@ -437,16 +438,12 @@ const UNIFORM_NAMES: UniformName[] = [
 const MASK_BODY_THRESHOLD = 0.5;
 const MASK_SPREAD_THRESHOLD = 0.04;
 
-const shadowColorCache = new WeakMap<AircraftModelShadow, { core: Rgba; spread: Rgba }>();
-
-function shadowColors(shadow: AircraftModelShadow) {
-  let colors = shadowColorCache.get(shadow);
-  if (!colors) {
-    colors = { core: [0, 0, 0, shadow.alpha], spread: [0, 0, 0, shadow.spreadAlpha] };
-    shadowColorCache.set(shadow, colors);
-  }
-  return colors;
-}
+const SHADOW_BLACK: Rgba = [0, 0, 0, 1];
+const MIN_SHADOW_ALPHA = 0.004;
+// Penumbra rings as shares of the shadow's own alpha; the core is solved so
+// the overlap of all passes still reads at that alpha.
+const OUTER_RING_SHARE = 0.3;
+const INNER_RING_SHARE = 0.35;
 
 export class Aircraft3DRenderer {
   private gl: WebGLRenderingContext | null = null;
@@ -656,6 +653,7 @@ export class Aircraft3DRenderer {
     viewportHeightCss: number,
     nowMs: number,
     look: AircraftModelLook,
+    sun: SunPosition | null,
   ) {
     const gl = this.gl;
     if (!gl || !this.program) return;
@@ -707,29 +705,45 @@ export class Aircraft3DRenderer {
         gl.uniform1f(u.u_useMask, 0);
       }
 
-      // 1. Cast shadow, down-right of the screen-fixed key light. A selected
-      // plane floats higher: longer offset plus a soft penumbra.
+      // 1. Cast shadow, thrown away from the sun. Soft edges are flat rings
+      // of the silhouette pushed outwards (no blur); higher planes get wider
+      // rings, and a selected plane floats higher with a deeper penumbra.
       const shadow = resolveAircraftShadow(look, item.selected);
-      const offset = resolveAircraftCastShadowPx(item.altitudeFt, item.onGround);
-      gl.uniform2f(
-        u.u_center,
-        item.x + offset.x * shadow.lift,
-        item.y + offset.y * shadow.lift,
-      );
-      gl.uniform1f(u.u_scale, item.sizePx * (item.onGround ? 1 : 0.96));
-      const colors = shadowColors(shadow);
-      if (shadow.spreadPx > 0) {
-        gl.uniform1f(u.u_maskThreshold, MASK_SPREAD_THRESHOLD);
-        gl.uniform1f(u.u_extrude, shadow.spreadPx / Math.max(1, item.sizePx));
-        this.beginFlatPass(colors.spread, item.opacity, SHADOW_DEPTH_BIAS);
+      const cast = resolveAircraftCastShadow(sun, item.altitudeFt, item.onGround, shadow.lift);
+      const alpha = shadow.alpha * cast.alpha;
+      if (alpha >= MIN_SHADOW_ALPHA) {
+        gl.uniform2f(u.u_center, item.x + cast.x, item.y + cast.y);
+        gl.uniform1f(u.u_scale, item.sizePx * (item.onGround ? 1 : 0.96));
+        const penumbraPx = AIRCRAFT_SHADOW_BLUR_PX[cast.blur] + shadow.spreadPx;
+        const outer =
+          cast.blur > 0 || shadow.spreadPx > 0
+            ? alpha * OUTER_RING_SHARE + shadow.spreadAlpha * cast.alpha
+            : 0;
+        const inner = cast.blur >= 2 ? alpha * INNER_RING_SHARE : 0;
+        const core = Math.max(
+          alpha * OUTER_RING_SHARE,
+          1 - (1 - alpha) / ((1 - outer) * (1 - inner)),
+        );
+        const sizeNorm = Math.max(1, item.sizePx);
+        if (outer > 0) {
+          gl.uniform1f(u.u_maskThreshold, MASK_SPREAD_THRESHOLD);
+          gl.uniform1f(u.u_extrude, penumbraPx / sizeNorm);
+          this.beginFlatPass(SHADOW_BLACK, outer * item.opacity, SHADOW_DEPTH_BIAS);
+          this.draw(gpu);
+          this.endFlatPass();
+          if (inner > 0) {
+            gl.uniform1f(u.u_extrude, penumbraPx / 2 / sizeNorm);
+            this.beginFlatPass(SHADOW_BLACK, inner * item.opacity, SHADOW_DEPTH_BIAS);
+            this.draw(gpu);
+            this.endFlatPass();
+          }
+          gl.uniform1f(u.u_extrude, 0);
+          gl.uniform1f(u.u_maskThreshold, MASK_BODY_THRESHOLD);
+        }
+        this.beginFlatPass(SHADOW_BLACK, core * item.opacity, SHADOW_DEPTH_BIAS);
         this.draw(gpu);
         this.endFlatPass();
-        gl.uniform1f(u.u_extrude, 0);
-        gl.uniform1f(u.u_maskThreshold, MASK_BODY_THRESHOLD);
       }
-      this.beginFlatPass(colors.core, item.opacity, SHADOW_DEPTH_BIAS);
-      this.draw(gpu);
-      this.endFlatPass();
 
       // 2. Painted white airframe
       gl.uniform2f(u.u_center, item.x, item.y);

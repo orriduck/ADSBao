@@ -3,27 +3,34 @@
 // space, so these draw in CSS pixels. Glyphs follow the white painted-model
 // look (aircraftModelLook.ts): cached sprites for silhouettes and dots, a
 // two-facet arrow lit per frame with flat fills (no gradients, no canvas
-// shadows), and a label in the theme's ink.
+// shadows), and a label in the theme's ink. Each glyph sits over a cast
+// shadow placed by the sun (a pre-blurred sprite, or a flat arrow fill).
 
 import type { AircraftDrawDescriptor } from "./aircraftCanvasModel";
 import {
+  getAircraftDotShadowSprite,
   getAircraftDotSprite,
+  getAircraftShadowSprite,
   getAircraftSprite,
   getRotorDiscSprite,
+  type AircraftSprite,
 } from "./aircraftSpriteCache";
 import { getHelicopterRotorMounts } from "../webgl/aircraft3DMeshStore";
 import { resolveAircraftSpriteRasterPx } from "./aircraftZoomSizeModel";
 import {
+  AIRCRAFT_SHADOW_BLUR_PX,
   facetNormalForHeading,
-  resolveAircraftCastShadowPx,
+  resolveAircraftCastShadow,
   resolveAircraftShadow,
   resolveSpriteLightBucket,
   rgbCss,
   shadeForNormal,
   shadeRgb,
+  type AircraftCastShadow,
   type AircraftModelLook,
   type AircraftModelTone,
 } from "./aircraftModelLook";
+import type { SunPosition } from "../../airport/map/sunPositionModel";
 import type { MapLabelBox } from "../../airport/map/mapLabelVisibility";
 import { toRadians } from "../../../utils/math";
 
@@ -84,12 +91,21 @@ function facetFill(look: AircraftModelLook, tone: AircraftModelTone, shade: numb
 }
 
 function shadowFill(alpha: number) {
-  let fill = shadowFills.get(alpha);
+  const q = Math.round(alpha * 500) / 500;
+  let fill = shadowFills.get(q);
   if (!fill) {
-    fill = rgbCss([0, 0, 0], alpha);
-    shadowFills.set(alpha, fill);
+    fill = rgbCss([0, 0, 0], q);
+    shadowFills.set(q, fill);
   }
   return fill;
+}
+
+const MIN_SHADOW_ALPHA = 0.004;
+
+export interface AircraftShadowInput {
+  sun: SunPosition | null;
+  altitudeFt: number;
+  onGround: boolean;
 }
 
 /** Arrow as a ridged chevron: the two facets take their light per heading. */
@@ -101,29 +117,30 @@ function drawArrowModel(
   headingDeg: number,
   look: AircraftModelLook,
   sizePx: number,
+  cast: AircraftCastShadow,
 ) {
   const tone = modelToneFor(d);
   const k = sizePx / 24;
   const rad = toRadians(headingDeg);
   const style = resolveAircraftShadow(look, d.selected || d.focal);
-  const cast = resolveAircraftCastShadowPx(0, tone === "ground");
+  const alpha = style.alpha * cast.alpha;
 
-  ctx.save();
-  ctx.translate(x + cast.x * style.lift, y + cast.y * style.lift);
-  ctx.rotate(rad);
-  ctx.scale(k, k);
-  ctx.translate(-12, -12);
-  ctx.lineJoin = "round";
-  if (style.spreadPx > 0) {
+  if (alpha >= MIN_SHADOW_ALPHA) {
+    ctx.save();
+    ctx.translate(x + cast.x, y + cast.y);
+    ctx.rotate(rad);
+    ctx.scale(k, k);
+    ctx.translate(-12, -12);
+    ctx.lineJoin = "round";
+    const penumbraPx = AIRCRAFT_SHADOW_BLUR_PX[cast.blur] + style.spreadPx;
     arrowPath(ctx);
-    ctx.lineWidth = (style.spreadPx * 2) / k;
-    ctx.strokeStyle = shadowFill(style.spreadAlpha);
+    ctx.lineWidth = penumbraPx / k;
+    ctx.strokeStyle = shadowFill(alpha * 0.35 + style.spreadAlpha * cast.alpha);
     ctx.stroke();
+    ctx.fillStyle = shadowFill(alpha);
+    ctx.fill();
+    ctx.restore();
   }
-  arrowPath(ctx);
-  ctx.fillStyle = shadowFill(style.alpha);
-  ctx.fill();
-  ctx.restore();
 
   ctx.translate(x, y);
   ctx.rotate(rad);
@@ -147,10 +164,28 @@ function drawArrowModel(
   ctx.fill();
 }
 
+function drawShadowSprite(
+  ctx: CanvasRenderingContext2D,
+  shadow: AircraftSprite,
+  x: number,
+  y: number,
+  rad: number,
+  scale: number,
+  alpha: number,
+) {
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.translate(x, y);
+  if (rad) ctx.rotate(rad);
+  const s = shadow.sizeCss * scale;
+  ctx.drawImage(shadow.canvas, -s / 2, -s / 2, s, s);
+  ctx.restore();
+}
+
 /**
- * Draw the rotated glyph (silhouette sprite, or arrow / dot fallback). A
- * helicopter given `rotorSpinRad` shows a turning disc instead of its baked
- * rotor; `null` keeps the baked (parked) rotor.
+ * Draw the rotated glyph (silhouette sprite, or arrow / dot fallback) over its
+ * sun-cast shadow. A helicopter given `rotorSpinRad` shows a turning disc
+ * instead of its baked rotor; `null` keeps the baked (parked) rotor.
  */
 export function drawAircraftGlyph(
   ctx: CanvasRenderingContext2D,
@@ -161,40 +196,68 @@ export function drawAircraftGlyph(
   look: AircraftModelLook,
   dpr: number,
   sizePx: number,
-  rotorSpinRad: number | null = null,
+  rotorSpinRad: number | null,
+  shadowInput: AircraftShadowInput,
 ) {
   const tone = modelToneFor(d);
-  const emphasised = d.selected || d.focal;
+  const style = resolveAircraftShadow(look, d.selected || d.focal);
+  const cast = resolveAircraftCastShadow(
+    shadowInput.sun,
+    shadowInput.altitudeFt,
+    shadowInput.onGround,
+    style.lift,
+  );
+  const shadowAlpha = Math.min(1, style.alpha + style.spreadAlpha) * cast.alpha;
+  const blurPx = AIRCRAFT_SHADOW_BLUR_PX[cast.blur] + style.spreadPx;
   ctx.save();
   ctx.globalAlpha = d.opacity;
 
   if (d.kind === "dot") {
-    const dot = getAircraftDotSprite(look, tone, emphasised, dpr);
+    if (shadowAlpha >= MIN_SHADOW_ALPHA) {
+      drawShadowSprite(
+        ctx,
+        getAircraftDotShadowSprite(dpr, blurPx),
+        x + cast.x * 0.35,
+        y + cast.y * 0.35,
+        0,
+        1,
+        shadowAlpha * 1.4,
+      );
+    }
+    const dot = getAircraftDotSprite(look, tone, dpr);
     ctx.drawImage(dot.canvas, x - dot.sizeCss / 2, y - dot.sizeCss / 2, dot.sizeCss, dot.sizeCss);
     ctx.restore();
     return;
   }
 
   const rasterPx = resolveAircraftSpriteRasterPx(sizePx);
+  const rotorCut =
+    rotorSpinRad == null ? null : getHelicopterRotorMounts(d.iconName);
   const sprite =
     d.kind === "silhouette"
       ? getAircraftSprite(
           d.iconSrc,
           look,
           tone,
-          emphasised,
           rasterPx,
           dpr,
-          resolveSpriteLightBucket(displayedHeadingDeg),
-          rotorSpinRad == null ? null : getHelicopterRotorMounts(d.iconName),
+          resolveSpriteLightBucket(displayedHeadingDeg - look.lightRotationDeg),
+          rotorCut,
         )
       : null;
 
   if (sprite) {
-    // Sprite already carries its light and shadow — plain drawImage.
+    const rad = toRadians(displayedHeadingDeg);
+    const scale = sizePx / rasterPx;
+    if (shadowAlpha >= MIN_SHADOW_ALPHA) {
+      const shadow = getAircraftShadowSprite(d.iconSrc, rasterPx, dpr, blurPx, rotorCut);
+      if (shadow) {
+        drawShadowSprite(ctx, shadow, x + cast.x, y + cast.y, rad, scale, shadowAlpha);
+      }
+    }
     ctx.translate(x, y);
-    ctx.rotate(toRadians(displayedHeadingDeg));
-    const s = sprite.sizeCss * (sizePx / rasterPx);
+    ctx.rotate(rad);
+    const s = sprite.sizeCss * scale;
     ctx.drawImage(sprite.canvas, -s / 2, -s / 2, s, s);
     for (const mount of sprite.rotors ?? []) {
       const r = mount.radius * sizePx;
@@ -205,7 +268,7 @@ export function drawAircraftGlyph(
       ctx.restore();
     }
   } else {
-    drawArrowModel(ctx, d, x, y, displayedHeadingDeg, look, sizePx);
+    drawArrowModel(ctx, d, x, y, displayedHeadingDeg, look, sizePx, cast);
   }
   ctx.restore();
 }

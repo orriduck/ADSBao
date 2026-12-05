@@ -42,6 +42,7 @@ import {
   type AircraftModelLook,
 } from "../../features/aircraft/canvas/aircraftModelLook";
 import { resolveRotorSpinRad } from "../../features/aircraft/canvas/aircraftRotorSpin";
+import type { SunPosition } from "../../features/airport/map/sunPositionModel";
 import {
   pickVisibleMapLabels,
   shouldShowMapLabelsForZoom,
@@ -119,6 +120,7 @@ interface AircraftCanvasSetData {
   palette: AircraftCanvasPalette;
   isDark: boolean;
   reducedMotion: boolean;
+  sun: SunPosition | null;
 }
 
 const AircraftCanvasRenderer = (L as any).Renderer.extend({
@@ -335,7 +337,11 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
     const map = this._map;
     const zoom = typeof map?.getZoom === "function" ? map.getZoom() : undefined;
     const palette: AircraftCanvasPalette = this._palette;
-    const look: AircraftModelLook = resolveAircraftModelLook(Boolean(this._isDark));
+    const sun: SunPosition | null = this._sun ?? null;
+    const look: AircraftModelLook = resolveAircraftModelLook(
+      Boolean(this._isDark),
+      sun?.azimuthDeg ?? null,
+    );
     const reducedMotion = Boolean(this._reducedMotion);
     const dpr = this._dpr;
     const renderer3D: Aircraft3DRenderer | null = this._renderer3D;
@@ -398,6 +404,7 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
       );
 
       const onGround = Boolean(motion?.onGround);
+      const altitudeFt = Number(motion?.altitude ?? 0) || 0;
       const rotorSpinning =
         !reducedMotion &&
         !onGround &&
@@ -423,7 +430,7 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
             tone: modelToneFor(d),
             opacity: d.opacity,
             onGround,
-            altitudeFt: Number(motion?.altitude ?? 0) || 0,
+            altitudeFt,
             selected: Boolean(d.selected || d.focal),
             spinning: rotorSpinning,
           };
@@ -445,7 +452,7 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
           d.kind === "silhouette"
             ? resolveHeadlightMode({
                 onGround,
-                altitudeFt: Number(motion?.altitude ?? 0) || 0,
+                altitudeFt,
                 speedKt: Number(motion?.velocity ?? 0) || 0,
               })
             : null;
@@ -471,6 +478,7 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
           dpr,
           sizePx,
           rotorSpinning ? rotorSpinRad : null,
+          { sun, altitudeFt, onGround },
         );
       }
       const pinnedLabel = d.selected || d.focal;
@@ -498,7 +506,7 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
     this._labelIds = labelIds;
 
     if (use3D && renderer3D) {
-      renderer3D.render(items3D, size.x, size.y, now, look);
+      renderer3D.render(items3D, size.x, size.y, now, look, sun);
     }
 
     this._hitPoints = hitPoints;
@@ -526,6 +534,7 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
     this._palette = data.palette;
     this._isDark = data.isDark;
     this._reducedMotion = data.reducedMotion;
+    this._sun = data.sun;
     this._drawList = buildDrawList(data.aircraft, {
       selectedId: data.selectedId,
       focalId: data.focalId,
@@ -635,6 +644,7 @@ export interface AircraftCanvasLayerProps {
   showCallsigns?: boolean;
   matchesFilters: (aircraft: any) => boolean;
   hitTestRef?: { current: ((containerPoint: any) => string | null) | null };
+  sun?: SunPosition | null;
 }
 
 export default function AircraftCanvasLayer({
@@ -649,6 +659,7 @@ export default function AircraftCanvasLayer({
   showCallsigns = true,
   matchesFilters,
   hitTestRef,
+  sun = null,
 }: AircraftCanvasLayerProps) {
   const map = useMapInstance();
   const rendererRef = useRef<any>(null);
@@ -714,6 +725,7 @@ export default function AircraftCanvasLayer({
       palette: resolveAircraftCanvasPalette(map, theme),
       isDark: theme !== "light",
       reducedMotion,
+      sun,
     });
   }, [
     map,
@@ -727,6 +739,7 @@ export default function AircraftCanvasLayer({
     traceActive,
     showCallsigns,
     matchesFilters,
+    sun,
   ]);
 
   return null;

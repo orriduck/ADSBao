@@ -1,17 +1,19 @@
 // White painted-model look shared by the WebGL airframes and the 2D canvas
 // fallbacks (silhouette sprite, arrow, dot). Every aircraft reads as a small
-// matte-white scale model seen from above, lit by one soft key light fixed in
-// SCREEN space (upper-left), so all planes share the same lit and shaded side
-// whatever their heading. Screen axes: x right, y up, z towards the viewer.
+// matte-white scale model seen from above, lit by one soft key light that
+// comes from the real sun's azimuth (upper-left when the sun is unknown), so
+// all planes share the same lit and shaded side whatever their heading.
+// Screen axes: x right, y up, z towards the viewer; the map is north-up.
 
-import { clamp, toRadians } from "../../../utils/math";
+import { clamp, normalizeDegrees, toDegrees, toRadians } from "../../../utils/math";
+import type { SunPosition } from "../../airport/map/sunPositionModel";
 
 export type Rgb = readonly [number, number, number];
 export type Rgba = readonly [number, number, number, number];
 export type Vec3 = readonly [number, number, number];
 export type AircraftModelTone = "air" | "ground";
 
-export interface AircraftModelShadow {
+interface AircraftModelShadow {
   alpha: number;
   /** Multiplier on the cast offset; a selected plane floats higher. */
   lift: number;
@@ -22,6 +24,8 @@ export interface AircraftModelShadow {
 
 export interface AircraftModelLook {
   dark: boolean;
+  /** Clockwise turn of the key light from the base upper-left light. */
+  lightRotationDeg: number;
   albedo: Record<AircraftModelTone, Rgb>;
   lightDir: Vec3;
   halfDir: Vec3;
@@ -49,11 +53,19 @@ const normalize = (v: Vec3): Vec3 => {
   return [v[0] / len, v[1] / len, v[2] / len];
 };
 
-const LIGHT_DIR = normalize([-0.5, 0.55, 0.67]);
+/** Base key light; sprites bake against it and pick a rotated bucket. */
+export const BASE_LIGHT_DIR = normalize([-0.5, 0.55, 0.67]);
+const LIGHT_DIR = BASE_LIGHT_DIR;
 const HALF_DIR = halfVector(LIGHT_DIR);
+export const BASE_LIGHT_AZIMUTH_DEG = normalizeDegrees(
+  toDegrees(Math.atan2(LIGHT_DIR[0], LIGHT_DIR[1])),
+);
+/** Sun azimuth is snapped to this step so looks (and their caches) are shared. */
+const LIGHT_AZIMUTH_STEP_DEG = 5;
 
 const DAY_LOOK: AircraftModelLook = Object.freeze<AircraftModelLook>({
   dark: false,
+  lightRotationDeg: 0,
   albedo: { air: [0.53, 0.53, 0.525], ground: [0.476, 0.476, 0.469] },
   lightDir: LIGHT_DIR,
   halfDir: HALF_DIR,
@@ -72,6 +84,7 @@ const DAY_LOOK: AircraftModelLook = Object.freeze<AircraftModelLook>({
 
 const NIGHT_LOOK: AircraftModelLook = Object.freeze<AircraftModelLook>({
   dark: true,
+  lightRotationDeg: 0,
   albedo: { air: [0.86, 0.86, 0.855], ground: [0.7, 0.7, 0.695] },
   lightDir: LIGHT_DIR,
   halfDir: HALF_DIR,
@@ -88,8 +101,42 @@ const NIGHT_LOOK: AircraftModelLook = Object.freeze<AircraftModelLook>({
   rotorBlade: [0.86, 0.86, 0.87, 0.85],
 });
 
-export function resolveAircraftModelLook(isDark: boolean): AircraftModelLook {
-  return isDark ? NIGHT_LOOK : DAY_LOOK;
+const rotatedLooks = new Map<string, AircraftModelLook>();
+
+/** Light direction turned clockwise (seen from above) by `deg`. */
+function rotateLight(light: Vec3, deg: number): Vec3 {
+  const r = toRadians(deg);
+  const cos = Math.cos(r);
+  const sin = Math.sin(r);
+  return [light[0] * cos + light[1] * sin, -light[0] * sin + light[1] * cos, light[2]];
+}
+
+/**
+ * The look for a theme, with its key light turned to the sun's azimuth. Looks
+ * are cached per snapped azimuth, so per-frame calls allocate nothing.
+ */
+export function resolveAircraftModelLook(
+  isDark: boolean,
+  sunAzimuthDeg: number | null = null,
+): AircraftModelLook {
+  const base = isDark ? NIGHT_LOOK : DAY_LOOK;
+  if (sunAzimuthDeg == null || !Number.isFinite(sunAzimuthDeg)) return base;
+  const step = LIGHT_AZIMUTH_STEP_DEG;
+  const snapped = normalizeDegrees(Math.round(sunAzimuthDeg / step) * step);
+  const rotation = normalizeDegrees(snapped - BASE_LIGHT_AZIMUTH_DEG);
+  const key = `${isDark ? 1 : 0}|${snapped}`;
+  let look = rotatedLooks.get(key);
+  if (!look) {
+    const lightDir = rotateLight(base.lightDir, rotation);
+    look = Object.freeze({
+      ...base,
+      lightRotationDeg: rotation,
+      lightDir,
+      halfDir: halfVector(lightDir),
+    });
+    rotatedLooks.set(key, look);
+  }
+  return look;
 }
 
 /**
@@ -135,16 +182,93 @@ export function rgbCss(rgb: Rgb, alpha = 1) {
     : `rgba(${c(rgb[0])}, ${c(rgb[1])}, ${c(rgb[2])}, ${Math.round(alpha * 1000) / 1000})`;
 }
 
-/**
- * Screen-space offset of the cast shadow, down-right of the airframe (away
- * from the upper-left light). Airborne shadows drift further with altitude; a
- * plane on the ground keeps a tight contact shadow.
- */
-export function resolveAircraftCastShadowPx(altitudeFt: number, onGround: boolean) {
-  if (onGround) return { x: 0.8, y: 1.1 };
+/** Penumbra width (CSS px) of each softness bucket, ground to cruise. */
+export const AIRCRAFT_SHADOW_BLUR_PX = Object.freeze([1, 1.8, 2.8, 4]);
+const SHADOW_MAX_PX = 24;
+const SHADOW_LIFTED_MAX_PX = 30;
+const GROUND_SHADOW_MAX_PX = 3.2;
+const NIGHT_CONTACT_ALPHA = 0.45;
+const NEUTRAL_CONTACT = Object.freeze({ x: 0, y: 0.8 });
+/** Used when the map has no position to place the sun (upper-left, mid-sky). */
+const FALLBACK_SUN: SunPosition = Object.freeze({
+  azimuthDeg: BASE_LIGHT_AZIMUTH_DEG,
+  elevationDeg: 40,
+});
+
+export interface AircraftCastShadow {
+  /** Screen offset (CSS px, y down) of the shadow from the airframe. */
+  x: number;
+  y: number;
+  /** Multiplier on the look's shadow alpha: 0 = no shadow. */
+  alpha: number;
+  /** Index into AIRCRAFT_SHADOW_BLUR_PX. */
+  blur: number;
+}
+
+const smoothstep = (edge0: number, edge1: number, x: number) => {
+  const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+
+/** How much the sun casts shadows: 0 at night, 1 from ~8 degrees up. */
+export function resolveSunShadowStrength(elevationDeg: number) {
+  return smoothstep(-2, 8, elevationDeg);
+}
+
+/** Shadow length factor: short under a high sun, long (capped) under a low one. */
+export function resolveSunShadowLengthFactor(elevationDeg: number) {
+  const e = toRadians(clamp(elevationDeg, 1, 90));
+  return clamp(0.35 + 0.65 / Math.tan(e), 0.35, 2.2);
+}
+
+export function resolveAircraftShadowBlurBucket(altitudeFt: number, onGround: boolean) {
+  if (onGround) return 0;
   const alt = Number.isFinite(altitudeFt) ? altitudeFt : 0;
-  const t = clamp(alt / 35000, 0.15, 1);
-  return { x: 2.5 + t * 5, y: 3.5 + t * 6.5 };
+  if (alt < 4000) return 1;
+  if (alt < 15000) return 2;
+  return 3;
+}
+
+/**
+ * Cast shadow for the sun: it falls away from the sun azimuth, grows longer as
+ * the sun sinks and as the plane climbs, softens with altitude and fades out
+ * after sunset, where a plane on the ground keeps a faint neutral contact
+ * shadow. `lift` stretches it for a selected (lifted) plane.
+ */
+export function resolveAircraftCastShadow(
+  sun: SunPosition | null,
+  altitudeFt: number,
+  onGround: boolean,
+  lift = 1,
+): AircraftCastShadow {
+  const { azimuthDeg, elevationDeg } = sun ?? FALLBACK_SUN;
+  const strength = resolveSunShadowStrength(elevationDeg);
+  const lengthFactor = resolveSunShadowLengthFactor(elevationDeg);
+  const az = toRadians(azimuthDeg);
+  const dirX = -Math.sin(az);
+  const dirY = Math.cos(az);
+  const blur = resolveAircraftShadowBlurBucket(altitudeFt, onGround);
+  if (onGround) {
+    const length = Math.min(GROUND_SHADOW_MAX_PX, 1.3 * lengthFactor) * lift;
+    return {
+      x: NEUTRAL_CONTACT.x + (dirX * length - NEUTRAL_CONTACT.x) * strength,
+      y: NEUTRAL_CONTACT.y + (dirY * length - NEUTRAL_CONTACT.y) * strength,
+      alpha: NIGHT_CONTACT_ALPHA + (1 - NIGHT_CONTACT_ALPHA) * strength,
+      blur,
+    };
+  }
+  const alt = Number.isFinite(altitudeFt) ? altitudeFt : 0;
+  const t = clamp(alt / 35000, 0, 1);
+  const length = Math.min(
+    SHADOW_LIFTED_MAX_PX,
+    Math.min(SHADOW_MAX_PX, (4 + 8.5 * t) * lengthFactor) * lift,
+  );
+  return {
+    x: dirX * length,
+    y: dirY * length,
+    alpha: strength * (1 - 0.35 * t),
+    blur,
+  };
 }
 
 /**
@@ -163,7 +287,9 @@ export const AIRCRAFT_SPRITE_LIGHT_BUCKETS = 16;
 /**
  * Silhouette sprites rotate with heading but the light stays fixed on screen,
  * so the baked light angle is quantised: one sprite per bucket, reused by every
- * plane of that type whose heading falls in it.
+ * plane of that type whose heading falls in it. Sprites bake against the base
+ * light, so a rotated light is a heading offset: pass
+ * `heading - look.lightRotationDeg`.
  */
 export function resolveSpriteLightBucket(
   headingDeg: number,

@@ -82,6 +82,12 @@ import {
   resolveAirportMapInteraction,
 } from "@/features/airport/map/mapInteractionMode";
 import { subscribeAircraftMotionFrame } from "./aircraftMotionFrameLoop";
+import { useSunLight } from "@/hooks/useSunLight";
+import { resolveSunLightTint } from "@/features/airport/map/sunLightModel";
+import {
+  resolveWeatherHazeDensity,
+  type HazeWeather,
+} from "@/features/airport/map/atmosphericHazeModel";
 import { shouldAnimateAircraftVisualPosition } from "@/utils/aircraftMotion";
 
 const resolveCurrentTheme = () =>
@@ -120,6 +126,8 @@ export default function AirportMap({
   showCandidateWatchingSpots = false,
   showCallsigns = true,
   showAtmosphericHaze = true,
+  hazeWeather = null,
+  hazeWeatherRaw = "",
   baseLayer = "terrain",
   airborneFilter = "all",
   typeFilter = "all",
@@ -1022,6 +1030,16 @@ export default function AirportMap({
         : next,
     );
   }, []);
+  const sunLight = useSunLight(mapInstance);
+  const sunElevationDeg = sunLight?.elevationDeg;
+  const sunTint = useMemo(
+    () => resolveSunLightTint(sunElevationDeg, currentTheme),
+    [sunElevationDeg, currentTheme],
+  );
+  const hazeDensity = useMemo(
+    () => resolveWeatherHazeDensity(hazeWeather as HazeWeather | null, hazeWeatherRaw),
+    [hazeWeather, hazeWeatherRaw],
+  );
   const handleMapTileReadinessChange = useCallback((state) => {
     setMapTilesReady(Boolean(state?.ready));
   }, []);
@@ -1047,6 +1065,8 @@ export default function AirportMap({
             baseLayer={baseLayer}
             selectionActive={selectionActive}
             atmosphericHaze={showAtmosphericHaze}
+            hazeDensity={hazeDensity}
+            sunTint={sunTint}
             onReadinessChange={handleMapTileReadinessChange}
           />
           <AirspaceLayer
@@ -1163,6 +1183,7 @@ export default function AirportMap({
             showCallsigns={showCallsigns}
             matchesFilters={aircraftCanvasMatchesFilters}
             hitTestRef={aircraftHitTestRef}
+            sun={sunLight}
           />
         </MapContext.Provider>
       )}

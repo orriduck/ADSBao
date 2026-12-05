@@ -19,8 +19,13 @@ import {
 import { MAP_TILE_READY_CUTOFF_MS } from "@/features/airport/map/mapVisualReadinessModel";
 import {
   ATMOSPHERIC_HAZE_LAYER_ID,
+  buildAtmosphericHazeOpacityExpression,
   withAtmosphericHazeLayer,
 } from "@/features/airport/map/atmosphericHazeModel";
+import {
+  SUN_LIGHT_LAYER_ID,
+  type SunLightTint,
+} from "@/features/airport/map/sunLightModel";
 
 const MAP_STYLE_THEME_REVISION = "muted-natural-v24";
 const MAP_TILE_REBUILD_AFTER_HIDDEN_MS = 15_000;
@@ -32,12 +37,16 @@ export default function MapTileLayers({
   baseLayer = "terrain",
   selectionActive = false,
   atmosphericHaze = true,
+  hazeDensity = 1,
+  sunTint = null,
   onReadinessChange = null,
 }: Record<string, any>) {
   const map = useMapInstance();
   const layerRef = useRef(null);
   const selectionActiveRef = useRef(selectionActive);
   const atmosphericHazeRef = useRef(atmosphericHaze);
+  const hazeDensityRef = useRef(hazeDensity);
+  const sunTintRef = useRef<SunLightTint | null>(sunTint);
   const hiddenSinceRef = useRef(0);
   const [resumeRevision, setResumeRevision] = useState(0);
 
@@ -76,6 +85,8 @@ export default function MapTileLayers({
         const style = withAtmosphericHazeLayer(localizedStyle, {
           theme,
           enabled: atmosphericHazeRef.current,
+          density: hazeDensityRef.current,
+          sunTint: sunTintRef.current ?? undefined,
         });
         if (cancelled || !hasTilePane(map)) return;
         removeLayer(layerRef.current, map);
@@ -143,8 +154,41 @@ export default function MapTileLayers({
 
   useEffect(() => {
     atmosphericHazeRef.current = atmosphericHaze;
-    setAtmosphericHazeVisibility(layerRef.current, atmosphericHaze);
+    applyToStyleLayer(layerRef.current, ATMOSPHERIC_HAZE_LAYER_ID, (maplibreMap) =>
+      maplibreMap.setLayoutProperty(
+        ATMOSPHERIC_HAZE_LAYER_ID,
+        "visibility",
+        atmosphericHaze ? "visible" : "none",
+      ),
+    );
   }, [atmosphericHaze]);
+
+  useEffect(() => {
+    if (hazeDensityRef.current === hazeDensity) return;
+    hazeDensityRef.current = hazeDensity;
+    applyToStyleLayer(layerRef.current, ATMOSPHERIC_HAZE_LAYER_ID, (maplibreMap) =>
+      maplibreMap.setPaintProperty(
+        ATMOSPHERIC_HAZE_LAYER_ID,
+        "background-opacity",
+        buildAtmosphericHazeOpacityExpression(theme, hazeDensity),
+      ),
+    );
+  }, [hazeDensity, theme]);
+
+  useEffect(() => {
+    if (sunTintRef.current === sunTint) return;
+    sunTintRef.current = sunTint;
+    if (!sunTint) return;
+    applyToStyleLayer(layerRef.current, SUN_LIGHT_LAYER_ID, (maplibreMap) => {
+      maplibreMap.setPaintProperty(SUN_LIGHT_LAYER_ID, "background-color", sunTint.color);
+      maplibreMap.setPaintProperty(SUN_LIGHT_LAYER_ID, "background-opacity", sunTint.opacity);
+      maplibreMap.setLayoutProperty(
+        SUN_LIGHT_LAYER_ID,
+        "visibility",
+        sunTint.opacity > 0 ? "visible" : "none",
+      );
+    });
+  }, [sunTint]);
 
   useEffect(() => {
     const refreshCurrentLayer = () => {
@@ -397,22 +441,17 @@ function setSelectionOpacity(layer, theme, selectionActive) {
   container.style.opacity = "1";
 }
 
-function setAtmosphericHazeVisibility(layer, enabled) {
+function applyToStyleLayer(layer, layerId: string, apply: (maplibreMap: any) => void) {
   const maplibreMap = layer?.getMaplibreMap?.();
   if (!maplibreMap) return;
-  const apply = () => {
-    if (!maplibreMap.getLayer?.(ATMOSPHERIC_HAZE_LAYER_ID)) return;
-    maplibreMap.setLayoutProperty(
-      ATMOSPHERIC_HAZE_LAYER_ID,
-      "visibility",
-      enabled ? "visible" : "none",
-    );
+  const run = () => {
+    if (maplibreMap.getLayer?.(layerId)) apply(maplibreMap);
   };
-  if (maplibreMap.getLayer?.(ATMOSPHERIC_HAZE_LAYER_ID)) {
-    apply();
+  if (maplibreMap.getLayer?.(layerId)) {
+    run();
     return;
   }
-  maplibreMap.once?.("style.load", apply);
+  maplibreMap.once?.("style.load", run);
 }
 
 function guardMapLibreLayerLifecycle(layer: any) {

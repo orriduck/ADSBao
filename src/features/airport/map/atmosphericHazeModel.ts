@@ -1,5 +1,11 @@
 import { AIRPORT_MAP_ZOOM_MIN } from "../../../config/aviation";
+import { clamp, toFiniteNumber } from "../../../utils/math";
 import { isLightMapTheme } from "./airportMapModel";
+import {
+  SUN_LIGHT_LAYER_ID,
+  buildSunLightLayer,
+  type SunLightTint,
+} from "./sunLightModel";
 
 export const ATMOSPHERIC_HAZE_LAYER_ID = "adsbao-atmospheric-haze";
 
@@ -33,8 +39,89 @@ export function resolveAtmosphericHazePalette(theme: unknown) {
     : ATMOSPHERIC_HAZE_PALETTES.dark;
 }
 
-export function buildAtmosphericHazeOpacityExpression(theme: unknown) {
-  const { maxOpacity } = resolveAtmosphericHazePalette(theme);
+/** Densest veil weather may ask for, whatever the palette. */
+const WEATHER_HAZE_MAX_OPACITY = 0.55;
+const SM_TO_KM = 1.609344;
+
+// Visibility (km) → haze density, from clear air to thick fog.
+const VISIBILITY_DENSITY_STOPS: ReadonlyArray<readonly [number, number]> = [
+  [0.8, 1.45],
+  [1.5, 1.2],
+  [3, 0.9],
+  [5, 0.6],
+  [8, 0.3],
+  [10, 0.12],
+];
+
+export interface HazeWeather {
+  rawVisib?: unknown;
+  vis?: unknown;
+  wxString?: unknown;
+  rawTemp?: unknown;
+  rawDewp?: unknown;
+}
+
+function parseVisibilityKm(weather: HazeWeather, raw: string) {
+  if (/\bCAVOK\b/.test(raw)) return 10;
+  const metres = raw.match(/\s(\d{4})(?:NDV)?\s/);
+  if (metres) return Number(metres[1]) / 1000;
+  const visText = String(weather.vis ?? "");
+  const miles =
+    toFiniteNumber(weather.rawVisib) ??
+    toFiniteNumber(visText.match(/[\d.]+/)?.[0]) ??
+    parseStatuteMiles(raw);
+  return miles == null ? null : miles * SM_TO_KM;
+}
+
+/** "10SM", "P6SM", "1 1/2SM", "1/4SM" from the raw report. */
+function parseStatuteMiles(raw: string) {
+  const match = raw.match(/\sP?(?:(\d+)\s)?(?:(\d+)\/(\d+)|(\d+))SM\s/);
+  if (!match) return null;
+  const [, whole, num, den, plain] = match;
+  if (plain) return Number(plain);
+  return Number(whole ?? 0) + Number(num) / Number(den);
+}
+
+function densityForVisibility(km: number) {
+  const stops = VISIBILITY_DENSITY_STOPS;
+  if (km <= stops[0][0]) return stops[0][1];
+  for (let i = 1; i < stops.length; i += 1) {
+    const [x1, y1] = stops[i];
+    if (km <= x1) {
+      const [x0, y0] = stops[i - 1];
+      return y0 + ((km - x0) / (x1 - x0)) * (y1 - y0);
+    }
+  }
+  return stops.at(-1)![1];
+}
+
+/**
+ * Haze density from the airport's METAR: ~0.1 in CAVOK / 10+ km air, above 1
+ * in mist and fog. 1 (the plain zoom haze) when there is no METAR.
+ */
+export function resolveWeatherHazeDensity(
+  weather: HazeWeather | null | undefined,
+  raw = "",
+) {
+  if (!weather) return 1;
+  const rawMetar = ` ${String(raw).split(" RMK ")[0]} `;
+  const km = parseVisibilityKm(weather, rawMetar);
+  let density = km == null ? 1 : densityForVisibility(km);
+  const wx = String(weather.wxString ?? "");
+  if (/FG\b/.test(wx)) density = Math.max(density, 1.3);
+  else if (/\bBR\b/.test(wx)) density = Math.max(density, 0.75);
+  else if (/\b(HZ|FU|DU|SA)\b/.test(wx)) density = Math.max(density, 0.6);
+  const temp = toFiniteNumber(weather.rawTemp);
+  const dew = toFiniteNumber(weather.rawDewp);
+  if (temp != null && dew != null && temp - dew <= 2) density += 0.12;
+  return Math.round(clamp(density, 0.1, 1.5) * 100) / 100;
+}
+
+export function buildAtmosphericHazeOpacityExpression(theme: unknown, density = 1) {
+  const maxOpacity = Math.min(
+    WEATHER_HAZE_MAX_OPACITY,
+    resolveAtmosphericHazePalette(theme).maxOpacity * density,
+  );
   const { full, clear, step } = ATMOSPHERIC_HAZE_ZOOM;
   const stops: number[] = [];
   for (let zoom = full; zoom <= clear + 1e-9; zoom += step) {
@@ -47,9 +134,11 @@ export function buildAtmosphericHazeOpacityExpression(theme: unknown) {
 export function buildAtmosphericHazeLayer({
   theme,
   enabled = true,
+  density = 1,
 }: {
   theme: unknown;
   enabled?: boolean;
+  density?: number;
 }): MapLibreLayer {
   return {
     id: ATMOSPHERIC_HAZE_LAYER_ID,
@@ -57,17 +146,27 @@ export function buildAtmosphericHazeLayer({
     layout: { visibility: enabled ? "visible" : "none" },
     paint: {
       "background-color": resolveAtmosphericHazePalette(theme).color,
-      "background-opacity": buildAtmosphericHazeOpacityExpression(theme),
+      "background-opacity": buildAtmosphericHazeOpacityExpression(theme, density),
     },
   };
 }
 
+/**
+ * Haze and sun light both sit on the geography, under the base-map labels; the
+ * aircraft, markers and their hit targets live in Leaflet panes above the map.
+ */
 export function withAtmosphericHazeLayer(
   style: MapLibreStyle,
-  options: { theme: unknown; enabled?: boolean },
+  options: {
+    theme: unknown;
+    enabled?: boolean;
+    density?: number;
+    sunTint?: SunLightTint;
+  },
 ): MapLibreStyle {
   const layers = (style?.layers || []).filter(
-    (layer) => layer?.id !== ATMOSPHERIC_HAZE_LAYER_ID,
+    (layer) =>
+      layer?.id !== ATMOSPHERIC_HAZE_LAYER_ID && layer?.id !== SUN_LIGHT_LAYER_ID,
   );
   const symbolIndex = layers.findIndex((layer) => layer?.type === "symbol");
   const insertAt = symbolIndex >= 0 ? symbolIndex : layers.length;
@@ -76,6 +175,7 @@ export function withAtmosphericHazeLayer(
     layers: [
       ...layers.slice(0, insertAt),
       buildAtmosphericHazeLayer(options),
+      buildSunLightLayer(options.sunTint ?? { color: "rgb(255, 255, 255)", opacity: 0 }),
       ...layers.slice(insertAt),
     ],
   };
