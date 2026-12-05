@@ -18,7 +18,7 @@ import {
   Moon,
   Mountain,
   Palette,
-  PanelLeft,
+  LayoutList,
   Plane,
   PlaneLanding,
   Radar,
@@ -75,8 +75,8 @@ export function MapControlIcon({ iconKey }) {
       return <Mountain />;
     case "palette":
       return <Palette />;
-    case "panelsTopLeft":
-      return <PanelLeft />;
+    case "detailCards":
+      return <LayoutList />;
     case "plane":
       return <Plane />;
     case "planeLanding":

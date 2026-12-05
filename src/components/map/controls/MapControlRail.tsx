@@ -70,7 +70,7 @@ function MapControlRail({
     if (showSidebarToggle) {
       group.push({
         label: t("map.openDetails"),
-        icon: <MapControlIcon iconKey="panelsTopLeft" />,
+        icon: <MapControlIcon iconKey="detailCards" />,
         pressed: Boolean(sidebarOpen),
         onSelect: () => onToggleSidebar?.(),
       });
