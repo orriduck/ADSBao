@@ -1,22 +1,24 @@
+export type Spring = { stiffness: number; damping: number };
+
 // Glisse's segmented-control slide spring (glisse/src/internal/segments.tsx,
 // REST). Glisse does not export it, so the constants are mirrored here.
-const STIFFNESS = 1024;
-const DAMPING = 58.9;
-const HALF = DAMPING / 2;
-const OMEGA = Math.sqrt(STIFFNESS - HALF * HALF);
+export const GLISSE_SLIDE: Spring = { stiffness: 1024, damping: 58.9 };
+
 const SETTLED = 0.05;
 
 type Axis = { value: number; velocity: number; target: number };
 
-function advance(axis: Axis, dt: number) {
+function advance(axis: Axis, dt: number, { stiffness, damping }: Spring) {
+  const half = damping / 2;
+  const omega = Math.sqrt(stiffness - half * half);
   const x = axis.value - axis.target;
   const v = axis.velocity;
-  const decay = Math.exp(-HALF * dt);
-  const cos = Math.cos(OMEGA * dt);
-  const sin = Math.sin(OMEGA * dt);
-  axis.value = axis.target + decay * (x * cos + ((v + HALF * x) / OMEGA) * sin);
+  const decay = Math.exp(-half * dt);
+  const cos = Math.cos(omega * dt);
+  const sin = Math.sin(omega * dt);
+  axis.value = axis.target + decay * (x * cos + ((v + half * x) / omega) * sin);
   axis.velocity =
-    decay * (v * cos - ((HALF * v + STIFFNESS * x) / OMEGA) * sin);
+    decay * (v * cos - ((half * v + stiffness * x) / omega) * sin);
 }
 
 const settled = (axis: Axis) =>
@@ -34,11 +36,11 @@ function prefersReducedPillMotion() {
 export type PillMotion = ReturnType<typeof createPillMotion>;
 
 /**
- * Springs a pill between items with transforms only. The pill's layout width
+ * Springs an element between items with transforms only. Its layout width
  * changes once per move; during the slide it is scaled from that width, as
- * Glisse scales its own lens.
+ * Glisse scales its own lens. The spring must be underdamped.
  */
-export function createPillMotion(pill: HTMLElement) {
+export function createPillMotion(element: HTMLElement, spring: Spring) {
   const x: Axis = { value: 0, velocity: 0, target: 0 };
   const width: Axis = { value: 0, velocity: 0, target: 0 };
   let placed = false;
@@ -47,12 +49,10 @@ export function createPillMotion(pill: HTMLElement) {
 
   const paint = () => {
     const scale = width.target > 0 ? width.value / width.target : 1;
-    pill.style.transform =
+    element.style.transform =
       Math.abs(scale - 1) < 0.001
         ? `translate3d(${x.value}px, 0, 0)`
         : `translate3d(${x.value}px, 0, 0) scaleX(${scale})`;
-    const sheen = Math.max(-1, Math.min(1, x.velocity / 1600));
-    pill.style.setProperty("--glow-pill-sheen", sheen.toFixed(3));
   };
 
   const stop = () => {
@@ -63,8 +63,8 @@ export function createPillMotion(pill: HTMLElement) {
   const tick = (now: number) => {
     const dt = Math.min(0.064, Math.max(0, (now - last) / 1000));
     last = now;
-    advance(x, dt);
-    advance(width, dt);
+    advance(x, dt, spring);
+    advance(width, dt, spring);
     if (settled(x) && settled(width)) {
       x.value = x.target;
       width.value = width.target;
@@ -81,7 +81,7 @@ export function createPillMotion(pill: HTMLElement) {
     moveTo(left: number, size: number, instant = false) {
       if (placed && left === x.target && size === width.target) return;
       x.target = left;
-      if (size !== width.target) pill.style.width = `${size}px`;
+      if (size !== width.target) element.style.width = `${size}px`;
       width.target = size;
       if (!placed || instant || prefersReducedPillMotion()) {
         stop();
