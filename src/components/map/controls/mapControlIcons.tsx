@@ -13,7 +13,6 @@ import {
   LocateFixed,
   Map as MapIcon,
   MapPinned,
-  Monitor,
   MonitorCheck,
   Moon,
   Mountain,

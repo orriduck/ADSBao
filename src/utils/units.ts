@@ -108,26 +108,6 @@ export function formatDistance(
   return { value: display, unit: distanceUnitLabel(unit), text: null };
 }
 
-interface FormatTemperatureOptions {
-  precision?: "auto" | number;
-}
-
-export function formatTemperature(
-  celsius: unknown,
-  unit: TemperatureUnit,
-  { precision = "auto" }: FormatTemperatureOptions = {},
-): FormattedValue | null {
-  if (celsius == null || celsius === "") return null;
-  const numeric = Number(celsius);
-  if (!Number.isFinite(numeric)) return null;
-  const converted = convertTemperatureFromC(numeric, unit);
-  return {
-    value: round(converted, precision),
-    unit: temperatureUnitLabel(unit),
-    text: null,
-  };
-}
-
 interface FormatAltitudeOptions {
   precision?: "auto" | number;
   // FL display can be misleading at low altitudes (e.g. a plane at 200 ft as

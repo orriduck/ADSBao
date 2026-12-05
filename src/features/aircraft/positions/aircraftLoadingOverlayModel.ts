@@ -58,13 +58,6 @@ type LoadingOverlayExitDelayOptions = {
   minVisibleMs?: number;
 };
 
-type OverlayPaintSchedulerOptions = {
-  requestAnimationFrame?: typeof globalThis.requestAnimationFrame;
-  cancelAnimationFrame?: typeof globalThis.cancelAnimationFrame;
-  setTimeout?: typeof globalThis.setTimeout;
-  clearTimeout?: typeof globalThis.clearTimeout;
-};
-
 type PageVisibleReplayOptions = {
   documentHidden?: boolean;
   eventPersisted?: boolean;
@@ -194,39 +187,4 @@ export function shouldReplayLoadingOverlayOnPageVisible({
     now,
     minHiddenMs,
   });
-}
-
-export function scheduleAfterOverlayPaint(
-  callback: () => void,
-  {
-    requestAnimationFrame = globalThis.requestAnimationFrame?.bind(globalThis),
-    cancelAnimationFrame = globalThis.cancelAnimationFrame?.bind(globalThis),
-    setTimeout = globalThis.setTimeout?.bind(globalThis),
-    clearTimeout = globalThis.clearTimeout?.bind(globalThis),
-  }: OverlayPaintSchedulerOptions = {},
-) {
-  if (
-    typeof requestAnimationFrame === "function" &&
-    typeof cancelAnimationFrame === "function"
-  ) {
-    let secondFrame = 0;
-    const firstFrame = requestAnimationFrame(() => {
-      secondFrame = requestAnimationFrame(callback);
-    });
-
-    return () => {
-      cancelAnimationFrame(firstFrame);
-      if (secondFrame) cancelAnimationFrame(secondFrame);
-    };
-  }
-
-  if (typeof setTimeout !== "function") {
-    callback();
-    return () => {};
-  }
-
-  const timeout = setTimeout(callback, 0);
-  return () => {
-    if (typeof clearTimeout === "function") clearTimeout(timeout);
-  };
 }

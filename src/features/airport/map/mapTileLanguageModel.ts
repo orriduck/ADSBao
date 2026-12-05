@@ -9,22 +9,7 @@ import {
   type MapLabelLevel,
 } from "./mapLabelLevelModel";
 
-const OPENFREEMAP_STYLE_TABLE: Record<
-  string,
-  Partial<Record<"light" | "dark", string>>
-> = Object.freeze({
-  standard: {
-    light: "https://tiles.openfreemap.org/styles/bright",
-    dark: "https://tiles.openfreemap.org/styles/dark",
-  },
-  terrain: {
-    light: "https://tiles.openfreemap.org/styles/bright",
-    dark: "https://tiles.openfreemap.org/styles/dark",
-  },
-});
-
 const DEFAULT_BASE_LAYER = "terrain";
-const OPENFREEMAP_FALLBACK_DARK = "https://tiles.openfreemap.org/styles/dark";
 
 const MAP_LABEL_LOCALES = Object.freeze({
   en: "en",
@@ -318,16 +303,6 @@ const READABLE_TERRAIN_PALETTES: Record<"dark" | "light", TerrainPalette> =
 
 function normalizeMapLabelLocale(locale: string) {
   return MAP_LABEL_LOCALES[locale] || MAP_LABEL_LOCALES.en;
-}
-
-export function getMapLibreBaseStyleUrl(theme: string, baseLayer?: string) {
-  const themeKey = theme === "light" ? "light" : "dark";
-  const layerKey = baseLayer && OPENFREEMAP_STYLE_TABLE[baseLayer]
-    ? baseLayer
-    : DEFAULT_BASE_LAYER;
-  return (
-    OPENFREEMAP_STYLE_TABLE[layerKey]?.[themeKey] || OPENFREEMAP_FALLBACK_DARK
-  );
 }
 
 // Whether the proxy should apply the readable-hillshade processing on

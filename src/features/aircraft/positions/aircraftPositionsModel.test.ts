@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 
 import {
-  isHttp4xxOr5xx,
   normalizeAdsbAircraft,
   normalizeAircraftSnapshot,
   resolveLastSuccessfulPositionDate,
@@ -76,11 +75,6 @@ const responseNow = 1_700_000_003_000;
   assert.equal(normalized[0].velocity, 20);
   assert.equal(normalized[0].positionTime, responseNow);
 }
-
-assert.equal(isHttp4xxOr5xx({ status: 500 }), true);
-assert.equal(isHttp4xxOr5xx({ statusCode: 404 }), true);
-assert.equal(isHttp4xxOr5xx(new Error("HTTP 429")), true);
-assert.equal(isHttp4xxOr5xx(new Error("network timeout")), false);
 
 {
   const result = resolveLastSuccessfulPositionDate([

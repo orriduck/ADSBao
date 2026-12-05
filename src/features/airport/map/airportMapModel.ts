@@ -32,12 +32,6 @@ type VisibleAircraftOptions = {
   zoom?: unknown;
 };
 
-type SelectedAircraftTraceOptions = {
-  selectedAircraftId?: unknown;
-  selectedAircraft?: unknown;
-  focalAircraftId?: unknown;
-};
-
 export const isLightMapTheme = (theme: unknown) =>
   theme === "light";
 
@@ -76,13 +70,6 @@ export const resolveNearbyAirportLayerDisplay = ({
   showAirportBadges: shouldShowMapLabelsForZoom(zoom),
   showRunwayBadges: false,
 });
-
-export const shouldRenderSelectedAircraftTrace = ({
-  selectedAircraftId = "",
-  selectedAircraft = null,
-  focalAircraftId = "",
-}: SelectedAircraftTraceOptions = {}) =>
-  Boolean(focalAircraftId || (selectedAircraftId && selectedAircraft));
 
 const toFiniteCoordinate = (value: unknown) => {
   if (value == null || value === "") return null;

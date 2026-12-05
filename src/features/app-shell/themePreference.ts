@@ -1,7 +1,6 @@
 import {
   THEME_DARK,
   THEME_LIGHT,
-  THEME_SYSTEM,
   sanitizeTheme,
 } from "../../utils/theme";
 

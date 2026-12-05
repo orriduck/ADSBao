@@ -6,15 +6,6 @@ export function isTemporaryRouteFailure(status: number | null) {
   return status === 408 || status === 425 || status === 429 || status >= 500;
 }
 
-export function parseRetryAfterMs(value: unknown, now = Date.now()) {
-  const raw = String(value || "").trim();
-  if (!raw) return null;
-  const seconds = Number(raw);
-  if (Number.isFinite(seconds) && seconds >= 0) return Math.round(seconds * 1_000);
-  const retryAt = Date.parse(raw);
-  return Number.isFinite(retryAt) ? Math.max(0, retryAt - now) : null;
-}
-
 export function resolveRouteRetryDelayMs({
   attempt,
   retryAfterMs = null,

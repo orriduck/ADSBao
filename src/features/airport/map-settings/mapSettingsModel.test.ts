@@ -4,8 +4,6 @@ import {
   MAP_LAYER_KEYS,
   MAP_MODE_IDS,
   buildCustomMapSettings,
-  buildMapSettingsFromLayerState,
-  getAlternateMapSettingsDevice,
   mapSettingsToExplorerLayers,
   mergeMapSettings,
   normalizeMapSettings,
@@ -20,8 +18,6 @@ import { MAP_LABEL_LEVEL_IDS } from "../map/mapLabelLevelModel";
   assert.equal(normalizeMapSettingsDevice("mobile"), "mobile");
   assert.equal(normalizeMapSettingsDevice("desktop"), "desktop");
   assert.equal(normalizeMapSettingsDevice("tablet"), "desktop");
-  assert.equal(getAlternateMapSettingsDevice("mobile"), "desktop");
-  assert.equal(getAlternateMapSettingsDevice("desktop"), "mobile");
 }
 
 {
@@ -127,40 +123,6 @@ import { MAP_LABEL_LEVEL_IDS } from "../map/mapLabelLevelModel";
     true,
     "database rows should hydrate has_selected_mode into the settings model",
   );
-}
-
-{
-  const saved = buildMapSettingsFromLayerState({
-    settings: normalizeMapSettings({}),
-    layers: {
-      [MAP_LAYER_KEYS.MAP_LABELS]: MAP_LABEL_LEVEL_IDS.MAJOR_CITIES,
-      [MAP_LAYER_KEYS.APPROACH_BEAMS]: true,
-      [MAP_LAYER_KEYS.NAVAID_MARKERS]: true,
-      [MAP_LAYER_KEYS.REPORTING_POINTS]: true,
-      [MAP_LAYER_KEYS.AIRSPACES]: "all",
-      [MAP_LAYER_KEYS.CANDIDATE_WATCHING_SPOTS]: true,
-      [MAP_LAYER_KEYS.USER_LOCATION]: true,
-    },
-    now: "2026-06-02T15:05:00.000Z",
-  });
-
-  assert.equal(
-    saved.selectedMode,
-    MAP_MODE_IDS.CUSTOM,
-    "saving visible layer overrides should persist the setup as Custom",
-  );
-  assert.equal(saved.baseMode, MAP_MODE_IDS.CUSTOM);
-  assert.deepEqual(saved.layerOverrides, {
-    [MAP_LAYER_KEYS.MAP_LABELS]: MAP_LABEL_LEVEL_IDS.MAJOR_CITIES,
-    [MAP_LAYER_KEYS.APPROACH_BEAMS]: true,
-    [MAP_LAYER_KEYS.NAVAID_MARKERS]: true,
-    [MAP_LAYER_KEYS.REPORTING_POINTS]: true,
-    [MAP_LAYER_KEYS.AIRSPACES]: "all",
-    [MAP_LAYER_KEYS.CANDIDATE_WATCHING_SPOTS]: true,
-    [MAP_LAYER_KEYS.SHOW_CALLSIGNS]: false,
-    [MAP_LAYER_KEYS.ATMOSPHERIC_HAZE]: true,
-    [MAP_LAYER_KEYS.USER_LOCATION]: true,
-  });
 }
 
 {

@@ -7,7 +7,6 @@ import {
   AIRCRAFT_ZOOM_SIZE_CURVE,
   createAircraftSizer,
   metersPerPixel,
-  resolveAircraftDisplayPx,
   resolveAircraftFloorPx,
   resolveAircraftHitRadiusPx,
   resolveAircraftSpriteRasterPx,
@@ -69,7 +68,7 @@ test("size never decreases as the map zooms in", () => {
   for (const extent of [C172, A320, B744]) {
     let previous = 0;
     for (let zoom = 2; zoom <= 16; zoom += 0.25) {
-      const px = resolveAircraftDisplayPx(extent, zoom, BOS_LAT);
+      const px = createAircraftSizer(zoom, BOS_LAT)(extent);
       assert.ok(px >= previous - 1e-9, `extent ${extent} at zoom ${zoom}`);
       previous = px;
     }
@@ -81,7 +80,7 @@ test("size stays within the clamp at every zoom and latitude", () => {
   for (const lat of [0, 42, 70]) {
     for (const zoom of [2, 9, 13, 16, 18]) {
       for (const extent of [5, A320, 120]) {
-        const px = resolveAircraftDisplayPx(extent, zoom, lat);
+        const px = createAircraftSizer(zoom, lat)(extent);
         assert.ok(px >= minPx && px <= maxPx, `${extent}m z${zoom} lat${lat}`);
       }
     }

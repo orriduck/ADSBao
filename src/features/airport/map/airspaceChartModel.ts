@@ -6,7 +6,7 @@ type AirspaceRecord = Record<string, any>;
 type Anchor = { lat?: unknown; lon?: unknown } | null | undefined;
 
 // OpenAIP airspace `type` codes.
-export const OPENAIP_AIRSPACE_TYPE = Object.freeze({
+const OPENAIP_AIRSPACE_TYPE = Object.freeze({
   OTHER: 0,
   RESTRICTED: 1,
   DANGER: 2,

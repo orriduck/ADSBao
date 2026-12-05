@@ -14,34 +14,10 @@ type AirportSearchAirport = {
   [key: string]: unknown;
 };
 
-type NearbyAirportPromptItem = {
-  type: "nearby-prompt";
-  id: typeof NEARBY_DISCOVERY_ITEM_ID;
-  status: string;
-  errorMessage: string;
-};
-
-type NearbyAirportEmptyItem = {
-  type: "nearby-empty";
-  id: "nearby-airports-empty";
-  status: string;
-};
-
-type NearbyAirportDisplayItem =
-  | { type: "airport"; airport: AirportSearchAirport }
-  | NearbyAirportPromptItem
-  | NearbyAirportEmptyItem;
-
 type AirportDiscoveryTopic = {
   id?: string;
   airports?: readonly AirportSearchAirport[];
   [key: string]: unknown;
-};
-
-type NearbyAirportDisplayOptions = {
-  airports?: AirportSearchAirport[];
-  status?: string;
-  errorMessage?: string;
 };
 
 type AirportDiscoveryOptions = {
@@ -77,47 +53,12 @@ const airportSearchText = (airport: AirportSearchAirport) =>
 const airportKey = (airport: AirportSearchAirport) =>
   normalizeAirportQuery(airport?.icao || airport?.code || airport?.name);
 
-const NEARBY_DISCOVERY_ITEM_ID = "nearby-airports-prompt";
-
-const airportDisplayItem = (airport: AirportSearchAirport) => ({
-  type: "airport",
-  airport,
-}) satisfies NearbyAirportDisplayItem;
-
 const hasAirportIdentity = (airport: AirportSearchAirport) =>
   Boolean(
     normalizeAirportQuery(
       airport?.icao || airport?.code || airport?.iata || airport?.name,
     ),
   );
-
-export function getNearbyAirportDisplayItems({
-  airports = [],
-  status = "idle",
-  errorMessage = "",
-}: NearbyAirportDisplayOptions = {}): NearbyAirportDisplayItem[] {
-  if (status !== "resolved") {
-    return [
-      {
-        type: "nearby-prompt",
-        id: NEARBY_DISCOVERY_ITEM_ID,
-        status,
-        errorMessage: String(errorMessage || ""),
-      },
-    ];
-  }
-
-  const airportItems = airports.filter(hasAirportIdentity).map(airportDisplayItem);
-  if (airportItems.length) return airportItems;
-
-  return [
-    {
-      type: "nearby-empty",
-      id: "nearby-airports-empty",
-      status,
-    },
-  ];
-}
 
 export function getAirportDiscoveryTopics({ topics = [] }: AirportDiscoveryOptions = {}) {
   return topics

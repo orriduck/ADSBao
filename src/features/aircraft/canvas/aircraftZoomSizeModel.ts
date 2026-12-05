@@ -80,14 +80,6 @@ export function createAircraftSizer(zoom: unknown, latDeg: unknown) {
   };
 }
 
-export function resolveAircraftDisplayPx(
-  extentM: number,
-  zoom: number,
-  latDeg: number,
-) {
-  return createAircraftSizer(zoom, latDeg)(extentM);
-}
-
 export function resolveAircraftHitRadiusPx(displayPx: number, coarsePointer: boolean) {
   const min = coarsePointer
     ? AIRCRAFT_MIN_HIT_RADIUS_PX.coarsePointer

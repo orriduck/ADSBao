@@ -35,15 +35,6 @@ const securityHeaders = [
   },
 ];
 
-export function buildSecurityHeaders() {
-  return [
-    {
-      source: "/:path*",
-      headers: securityHeaders,
-    },
-  ];
-}
-
 export function buildCloudflareHeadersFile() {
   const lines = [
     "/*",

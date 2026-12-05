@@ -1,14 +1,11 @@
 import assert from "node:assert/strict";
 
 import {
-  buildAircraftTraceCurve,
   composeAircraftTrace,
-  downsampleTracePoints,
   isAircraftTraceUnavailable,
   mergeRecentTracePoints,
   normalizeAdsbTracePayload,
   createAircraftTraceTracker,
-  segmentTracePoints,
 } from "./aircraftTraceModel";
 
 {
@@ -165,18 +162,6 @@ import {
 }
 
 {
-  const curve = buildAircraftTraceCurve([
-    { lat: 42.0, lon: -71.0 },
-    { lat: 42.02, lon: -70.99 },
-    { lat: 42.04, lon: -70.96 },
-  ]);
-
-  assert.ok(curve.length > 3, "curve should densify the input points");
-  assert.deepEqual(curve[0], [42.0, -71.0]);
-  assert.deepEqual(curve.at(-1), [42.04, -70.96]);
-}
-
-{
   const normalized = normalizeAdsbTracePayload({
     timestamp: 1_778_840_413.111,
     trace: [
@@ -207,21 +192,6 @@ import {
     track: 190.2,
     baroRate: 512,
   });
-}
-
-{
-  const downsampled = downsampleTracePoints(
-    Array.from({ length: 12 }, (_, index) => ({
-      lat: 40 + index,
-      lon: -70 - index,
-      timestampMs: index * 1000,
-    })),
-    5,
-  );
-
-  assert.equal(downsampled.length, 5);
-  assert.equal(downsampled[0].timestampMs, 0);
-  assert.equal(downsampled.at(-1).timestampMs, 11_000);
 }
 
 {
@@ -438,61 +408,6 @@ import {
     }),
     false,
   );
-}
-
-{
-  // Normal dense points render as one authoritative segment.
-  const points = [
-    { lat: 42.0, lon: -71.0, timestampMs: 1_000 },
-    { lat: 42.01, lon: -70.99, timestampMs: 31_000 },
-    { lat: 42.02, lon: -70.98, timestampMs: 61_000 },
-  ];
-  const segmented = segmentTracePoints(points);
-
-  assert.equal(segmented.segments.length, 1);
-  assert.deepEqual(segmented.segments[0].points, points);
-  assert.deepEqual(segmented.connectors, []);
-}
-
-{
-  // Trace files can lag live positions by several minutes. Keep the
-  // authoritative samples separate from the visual bridge so the map
-  // does not pretend interpolated latency is real trace history.
-  const points = [
-    { lat: 42.0, lon: -71.0, timestampMs: 1_000 },
-    { lat: 42.05, lon: -70.95, timestampMs: 61_000 },
-    { lat: 42.2, lon: -70.7, timestampMs: 6 * 60_000 },
-  ];
-  const segmented = segmentTracePoints(points);
-
-  assert.equal(segmented.segments.length, 2);
-  assert.deepEqual(
-    segmented.segments.map((segment) => segment.points.length),
-    [2, 1],
-  );
-  assert.equal(segmented.connectors.length, 1);
-  assert.deepEqual(segmented.connectors[0].points, [points[1], points[2]]);
-  assert.equal(segmented.connectors[0].confidence, "low");
-}
-
-{
-  // Very large gaps or impossible jumps are discontinuities, not
-  // connectors. They should render as separate segments with no line
-  // across the gap.
-  const points = [
-    { lat: 42.0, lon: -71.0, timestampMs: 1_000 },
-    { lat: 42.01, lon: -70.99, timestampMs: 31_000 },
-    { lat: 51.5, lon: 0.0, timestampMs: 90_000 },
-    { lat: 51.55, lon: 0.05, timestampMs: 120_000 },
-  ];
-  const segmented = segmentTracePoints(points);
-
-  assert.equal(segmented.segments.length, 2);
-  assert.deepEqual(
-    segmented.segments.map((segment) => segment.points),
-    [points.slice(0, 2), points.slice(2)],
-  );
-  assert.deepEqual(segmented.connectors, []);
 }
 
 {

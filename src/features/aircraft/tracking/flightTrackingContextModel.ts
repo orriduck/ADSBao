@@ -11,16 +11,6 @@ type FlightTrackingContextPositionOptions = FlightPositionInput & {
   precision?: unknown;
 };
 
-type FlightTrackingLoadingOverlayOptions = {
-  hasActiveFlight?: boolean;
-  trackedAircraftSettled?: boolean;
-  nearbyAircraftSettled?: boolean;
-  nearbyAirportsSettled?: boolean;
-  trackedLoadingOverlayActive?: boolean;
-  nearbyLoadingOverlayActive?: boolean;
-  hasFocalPosition?: boolean;
-};
-
 /** Reason shown on the flight map's terminal (no-live-position) card. */
 export type FlightTerminalReason = "terminal" | "lost" | "missing";
 

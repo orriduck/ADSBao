@@ -10,7 +10,6 @@ import {
   formatBearingDeg,
   formatDistance,
   formatGroundSpeed,
-  formatTemperature,
 } from "./units";
 
 // --- Distance conversions
@@ -49,15 +48,6 @@ assert.deepEqual(formatDistance(0.4, "nm", { precision: 0 }), {
 });
 assert.equal(formatDistance(null, "nm"), null);
 assert.equal(formatDistance("oops", "km"), null);
-
-// --- formatTemperature carries the right label
-
-{
-  const result = formatTemperature(25, "f");
-  assert.ok(result);
-  assert.equal(result.unit, "°F");
-  assert.equal(result.value, 77);
-}
 
 // --- formatAltitude: FL only kicks in above the minimum
 

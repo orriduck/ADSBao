@@ -6,11 +6,6 @@ const DEFAULT_TRACE_MAX_AGE_MS = 3 * 60 * 1000;
 const DEFAULT_TRACE_MIN_DISTANCE_NM = 0.03;
 const DEFAULT_TRACE_MIN_SAMPLE_GAP_MS = 1_500;
 const DEFAULT_TRANSIENT_MISSING_GRACE_MS = 2_500;
-const DEFAULT_CURVE_STEPS = 8;
-const DEFAULT_REMOTE_TRACE_MAX_POINTS = 240;
-const DEFAULT_SOLID_TRACE_MAX_GAP_MS = 90 * 1000;
-const DEFAULT_TRACE_CONNECTOR_MAX_GAP_MS = 10 * 60 * 1000;
-const TRACE_MAX_GROUND_SPEED_KNOTS = 1500;
 const TRACE_MINUTE_BUCKET_MS = 60 * 1000;
 const TRACE_LIVE_BUCKET_MS = 15 * 1000;
 const METERS_PER_DEGREE_LAT = 111_320;
@@ -189,10 +184,6 @@ export function createAircraftTraceTracker(options = {}) {
   };
 }
 
-function toLatLng(point: TraceRecord) {
-  return [point.lat, point.lon];
-}
-
 export function normalizeAdsbTracePayload(payload: TraceRecord = {}) {
   const baseTimestampMs = normalizeTraceTimestampMs(payload?.timestamp);
   if (baseTimestampMs == null || !Array.isArray(payload?.trace)) return [];
@@ -227,18 +218,6 @@ export function normalizeAdsbTracePayload(payload: TraceRecord = {}) {
     .sort((a, b) => a.timestampMs - b.timestampMs);
 }
 
-function dedupeTracePointKey(point: TraceRecord = {}) {
-  return [
-    point.timestampMs,
-    point.lat?.toFixed?.(5) ?? point.lat,
-    point.lon?.toFixed?.(5) ?? point.lon,
-  ].join(":");
-}
-
-function traceMinuteBucket(timestampMs: number) {
-  return Math.floor(timestampMs / TRACE_MINUTE_BUCKET_MS);
-}
-
 function traceBucket(timestampMs: number, bucketMs: number) {
   return Math.floor(timestampMs / bucketMs);
 }
@@ -266,36 +245,6 @@ export function mergeRecentTracePoints(
     (point) => Number(point?.timestampMs) < freshStartMs,
   );
   return [...kept, ...freshPoints].slice(-RECENT_TRACE_UNION_MAX_POINTS);
-}
-
-// Geometry must retain the 15-second live buckets and inferred head produced
-// by composeAircraftTrace. Minute-level dedupe belongs to historical source
-// reconciliation, not the final render path: applying it there can reduce a
-// newly started tracking run to one point and make the trace disappear.
-export function dedupeTracePointsByTimestampLatest(points = []) {
-  const timestamps = new Map();
-  if (!Array.isArray(points)) return [];
-
-  for (const point of points) {
-    const timestampMs = Number(point?.timestampMs ?? point?.time);
-    if (
-      !isFiniteNumber(point?.lat) ||
-      !isFiniteNumber(point?.lon) ||
-      !Number.isFinite(timestampMs)
-    ) {
-      continue;
-    }
-    timestamps.set(timestampMs, {
-      ...point,
-      timestampMs,
-      lat: Number(point.lat),
-      lon: Number(point.lon),
-    });
-  }
-
-  return Array.from(timestamps.values()).sort(
-    (a, b) => a.timestampMs - b.timestampMs,
-  );
 }
 
 // Resolve overlapping trace points across multiple sources. Live samples keep
@@ -420,82 +369,6 @@ function trimTraceTailAheadOfVisualHead(points: TraceRecord[]) {
   ];
 }
 
-function getTraceGroundSpeedKnots(
-  previousPoint: TraceRecord,
-  nextPoint: TraceRecord,
-  gapMs: number,
-) {
-  const distanceNm = getDistanceNm(
-    previousPoint.lat,
-    previousPoint.lon,
-    nextPoint.lat,
-    nextPoint.lon,
-  );
-  if (!Number.isFinite(distanceNm) || !Number.isFinite(gapMs) || gapMs <= 0) {
-    return null;
-  }
-  return (distanceNm / gapMs) * 3_600_000;
-}
-
-export function segmentTracePoints(
-  points = [],
-  {
-    solidMaxGapMs = DEFAULT_SOLID_TRACE_MAX_GAP_MS,
-    connectorMaxGapMs = DEFAULT_TRACE_CONNECTOR_MAX_GAP_MS,
-    maxGroundSpeedKnots = TRACE_MAX_GROUND_SPEED_KNOTS,
-  } = {},
-) {
-  const normalized = Array.isArray(points)
-    ? points.filter(
-        (point) =>
-          isFiniteNumber(point?.lat) &&
-          isFiniteNumber(point?.lon) &&
-          Number.isFinite(Number(point?.timestampMs ?? point?.time)),
-      )
-    : [];
-  if (normalized.length === 0) return { segments: [], connectors: [] };
-
-  const segments = [];
-  const connectors = [];
-  let currentSegment = [normalized[0]];
-
-  for (let index = 1; index < normalized.length; index += 1) {
-    const previous = normalized[index - 1];
-    const point = normalized[index];
-    const gapMs =
-      Number(point?.timestampMs ?? point?.time) -
-      Number(previous?.timestampMs ?? previous?.time);
-    const groundSpeedKnots = getTraceGroundSpeedKnots(previous, point, gapMs);
-    const plausibleSpeed =
-      groundSpeedKnots == null || groundSpeedKnots <= maxGroundSpeedKnots;
-
-    if (Number.isFinite(gapMs) && gapMs > 0 && gapMs <= solidMaxGapMs && plausibleSpeed) {
-      currentSegment.push(point);
-      continue;
-    }
-
-    segments.push({ points: currentSegment });
-
-    if (
-      Number.isFinite(gapMs) &&
-      gapMs > solidMaxGapMs &&
-      gapMs <= connectorMaxGapMs &&
-      plausibleSpeed
-    ) {
-      connectors.push({
-        confidence: "low",
-        gapMs,
-        points: [previous, point],
-      });
-    }
-
-    currentSegment = [point];
-  }
-
-  segments.push({ points: currentSegment });
-  return { segments, connectors };
-}
-
 export function composeAircraftTrace({
   mode = "selected",
   sources = {},
@@ -595,70 +468,4 @@ function clipTracePointsBefore(points, cutoffMs) {
   const cutoff = Number(cutoffMs);
   if (!Number.isFinite(cutoff) || !Array.isArray(points)) return points || [];
   return points.filter((point) => Number(point?.timestampMs) >= cutoff);
-}
-
-export function downsampleTracePoints(
-  points = [],
-  maxPoints = DEFAULT_REMOTE_TRACE_MAX_POINTS,
-) {
-  if (points.length <= maxPoints) return points;
-  if (maxPoints <= 2) return [points[0], points.at(-1)].filter(Boolean);
-
-  const sampled = [points[0]];
-  const step = (points.length - 1) / (maxPoints - 1);
-  for (let index = 1; index < maxPoints - 1; index++) {
-    sampled.push(points[Math.round(index * step)]);
-  }
-  sampled.push(points.at(-1));
-
-  return sampled.filter(
-    (point, index, array) =>
-      index === 0 ||
-      dedupeTracePointKey(point) !== dedupeTracePointKey(array[index - 1]),
-  );
-}
-
-function interpolateCatmullRom(p0, p1, p2, p3, t) {
-  const t2 = t * t;
-  const t3 = t2 * t;
-
-  const lat =
-    0.5 *
-    ((2 * p1.lat) +
-      (-p0.lat + p2.lat) * t +
-      (2 * p0.lat - 5 * p1.lat + 4 * p2.lat - p3.lat) * t2 +
-      (-p0.lat + 3 * p1.lat - 3 * p2.lat + p3.lat) * t3);
-  const lon =
-    0.5 *
-    ((2 * p1.lon) +
-      (-p0.lon + p2.lon) * t +
-      (2 * p0.lon - 5 * p1.lon + 4 * p2.lon - p3.lon) * t2 +
-      (-p0.lon + 3 * p1.lon - 3 * p2.lon + p3.lon) * t3);
-
-  return [lat, lon];
-}
-
-export function buildAircraftTraceCurve(points = [], curveSteps = DEFAULT_CURVE_STEPS) {
-  const normalized = points.filter(
-    (point) => isFiniteNumber(point?.lat) && isFiniteNumber(point?.lon),
-  );
-
-  if (normalized.length <= 1) return normalized.map(toLatLng);
-  if (normalized.length === 2) return normalized.map(toLatLng);
-
-  const curve = [toLatLng(normalized[0])];
-  for (let index = 0; index < normalized.length - 1; index++) {
-    const p0 = normalized[index - 1] || normalized[index];
-    const p1 = normalized[index];
-    const p2 = normalized[index + 1];
-    const p3 = normalized[index + 2] || p2;
-
-    for (let step = 1; step <= curveSteps; step++) {
-      const t = step / curveSteps;
-      curve.push(interpolateCatmullRom(p0, p1, p2, p3, t));
-    }
-  }
-
-  curve[curve.length - 1] = toLatLng(normalized.at(-1));
-  return curve;
 }

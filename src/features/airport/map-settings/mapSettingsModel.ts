@@ -44,9 +44,6 @@ const PERSISTED_MAP_LAYER_KEYS = Object.freeze([
   MAP_LAYER_KEYS.USER_LOCATION,
 ]);
 
-
-const DISABLED_MAP_MODE_IDS = Object.freeze([]);
-
 // Base map vector style the map renders underneath every other layer.
 // `terrain` keeps the current readable-topo treatment (hillshade +
 // muted palette) so existing users see no change unless they switch.
@@ -119,7 +116,6 @@ export const DEFAULT_MAP_SETTINGS_DEVICE = MAP_SETTINGS_DEVICE_TYPES.DESKTOP;
 
 const MAP_MODE_ID_SET: Set<string> = new Set(Object.values(MAP_MODE_IDS));
 const LAYER_KEY_SET: Set<string> = new Set(PERSISTED_MAP_LAYER_KEYS);
-const DISABLED_MAP_MODE_ID_SET: Set<string> = new Set(DISABLED_MAP_MODE_IDS);
 const MAP_SETTINGS_DEVICE_SET: Set<string> = new Set(
   Object.values(MAP_SETTINGS_DEVICE_TYPES),
 );
@@ -139,12 +135,6 @@ export function normalizeMapSettingsDevice(value: unknown) {
     : DEFAULT_MAP_SETTINGS_DEVICE;
 }
 
-export function getAlternateMapSettingsDevice(value: unknown) {
-  return normalizeMapSettingsDevice(value) === MAP_SETTINGS_DEVICE_TYPES.MOBILE
-    ? MAP_SETTINGS_DEVICE_TYPES.DESKTOP
-    : MAP_SETTINGS_DEVICE_TYPES.MOBILE;
-}
-
 export function resolveMapSettingsDeviceForClientDeviceProfile(
   profile: { deviceClass?: unknown } | null | undefined,
 ) {
@@ -152,12 +142,6 @@ export function resolveMapSettingsDeviceForClientDeviceProfile(
   return deviceClass === "phone" || deviceClass === "tablet"
     ? MAP_SETTINGS_DEVICE_TYPES.MOBILE
     : MAP_SETTINGS_DEVICE_TYPES.DESKTOP;
-}
-
-function getMapSettingsBaseMode(
-  _settings: MapSettingsRecord = {},
-) {
-  return MAP_MODE_IDS.CUSTOM;
 }
 
 function isValidLayerValue(key: string, value: unknown) {
@@ -336,27 +320,6 @@ export function buildCustomMapSettings({
       ...normalized.layerOverrides,
       [layerKey]: value,
     },
-    updatedAt: now,
-  };
-}
-
-export function buildMapSettingsFromLayerState({
-  settings = DEFAULT_MAP_SETTINGS,
-  layers = {},
-  now = new Date().toISOString(),
-}: MapSettingsOptions = {}) {
-  const normalized = normalizeMapSettings(settings);
-  const layerOverrides = normalizeMapLayerOverrides(layers);
-  const nextLayers = {
-    ...resolveMapSettingsLayers(normalized),
-    ...layerOverrides,
-  };
-
-  return {
-    ...normalized,
-    selectedMode: MAP_MODE_IDS.CUSTOM,
-    baseMode: MAP_MODE_IDS.CUSTOM,
-    layerOverrides: normalizeMapLayerOverrides(nextLayers),
     updatedAt: now,
   };
 }

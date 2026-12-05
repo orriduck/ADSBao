@@ -4,7 +4,6 @@ import { AIRPORT_DISCOVERY_TOPICS } from "../../../config/airportDiscovery";
 import {
   createAirportSelection,
   getAirportDiscoveryTopics,
-  getNearbyAirportDisplayItems,
   mergeAirportSearchRows,
   resolveHomeSearchDestination,
   resolveSubmittedAirport,
@@ -31,28 +30,6 @@ assert.equal(rows.length, 2);
 assert.equal(rows[0].icao, "KBOS");
 assert.equal(rows[0].name, "Boston Logan");
 assert.equal(rows[1].icao, "KSEA");
-
-const nearbyPromptItems = getNearbyAirportDisplayItems({
-  airports: [{ icao: "KBOS", iata: "BOS", name: "Boston Logan" }],
-  status: "idle",
-});
-
-assert.deepEqual(nearbyPromptItems, [
-  {
-    type: "nearby-prompt",
-    id: "nearby-airports-prompt",
-    status: "idle",
-    errorMessage: "",
-  },
-]);
-
-const nearbyResolvedItems = getNearbyAirportDisplayItems({
-  airports: [{ icao: "KBOS", iata: "BOS", name: "Boston Logan" }],
-  status: "resolved",
-});
-
-assert.equal(nearbyResolvedItems[0].type, "airport");
-assert.equal(nearbyResolvedItems[0].airport.icao, "KBOS");
 
 const discoveryTopics = getAirportDiscoveryTopics({
   topics: [

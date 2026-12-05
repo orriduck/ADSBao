@@ -81,13 +81,6 @@ type NormalizeSnapshotOptions = {
   receiveTime?: number;
 };
 
-type AircraftFetchError = {
-  status?: unknown;
-  statusCode?: unknown;
-  name?: unknown;
-  message?: unknown;
-};
-
 type PositionTimestampCandidate = {
   positionTime?: unknown;
   receiveTime?: unknown;
@@ -181,13 +174,4 @@ export function resolveLastSuccessfulPositionDate(
   }, 0);
 
   return latest > 0 ? new Date(latest) : null;
-}
-
-export function isHttp4xxOr5xx(error: AircraftFetchError) {
-  const status = Number(error?.status ?? error?.statusCode);
-  if (status >= 400 && status < 600) return true;
-  const match = String(error?.message || "").match(/\bHTTP\s+(\d{3})\b/i);
-  if (!match) return false;
-  const parsed = Number(match[1]);
-  return parsed >= 400 && parsed < 600;
 }

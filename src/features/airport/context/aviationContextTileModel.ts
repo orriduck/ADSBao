@@ -7,24 +7,7 @@ type ContextTile = {
   y: number;
 };
 
-const MIN_CONTEXT_TILE_Z = 3;
-const MAX_CONTEXT_TILE_Z = 18;
 const WEB_MERCATOR_MAX_LAT = 85.05112878;
-
-export const AIRSPACE_TILE_CACHE_HEADERS = Object.freeze({
-  "Cache-Control": "public, max-age=0, s-maxage=1800, stale-while-revalidate=3600",
-  "CDN-Cache-Control": "public, s-maxage=1800, stale-while-revalidate=3600",
-});
-
-export const NAVAID_TILE_CACHE_HEADERS = Object.freeze({
-  "Cache-Control": "public, max-age=0, s-maxage=2592000, stale-while-revalidate=604800",
-  "CDN-Cache-Control": "public, s-maxage=2592000, stale-while-revalidate=604800",
-});
-
-export const WAYPOINT_TILE_CACHE_HEADERS = Object.freeze({
-  "Cache-Control": "public, max-age=0, s-maxage=604800, stale-while-revalidate=86400",
-  "CDN-Cache-Control": "public, s-maxage=604800, stale-while-revalidate=86400",
-});
 
 const numberOrNull = (value: unknown) => {
   const number = Number(value);
@@ -42,46 +25,6 @@ function latitudeToTileY(lat: number, z: number) {
     ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) *
       2 ** z,
   );
-}
-
-export function normalizeContextTileParams(
-  params: ContextTileRecord = {},
-): ContextTile | null {
-  const z = numberOrNull(params.z);
-  const x = numberOrNull(params.x);
-  const y = numberOrNull(params.y);
-  if (z == null || x == null || y == null) return null;
-  const zoom = Math.trunc(z);
-  if (zoom < MIN_CONTEXT_TILE_Z || zoom > MAX_CONTEXT_TILE_Z) return null;
-  const maxCoord = 2 ** zoom - 1;
-  const tileX = Math.trunc(x);
-  const tileY = Math.trunc(y);
-  if (tileX < 0 || tileX > maxCoord || tileY < 0 || tileY > maxCoord) {
-    return null;
-  }
-  return { z: zoom, x: tileX, y: tileY };
-}
-
-function tileXToLongitude(x: number, z: number) {
-  return (x / 2 ** z) * 360 - 180;
-}
-
-function tileYToLatitude(y: number, z: number) {
-  const n = Math.PI - (2 * Math.PI * y) / 2 ** z;
-  return (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
-}
-
-export function tileToBbox(tile: ContextTile) {
-  return {
-    west: tileXToLongitude(tile.x, tile.z),
-    south: tileYToLatitude(tile.y + 1, tile.z),
-    east: tileXToLongitude(tile.x + 1, tile.z),
-    north: tileYToLatitude(tile.y, tile.z),
-  };
-}
-
-export function buildContextTileCacheKey(resource: string, tile: ContextTile) {
-  return `${resource}:${tile.z}:${tile.x}:${tile.y}`;
 }
 
 export function getContextTilesForBounds({

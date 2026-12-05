@@ -5,22 +5,8 @@ import {
   buildProxiedMapLibreStyle,
   buildLocalizedMapLibreStyle,
   buildStandardDetailMapLibreStyle,
-  getMapLibreBaseStyleUrl,
 } from "./mapTileLanguageModel";
 import { MAP_LABEL_LEVEL_IDS } from "./mapLabelLevelModel";
-
-assert.equal(
-  getMapLibreBaseStyleUrl("dark"),
-  "https://tiles.openfreemap.org/styles/dark",
-);
-assert.equal(
-  getMapLibreBaseStyleUrl("light"),
-  "https://tiles.openfreemap.org/styles/bright",
-);
-assert.equal(
-  getMapLibreBaseStyleUrl("unknown"),
-  "https://tiles.openfreemap.org/styles/dark",
-);
 
 {
   const style = {

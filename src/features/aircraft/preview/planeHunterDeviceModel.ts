@@ -1,10 +1,4 @@
-import {
-  type ClientDeviceProfile,
-  resolveClientDeviceProfile,
-  type ClientDeviceSnapshot,
-} from "@/features/app-shell/device/clientDeviceModel";
-
-export type PlaneHunterClientDevice = ClientDeviceSnapshot;
+import type { ClientDeviceProfile } from "@/features/app-shell/device/clientDeviceModel";
 
 export function shouldEnablePlaneHunterForClientDeviceProfile(
   profile:
@@ -13,11 +7,4 @@ export function shouldEnablePlaneHunterForClientDeviceProfile(
     | undefined,
 ) {
   return profile?.isMobileDevice === true && profile.hasCamera === true;
-}
-
-export function shouldEnablePlaneHunterForClientDevice(
-  device: PlaneHunterClientDevice | null | undefined,
-) {
-  const profile = resolveClientDeviceProfile(device);
-  return shouldEnablePlaneHunterForClientDeviceProfile(profile);
 }
