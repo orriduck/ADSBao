@@ -14,6 +14,13 @@ import {
   type Rgba,
 } from "../canvas/aircraftModelLook";
 import { resolveRotorSpinRad } from "../canvas/aircraftRotorSpin";
+import {
+  HEADLIGHT_GEOMETRY,
+  drawHeadlight,
+  getHeadlightSprite,
+  resolveHeadlightAlpha,
+  resolveHeadlightMode,
+} from "../canvas/aircraftHeadlight";
 
 export type Aircraft3DRenderItem = {
   iconName: string;
@@ -280,70 +287,47 @@ export function drawAircraft3DLights(
     ctx.globalCompositeOperation = "lighter";
   }
 
-  // 1. Front headlight / landing & taxi light beam (below 10,500 ft or on ground)
-  const showLandingBeam = !item.onGround && item.altitudeFt < 10500;
-  const showTaxiBeam = item.onGround && speedKt > 1.5;
-  if (showLandingBeam || showTaxiBeam) {
+  // 1. Landing / taxi light: a feathered pool ahead of the nose.
+  const headlightMode = resolveHeadlightMode({
+    onGround: item.onGround,
+    altitudeFt: item.altitudeFt,
+    speedKt,
+  });
+  const headlightSprite = headlightMode ? getHeadlightSprite(isDark) : null;
+  if (headlightMode && headlightSprite) {
     const nose = anchors.noseTip;
-    const beamLen = showLandingBeam ? 1.15 : 0.62;
-    const halfSpread = showLandingBeam ? 0.34 : 0.22;
+    const { reach, halfExtent } = HEADLIGHT_GEOMETRY[headlightMode];
+    const z = nose[2] - 0.04;
+    const project = (dx: number, dy: number) =>
+      project3DLocalPoint(
+        [nose[0] + dx, nose[1] + dy, z],
+        rot,
+        layerX,
+        layerY,
+        item.sizePx,
+      );
+    const apex = project(0, 0);
+    const tip = project(0, reach);
+    const edge = project(halfExtent, 0);
+    drawHeadlight(
+      ctx,
+      headlightSprite,
+      apex,
+      tip,
+      [edge[0] - apex[0], edge[1] - apex[1]],
+      resolveHeadlightAlpha(headlightMode, isDark, item.opacity),
+    );
+
     const [nx, ny] = project3DLocalPoint(nose, rot, layerX, layerY, item.sizePx);
-    const [flx, fly] = project3DLocalPoint(
-      [nose[0] - halfSpread, nose[1] + beamLen, nose[2] - 0.04],
-      rot,
-      layerX,
-      layerY,
-      item.sizePx,
-    );
-    const [frx, fry] = project3DLocalPoint(
-      [nose[0] + halfSpread, nose[1] + beamLen, nose[2] - 0.04],
-      rot,
-      layerX,
-      layerY,
-      item.sizePx,
-    );
-    const [tipX, tipY] = project3DLocalPoint(
-      [nose[0], nose[1] + beamLen, nose[2] - 0.04],
-      rot,
-      layerX,
-      layerY,
-      item.sizePx,
-    );
-
-    const beamAlpha =
-      item.opacity *
-      (isDark
-        ? showLandingBeam
-          ? 0.44
-          : 0.28
-        : showLandingBeam
-          ? 0.36
-          : 0.22);
-    const beamRgb = isDark ? "255, 250, 232" : "245, 198, 72";
-    const beamMidRgb = isDark ? "255, 246, 214" : "250, 214, 110";
-    const beamGrad = ctx.createLinearGradient(nx, ny, tipX, tipY);
-    beamGrad.addColorStop(0, `rgba(${beamRgb}, ${beamAlpha})`);
-    beamGrad.addColorStop(0.5, `rgba(${beamMidRgb}, ${beamAlpha * 0.42})`);
-    beamGrad.addColorStop(1, `rgba(${beamMidRgb}, 0)`);
-
-    ctx.fillStyle = beamGrad;
-    ctx.beginPath();
-    ctx.moveTo(nx, ny);
-    ctx.lineTo(flx, fly);
-    ctx.lineTo(frx, fry);
-    ctx.closePath();
-    ctx.fill();
-
-    // Crisp nose lamp core
     drawNavLightDot(
       ctx,
       nx,
       ny,
-      isDark ? "#fff9e6" : "#f59e0b",
+      isDark ? "#fff9e6" : "#f5b544",
       isDark ? "255, 248, 220" : "245, 180, 48",
-      scaleFactor * 0.85,
+      scaleFactor * 0.7,
       isDark,
-      item.opacity * (showLandingBeam ? 0.95 : 0.78),
+      item.opacity * (headlightMode === "landing" ? 0.7 : 0.55),
     );
   }
 

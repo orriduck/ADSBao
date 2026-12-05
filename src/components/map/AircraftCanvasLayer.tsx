@@ -67,6 +67,10 @@ import {
   drawAircraft3DLights,
   type Aircraft3DRenderItem,
 } from "../../features/aircraft/webgl/aircraft3DRenderer";
+import {
+  drawFlatHeadlight,
+  resolveHeadlightMode,
+} from "../../features/aircraft/canvas/aircraftHeadlight";
 
 const ATTITUDE_TAU_S = 0.2; // frame-rate-independent attitude damping constant
 const MOUSEMOVE_THROTTLE_MS = 60;
@@ -437,6 +441,26 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
       }
 
       if (!renderedIn3D) {
+        const headlightMode =
+          d.kind === "silhouette"
+            ? resolveHeadlightMode({
+                onGround,
+                altitudeFt: Number(motion?.altitude ?? 0) || 0,
+                speedKt: Number(motion?.velocity ?? 0) || 0,
+              })
+            : null;
+        if (headlightMode) {
+          drawFlatHeadlight(
+            ctx,
+            headlightMode,
+            look.dark,
+            lp.x,
+            lp.y,
+            attitude.headingDeg,
+            sizePx,
+            d.opacity,
+          );
+        }
         drawAircraftGlyph(
           ctx,
           d,
