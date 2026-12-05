@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { formatAltitude, formatBearingDeg, formatDistance } from "@/utils/units";
-import { parseNumberText } from "./numberText";
+import { nextLiveRoll, parseNumberText, type LiveRollGate } from "./numberText";
 
 function render(text: string) {
   const fields = parseNumberText(text);
@@ -55,5 +55,26 @@ assert.deepEqual(range?.map((field) => [field.prefix, field.value, field.suffix]
 for (const text of ["—", "CLR", "", "١٢:٠٥", "1234567890123456789"]) {
   assert.equal(parseNumberText(text), null, text);
 }
+
+function roll(values: Array<number | string>, step: number, coolAfter: number[] = []) {
+  let gate: LiveRollGate = { value: values[0], anchor: values[0], animated: false, cooling: false };
+  return values.slice(1).map((value, index) => {
+    if (coolAfter.includes(index)) gate = { ...gate, cooling: false };
+    gate = nextLiveRoll(gate, value, step);
+    return gate.animated;
+  });
+}
+
+assert.deepEqual(roll(["12 mph", "13 mph", "14 mph", "16 mph"], 5), [false, false, false]);
+assert.deepEqual(roll(["12 mph", "13 mph", "15 mph", "17 mph"], 5), [false, false, true]);
+assert.deepEqual(roll(["9 mph", "10 mph"], 5), [true]);
+assert.deepEqual(roll(["090°", "095°", "101°"], 10), [false, true]);
+assert.deepEqual(roll(["355°", "005°"], 10), [true]);
+assert.deepEqual(roll(["—", "12 mph", "13 mph", "20 mph"], 5), [false, false, true]);
+assert.deepEqual(roll(["12 mph", "—", "30 mph"], 5), [false, true]);
+assert.deepEqual(roll(["10 mph", "20 mph", "30 mph", "40 mph"], 5), [true, false, false]);
+assert.deepEqual(roll(["10 mph", "20 mph", "30 mph", "40 mph"], 5, [2]), [true, false, true]);
+assert.deepEqual(roll(["−5°", "5°"], 5), [true]);
+assert.deepEqual(roll([120, 124, 130], 10), [false, true]);
 
 console.log("numberText.test.ts ok");

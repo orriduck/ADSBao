@@ -48,3 +48,43 @@ export function parseNumberText(text: string): NumberTextField[] | null {
   fields[fields.length - 1].suffix = literal + text.slice(cursor);
   return fields;
 }
+
+export const LIVE_ROLL_STEPS = { speed: 5, heading: 10, altitude: 50 } as const;
+
+export type LiveRollGate = {
+  value: number | string;
+  anchor: number | string;
+  animated: boolean;
+  cooling: boolean;
+};
+
+function leadingValue(value: number | string) {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  const field = parseNumberText(value)?.[0];
+  if (!field) return null;
+  return /[-−]$/.test(field.prefix) ? -field.value : field.value;
+}
+
+function digitCount(value: number | string) {
+  return String(value).replace(/\D/g, "").length;
+}
+
+// Fast readouts (here-mode speed, heading, altitude) change every second.
+// They roll only when the shown number moved by `step` since the last roll,
+// or gained/lost a digit, and never while the previous roll's cooldown runs;
+// every other update swaps the digits without animation.
+export function nextLiveRoll(gate: LiveRollGate, value: number | string, step: number): LiveRollGate {
+  const anchor = leadingValue(gate.anchor);
+  const next = leadingValue(value);
+  const animated =
+    !gate.cooling &&
+    anchor != null &&
+    next != null &&
+    (Math.abs(next - anchor) >= step || digitCount(gate.anchor) !== digitCount(value));
+  return {
+    value,
+    anchor: animated || anchor == null ? value : gate.anchor,
+    animated,
+    cooling: gate.cooling || animated,
+  };
+}

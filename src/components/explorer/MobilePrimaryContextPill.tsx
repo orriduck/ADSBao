@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { Glass } from "glisse";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
+import { LIVE_ROLL_STEPS } from "@/components/ui/numberText";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { useUnitPreferences } from "@/features/app-shell/unitPreferences/UnitPreferencesProvider";
 import { useReverseGeocode } from "@/hooks/useReverseGeocode";
@@ -484,7 +485,7 @@ function MobilePrimaryContextPill({
                       <span>{t("sidebar.speed")}</span>
                     </span>
                     <div className="mobile-status-card__stat-value notranslate tabular-nums" translate="no">
-                      <AnimatedNumber value={nearMeMotion.speed || "—"} />
+                      <AnimatedNumber value={nearMeMotion.speed || "—"} liveStep={LIVE_ROLL_STEPS.speed} />
                     </div>
                   </div>
                 ) : (
@@ -572,7 +573,7 @@ function MobilePrimaryContextPill({
                 aria-label={`${t("sidebar.speed")} ${nearMeMotion.speed || "—"}`}
               >
                 <Gauge size={13} strokeWidth={2} aria-hidden="true" />
-                <AnimatedNumber value={nearMeMotion.speed || "—"} />
+                <AnimatedNumber value={nearMeMotion.speed || "—"} liveStep={LIVE_ROLL_STEPS.speed} />
               </span>
               <span className="mobile-primary-pill__dot" aria-hidden="true">
                 ·
@@ -593,7 +594,7 @@ function MobilePrimaryContextPill({
                 ) : (
                   <Compass size={13} strokeWidth={2} aria-hidden="true" />
                 )}
-                <AnimatedNumber value={nearMeMotion.heading || "—"} />
+                <AnimatedNumber value={nearMeMotion.heading || "—"} liveStep={LIVE_ROLL_STEPS.heading} />
               </span>
             </>
           ) : summary.count != null ? (

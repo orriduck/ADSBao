@@ -1,5 +1,6 @@
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
+import { LIVE_ROLL_STEPS } from "@/components/ui/numberText";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { useUnitPreferences } from "@/features/app-shell/unitPreferences/UnitPreferencesProvider";
 import {
@@ -7,6 +8,12 @@ import {
   type SidebarStat,
 } from "@/features/airport/explorer/sidebarStatsModel";
 import { defaultGroundSpeedUnit, type GroundSpeedUnit } from "@/utils/units";
+
+const LIVE_STAT_STEPS: Record<string, number | undefined> = {
+  selfSpeed: LIVE_ROLL_STEPS.speed,
+  selfAltitude: LIVE_ROLL_STEPS.altitude,
+  heading: LIVE_ROLL_STEPS.heading,
+};
 
 export default function SidebarViewSwitch({
   activeView = "traffic",
@@ -91,6 +98,7 @@ export default function SidebarViewSwitch({
     }
 
     const displayText = `${prefix || ""}${value ?? "—"}${unit || ""}`;
+    const liveStep = LIVE_STAT_STEPS[id];
     const label = t(labelKey);
 
     if (!onClick) {
@@ -98,7 +106,7 @@ export default function SidebarViewSwitch({
         <span key={id} className="sidebar-telemetry-pill sidebar-telemetry-pill--static">
           <span className="sidebar-telemetry-pill__label">{label}</span>
           <span className="sidebar-telemetry-pill__value tabular-nums">
-            <AnimatedNumber value={displayText} />
+            <AnimatedNumber value={displayText} liveStep={liveStep} />
           </span>
         </span>
       );
@@ -116,7 +124,7 @@ export default function SidebarViewSwitch({
       >
         <span className="sidebar-telemetry-pill__label">{label}</span>
         <span className="sidebar-telemetry-pill__value tabular-nums">
-          <AnimatedNumber value={displayText} />
+          <AnimatedNumber value={displayText} liveStep={liveStep} />
         </span>
       </button>
     );
