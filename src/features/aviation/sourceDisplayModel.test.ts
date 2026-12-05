@@ -3,6 +3,7 @@ import {
   buildMapSourceStatusDisplay,
   formatAircraftFeedProvider,
   getAircraftFeedProviderHref,
+  resolveFeedAge,
 } from "./sourceDisplayModel";
 
 assert.deepEqual(buildMapSourceStatusDisplay({ feedSource: "adsb.fi" }), {
@@ -60,3 +61,18 @@ assert.deepEqual(buildMapSourceStatusDisplay({ feedSource: "internal-fallback" }
 });
 
 console.log("sourceDisplayModel.test.ts ok");
+
+{
+  const fetchedAt = Date.parse("2026-12-05T16:05:00Z");
+  assert.deepEqual(resolveFeedAge(fetchedAt, fetchedAt + 3_400), { unit: "seconds", value: 3 });
+  assert.deepEqual(resolveFeedAge(fetchedAt, fetchedAt + 59_999), { unit: "seconds", value: 59 });
+  assert.deepEqual(resolveFeedAge(fetchedAt, fetchedAt + 60_000), { unit: "minutes", value: 1 });
+  assert.deepEqual(resolveFeedAge(fetchedAt, fetchedAt + 3_599_000), { unit: "minutes", value: 59 });
+  assert.deepEqual(resolveFeedAge(fetchedAt, fetchedAt + 7_260_000), { unit: "hours", value: 2 });
+  assert.deepEqual(
+    resolveFeedAge(fetchedAt, fetchedAt - 800),
+    { unit: "seconds", value: 0 },
+    "an upstream clock slightly ahead of the browser reads as fresh, not negative",
+  );
+  assert.equal(resolveFeedAge(Number.NaN, fetchedAt), null);
+}

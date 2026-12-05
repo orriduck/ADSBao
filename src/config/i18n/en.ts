@@ -6,6 +6,9 @@ const en = {
   app: {
     feedLive: "Live feed",
     feedCached: "Cached",
+    feedAgeSeconds: "{count}s ago",
+    feedAgeMinutes: "{count}m ago",
+    feedAgeHours: "{count}h ago",
     aboutTitle: "About",
     aboutSubtitle: "How ADSBao is built",
     mechanismTitle: "Backroom",

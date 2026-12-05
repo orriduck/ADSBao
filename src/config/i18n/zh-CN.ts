@@ -5,6 +5,9 @@ const zhCN = {
   app: {
     feedLive: "实时数据",
     feedCached: "缓存",
+    feedAgeSeconds: "{count} 秒前",
+    feedAgeMinutes: "{count} 分钟前",
+    feedAgeHours: "{count} 小时前",
     aboutTitle: "关于",
     aboutSubtitle: "ADSBao 是如何构建的",
     mechanismTitle: "Backroom",

@@ -120,10 +120,12 @@ function StatusSpan({
   children,
   className,
   animationKey,
+  title,
 }: {
   children: React.ReactNode;
   className?: string;
   animationKey?: string;
+  title?: string;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   const prevRef = useRef(animationKey ?? children);
@@ -161,7 +163,7 @@ function StatusSpan({
   }, [motionKey, prefersReducedMotion]);
 
   return (
-    <span ref={ref} className={className}>
+    <span ref={ref} className={className} title={title || undefined}>
       {children}
     </span>
   );
@@ -369,6 +371,8 @@ export default function MapSourceStatusDisplay({
   feedStatus = "live",
   cachedLabel = "",
   updatedLabel = "",
+  updatedTitle = "",
+  updatedAnimationKey = "",
   loadingStatus = "",
   realtimeStatus = "",
   statusLines = [],
@@ -495,6 +499,8 @@ export default function MapSourceStatusDisplay({
           {updatedLabel ? (
             <StatusSpan
               className={cn("flex-none tabular-nums", isInfer && "text-atc-faint")}
+              animationKey={updatedAnimationKey || updatedLabel}
+              title={updatedTitle}
             >
               {updatedLabel}
             </StatusSpan>

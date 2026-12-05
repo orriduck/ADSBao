@@ -45,6 +45,17 @@ export function buildMapSourceStatusDisplay({
   };
 }
 
+export type FeedAge = { unit: "seconds" | "minutes" | "hours"; value: number };
+
+export function resolveFeedAge(updatedAtMs: number, nowMs: number): FeedAge | null {
+  if (!Number.isFinite(updatedAtMs) || !Number.isFinite(nowMs)) return null;
+  const seconds = Math.max(0, Math.floor((nowMs - updatedAtMs) / 1000));
+  if (seconds < 60) return { unit: "seconds", value: seconds };
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return { unit: "minutes", value: minutes };
+  return { unit: "hours", value: Math.floor(minutes / 60) };
+}
+
 export function getAircraftFeedProviderHref(value: unknown) {
   switch (normalizeKey(value)) {
     case "adsb.lol":

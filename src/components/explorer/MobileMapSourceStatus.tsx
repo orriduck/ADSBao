@@ -1,6 +1,16 @@
+import { useEffect, useState } from "react";
 import MapSourceStatusDisplay from "@/components/map/MapSourceStatusDisplay";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
-import { buildMapSourceStatusDisplay } from "@/features/aviation/sourceDisplayModel";
+import {
+  buildMapSourceStatusDisplay,
+  resolveFeedAge,
+} from "@/features/aviation/sourceDisplayModel";
+
+const FEED_AGE_LABEL_KEYS = {
+  seconds: "app.feedAgeSeconds",
+  minutes: "app.feedAgeMinutes",
+  hours: "app.feedAgeHours",
+} as const;
 
 export default function MobileMapSourceStatus({
   feedSource = "",
@@ -18,7 +28,12 @@ export default function MobileMapSourceStatus({
     cachedLabel: t("app.feedCached"),
     liveLabel: t("app.feedLive"),
   });
-  const updatedLabel = formatUpdated(lastUpdated);
+  const updatedAtMs = lastUpdated ? lastUpdated.getTime() : Number.NaN;
+  const nowMs = useSecondClock(Number.isFinite(updatedAtMs));
+  const age = resolveFeedAge(updatedAtMs, nowMs);
+  const updatedLabel = age
+    ? t(FEED_AGE_LABEL_KEYS[age.unit], { count: age.value })
+    : "";
 
   return (
     <MapSourceStatusDisplay
@@ -27,6 +42,8 @@ export default function MobileMapSourceStatus({
       feedStatus={feedStatus}
       cachedLabel={status.cachedLabel}
       updatedLabel={updatedLabel}
+      updatedTitle={formatUpdated(lastUpdated)}
+      updatedAnimationKey={age ? String(updatedAtMs) : ""}
       loadingStatus={loadingStatus}
       realtimeStatus={realtimeStatus}
       statusLines={statusLines}
@@ -34,6 +51,19 @@ export default function MobileMapSourceStatus({
       wakeLockActive={wakeLockActive}
     />
   );
+}
+
+function useSecondClock(enabled: boolean) {
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!enabled) return undefined;
+    setNowMs(Date.now());
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [enabled]);
+
+  return nowMs;
 }
 
 function formatUpdated(date) {
