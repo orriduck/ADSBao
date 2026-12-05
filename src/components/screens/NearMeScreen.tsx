@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { LocateFixed } from "lucide-react";
+import { Compass, LocateFixed } from "lucide-react";
 import { Glass } from "glisse";
 import AirportExplorer from "@/components/airport/explorer/AirportExplorer";
 import HereDebugPanel from "@/components/airport/nearby/HereDebugPanel";
@@ -10,8 +10,16 @@ import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { useClientDeviceProfile } from "@/features/app-shell/device/useClientDeviceProfile";
 import { setLocaleSearchParam } from "@/features/app-shell/i18n/i18nModel";
 import {
+  requestMotionPermission,
+  useMotionPermissionStatus,
+} from "@/features/app-shell/device/motionPermissionStore";
+import {
+  queryGeolocationPermission,
+  shouldShowMotionEnableButton,
+  shouldStartLocationWithoutAsking,
+} from "@/features/app-shell/device/sensorPermissionModel";
+import {
   buildNearMeLocationFromCoords,
-  requestNearMeDeviceOrientationPermission,
   resolveNearMeDeviceHeading,
   shouldRefreshNearMeSidebarLocation,
   shouldUpdateNearMeLocation,
@@ -38,18 +46,21 @@ export default function NearMeScreen() {
   const hereDebugEnabled =
     import.meta.env.DEV &&
     new URLSearchParams(location.search).get("debug") === "here";
+  const openedByTap = Boolean(
+    (location.state as { nearMeRequested?: boolean } | null)?.nearMeRequested,
+  );
+  const motionPermissionStatus = useMotionPermissionStatus();
   const [coords, setCoords] = useState<NearMeLocation | null>(null);
   const [sidebarCoords, setSidebarCoords] = useState<NearMeLocation | null>(null);
   const [status, setStatus] = useState<
     "idle" | "requesting" | "granted" | "denied" | "unavailable"
-  >("idle");
+  >("requesting");
   const [errorMessage, setErrorMessage] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const [lastTime, setLastTime] = useState<string | null>(null);
   const watchIdRef = useRef<number | null>(null);
   const initialRequestRef = useRef(true);
   const compassHeadingRef = useRef<number | null>(null);
-  const compassPermissionRequestedRef = useRef(false);
   const compassCleanupRef = useRef<(() => void) | null>(null);
   const applyCompassHeading = useCallback((headingDeg: number) => {
     compassHeadingRef.current = headingDeg;
@@ -91,15 +102,6 @@ export default function NearMeScreen() {
       compassCleanupRef.current = null;
     };
   }, [applyCompassHeading]);
-
-  const requestCompassHeading = useCallback(() => {
-    startCompassHeading();
-    if (compassPermissionRequestedRef.current) return;
-    compassPermissionRequestedRef.current = true;
-    void requestNearMeDeviceOrientationPermission().then((permission) => {
-      if (permission === "granted") startCompassHeading();
-    });
-  }, [startCompassHeading]);
 
   const applyNearMeLocation = useCallback(
     (nextLocation: NearMeLocation, { updateLastTime = false } = {}) => {
@@ -195,35 +197,40 @@ export default function NearMeScreen() {
   }, [applyNearMeLocation, hereDebugEnabled, t, useOneShotLocation]);
 
   const handleRequestLocation = useCallback(() => {
-    requestCompassHeading();
+    void requestMotionPermission();
     requestLocation();
-  }, [requestCompassHeading, requestLocation]);
-
-  const handleNearMeInteraction = useCallback(() => {
-    requestCompassHeading();
-  }, [requestCompassHeading]);
+  }, [requestLocation]);
 
   const handleRefresh = useCallback(() => {
-    requestCompassHeading();
     setRefreshing(true);
     requestLocation();
-  }, [requestCompassHeading, requestLocation]);
+  }, [requestLocation]);
 
   useEffect(() => {
     if (hereDebugEnabled) {
       applyNearMeLocation({ ...HERE_DEBUG_START, updatedAt: Date.now() });
       return undefined;
     }
-    requestCompassHeading();
-    requestLocation();
+    let cancelled = false;
+    startCompassHeading();
+    if (openedByTap) {
+      requestLocation();
+    } else {
+      void queryGeolocationPermission(navigator.permissions).then((state) => {
+        if (cancelled) return;
+        if (shouldStartLocationWithoutAsking(state)) requestLocation();
+        else setStatus("idle");
+      });
+    }
     return () => {
+      cancelled = true;
       if (watchIdRef.current != null && typeof navigator !== "undefined" && typeof navigator.geolocation?.clearWatch === "function") {
         navigator.geolocation.clearWatch(watchIdRef.current);
         watchIdRef.current = null;
       }
       compassCleanupRef.current?.();
     };
-  }, [applyNearMeLocation, hereDebugEnabled, requestCompassHeading, requestLocation]);
+  }, [applyNearMeLocation, hereDebugEnabled, openedByTap, requestLocation, startCompassHeading]);
 
   const handleBack = useCallback(() => {
     navigate(setLocaleSearchParam("/", "", locale));
@@ -235,10 +242,7 @@ export default function NearMeScreen() {
   // airport behind the permission state.
   if (status !== "granted" || !coords) {
     return (
-      <main
-        className="app-route-transition near-me-permission-screen"
-        onPointerDown={handleNearMeInteraction}
-      >
+      <main className="app-route-transition near-me-permission-screen">
         <PageNavigationDock />
         <NearMePermissionPrompt
           status={status}
@@ -252,10 +256,7 @@ export default function NearMeScreen() {
   }
 
   return (
-    <div
-      className="here-explorer relative min-h-dvh"
-      onPointerDown={handleNearMeInteraction}
-    >
+    <div className="here-explorer relative min-h-dvh">
       <>
         <AirportExplorer
           icao=""
@@ -275,6 +276,16 @@ export default function NearMeScreen() {
               : undefined
           }
         />
+        {shouldShowMotionEnableButton(motionPermissionStatus) ? (
+          <button
+            type="button"
+            onClick={() => void requestMotionPermission()}
+            className="soft-button near-me-compass-enable inline-flex items-center gap-2"
+          >
+            <Compass className="size-4" aria-hidden="true" />
+            <span>{t("nearMe.enableCompass")}</span>
+          </button>
+        ) : null}
         {hereDebugEnabled ? (
           <HereDebugPanel location={coords} onChange={applyNearMeLocation} />
         ) : null}

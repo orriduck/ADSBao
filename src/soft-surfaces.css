@@ -6431,6 +6431,15 @@ button.sidebar-telemetry-pill:hover {
     --digit-dur: 280ms;
 }
 
+.near-me-compass-enable {
+    position: fixed;
+    top: calc(max(12px, calc(12px + env(safe-area-inset-top))) + 56px);
+    left: 50%;
+    z-index: var(--z-index-map-ui-floating);
+    transform: translateX(-50%);
+    box-shadow: var(--soft-island-shadow-sm);
+}
+
 .animated-number .t-digit { will-change: auto; }
 
 .animated-number .is-animating .t-digit { will-change: transform, opacity; }

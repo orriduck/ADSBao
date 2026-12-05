@@ -493,6 +493,7 @@ const en = {
     refresh: "Refresh location",
     lastUpdated: "Last updated {time}",
     relocate: "Relocate",
+    enableCompass: "Enable compass",
   },
   search: {
     browse: "Browse airports",

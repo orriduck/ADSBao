@@ -59,26 +59,6 @@ export function resolveNearMeDeviceHeading(
   return normalizeDegrees(360 - alpha);
 }
 
-export async function requestNearMeDeviceOrientationPermission() {
-  if (typeof window === "undefined") return "unavailable" as const;
-
-  const DeviceOrientationEventWithPermission = window.DeviceOrientationEvent as
-    | (typeof DeviceOrientationEvent & {
-        requestPermission?: () => Promise<PermissionState>;
-      })
-    | undefined;
-  if (!DeviceOrientationEventWithPermission) return "unavailable" as const;
-  if (typeof DeviceOrientationEventWithPermission.requestPermission !== "function") {
-    return "granted" as const;
-  }
-
-  try {
-    return await DeviceOrientationEventWithPermission.requestPermission();
-  } catch {
-    return "denied" as const;
-  }
-}
-
 export function buildNearMeLocationFromCoords(
   coords?: NearMeCoords | null,
   updatedAt = Date.now(),

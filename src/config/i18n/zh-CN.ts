@@ -481,6 +481,7 @@ const zhCN = {
     refresh: "刷新位置",
     lastUpdated: "最后更新 {time}",
     relocate: "重新定位",
+    enableCompass: "开启罗盘",
   },
   search: {
     browse: "浏览机场",

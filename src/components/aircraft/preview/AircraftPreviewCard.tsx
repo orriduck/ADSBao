@@ -30,6 +30,7 @@ import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { getAircraftIdentity } from "@/features/airport/context/airportContextUiModel";
 import { buildAircraftDetailHref } from "@/features/aircraft/tracking/aircraftDetailHref";
 import { useSwipeUpToDismiss } from "@/hooks/useSwipeUpToDismiss";
+import { requestMotionPermission } from "@/features/app-shell/device/motionPermissionStore";
 
 const PHOTO_TONE_DARK = "dark";
 const PlaneHunterStudio = lazy(() => import("./PlaneHunterStudioModern"));
@@ -366,7 +367,10 @@ export default function AircraftPreviewCard({
                   )}
                   {showMobilePlaneHunterTrigger && (
                     <MobilePreviewIconButton
-                      onClick={() => setPlaneHunterOpen(true)}
+                      onClick={() => {
+                        void requestMotionPermission();
+                        setPlaneHunterOpen(true);
+                      }}
                       aria-label={t("preview.planeHunter")}
                       title={t("preview.planeHunter")}
                     >

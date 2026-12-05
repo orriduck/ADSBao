@@ -552,6 +552,7 @@ function usePlaneDirection(
   planeLat: number | null,
   planeLon: number | null,
   mockMode: boolean,
+  active: boolean,
 ): PlaneDirection {
   const [direction, setDirection] = useState<PlaneDirection>({
     available: mockMode,
@@ -559,8 +560,16 @@ function usePlaneDirection(
     heading: 64,
     relative: 11,
   });
+  const planeRef = useRef({ lat: planeLat, lon: planeLon });
+  const recomputeRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
+    planeRef.current = { lat: planeLat, lon: planeLon };
+    recomputeRef.current?.();
+  }, [planeLat, planeLon]);
+
+  useEffect(() => {
+    if (!active) return undefined;
     if (mockMode) {
       let frame = 0;
       const start = performance.now();
@@ -587,6 +596,7 @@ function usePlaneDirection(
     const recompute = () => {
       const user = userRef.current;
       const heading = headingRef.current;
+      const { lat: planeLat, lon: planeLon } = planeRef.current;
       if (
         !user ||
         heading == null ||
@@ -626,24 +636,8 @@ function usePlaneDirection(
         recompute();
       }
     };
-    const addOrientation = () =>
-      window.addEventListener("deviceorientation", onOrientation, true);
-
-    const orientationApi = window.DeviceOrientationEvent as
-      | (typeof DeviceOrientationEvent & {
-          requestPermission?: () => Promise<string>;
-        })
-      | undefined;
-    if (orientationApi && typeof orientationApi.requestPermission === "function") {
-      orientationApi
-        .requestPermission()
-        .then((result) => {
-          if (result === "granted") addOrientation();
-        })
-        .catch(() => undefined);
-    } else {
-      addOrientation();
-    }
+    recomputeRef.current = recompute;
+    window.addEventListener("deviceorientation", onOrientation, true);
 
     let watchId: number | null = null;
     if (navigator.geolocation?.watchPosition) {
@@ -661,10 +655,11 @@ function usePlaneDirection(
     }
 
     return () => {
+      recomputeRef.current = null;
       window.removeEventListener("deviceorientation", onOrientation, true);
       if (watchId != null) navigator.geolocation.clearWatch(watchId);
     };
-  }, [mockMode, planeLat, planeLon]);
+  }, [active, mockMode]);
 
   return direction;
 }
@@ -1489,7 +1484,7 @@ export default function PlaneHunterStudio({
   const livePlaneLon = normalizeNumber(
     aircraft?.lon ?? aircraft?.lng ?? aircraft?.longitude,
   );
-  const direction = usePlaneDirection(livePlaneLat, livePlaneLon, mockMode);
+  const direction = usePlaneDirection(livePlaneLat, livePlaneLon, mockMode, open);
 
   // Re-bake template onto frozen review frame whenever template/rotation changes.
   useEffect(() => {

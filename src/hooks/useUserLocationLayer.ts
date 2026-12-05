@@ -5,10 +5,8 @@ import {
   shouldAutoRequestUserLocationLayer,
   type UserLocationRecord,
 } from "@/features/airport/map/userLocationModel";
-import {
-  requestNearMeDeviceOrientationPermission,
-  resolveNearMeDeviceHeading,
-} from "@/features/airport/nearby/nearMeLocationModel";
+import { resolveNearMeDeviceHeading } from "@/features/airport/nearby/nearMeLocationModel";
+import { requestMotionPermission } from "@/features/app-shell/device/motionPermissionStore";
 
 type UseUserLocationLayerOptions = {
   enabled?: boolean;
@@ -40,7 +38,6 @@ export function useUserLocationLayer({
   const userLocationWatchIdRef = useRef<number | null>(null);
   const userLocationRequestIdRef = useRef(0);
   const userLocationCompassHeadingRef = useRef<number | null>(null);
-  const userLocationCompassPermissionRequestedRef = useRef(false);
   const userLocationCompassCleanupRef = useRef<(() => void) | null>(null);
   const autoUserLocationAttemptKeyRef = useRef("");
   const focalRef = useRef({ lat: focalLat, lon: focalLon });
@@ -112,15 +109,6 @@ export function useUserLocationLayer({
     };
   }, [applyUserLocationCompassHeading]);
 
-  const requestUserLocationCompassHeading = useCallback(() => {
-    startUserLocationCompassHeading();
-    if (userLocationCompassPermissionRequestedRef.current) return;
-    userLocationCompassPermissionRequestedRef.current = true;
-    void requestNearMeDeviceOrientationPermission().then((permission) => {
-      if (permission === "granted") startUserLocationCompassHeading();
-    });
-  }, [startUserLocationCompassHeading]);
-
   const clearUserLocation = useCallback(() => {
     userLocationRequestIdRef.current += 1;
     stopUserLocationWatch();
@@ -149,11 +137,8 @@ export function useUserLocationLayer({
         return;
       }
 
-      if (requestCompassPermission) {
-        requestUserLocationCompassHeading();
-      } else {
-        startUserLocationCompassHeading();
-      }
+      if (requestCompassPermission) void requestMotionPermission();
+      startUserLocationCompassHeading();
 
       const requestId = userLocationRequestIdRef.current + 1;
       userLocationRequestIdRef.current = requestId;
@@ -231,7 +216,6 @@ export function useUserLocationLayer({
       );
     },
     [
-      requestUserLocationCompassHeading,
       startUserLocationCompassHeading,
       stopUserLocationCompassHeading,
       stopUserLocationWatch,
@@ -257,7 +241,7 @@ export function useUserLocationLayer({
     const attemptKey = `${focalRef.current.lat ?? ""}:${focalRef.current.lon ?? ""}`;
     if (autoUserLocationAttemptKeyRef.current === attemptKey) return;
     autoUserLocationAttemptKeyRef.current = attemptKey;
-    requestUserLocation({ requestCompassPermission: true });
+    requestUserLocation();
   }, [
     clearUserLocation,
     enabled,
@@ -268,13 +252,11 @@ export function useUserLocationLayer({
     userLocationPending,
   ]);
 
-
-  // Auto-request compass (DeviceOrientation) permission on airport entry
-  // so the heading beam works immediately without toggling location first.
   useEffect(() => {
     if (!mapSettingsHydrated || !enabled) return;
-    requestUserLocationCompassHeading();
-  }, [mapSettingsHydrated, enabled, requestUserLocationCompassHeading]);
+    startUserLocationCompassHeading();
+  }, [mapSettingsHydrated, enabled, startUserLocationCompassHeading]);
+
   const toggleUserLocation = useCallback(() => {
     if (userLocationEnabled || userLocation) {
       setUserLocationPreferences?.({ userLocationEnabled: false });

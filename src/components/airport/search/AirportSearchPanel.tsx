@@ -15,7 +15,7 @@ import { useAirportSearch } from "@/features/airport/search/useAirportSearch";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { useHorizontalScrollFade } from "@/hooks/useHorizontalScrollFade";
 import { setLocaleSearchParam } from "@/features/app-shell/i18n/i18nModel";
-import { requestNearMeDeviceOrientationPermission } from "@/features/airport/nearby/nearMeLocationModel";
+import { requestMotionPermission } from "@/features/app-shell/device/motionPermissionStore";
 import { airportDirectoryCode } from "@/utils/airport";
 
 export default function AirportSearchPanel({
@@ -80,8 +80,9 @@ export default function AirportSearchPanel({
   };
 
   const handleOpenNearMe = () => {
-    void requestNearMeDeviceOrientationPermission().finally(() => {
-      navigate(setLocaleSearchParam("/here", "", locale));
+    void requestMotionPermission();
+    navigate(setLocaleSearchParam("/here", "", locale), {
+      state: { nearMeRequested: true },
     });
   };
 
