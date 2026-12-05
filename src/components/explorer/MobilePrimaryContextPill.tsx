@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import {
   ArrowUpDown,
   Clock3,
@@ -20,15 +20,17 @@ import {
 } from "lucide-react";
 import { Glass } from "glisse";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
-import { LIVE_ROLL_STEPS } from "@/components/ui/numberText";
+import { HEADING_DIGITS, headingTrend } from "@/components/ui/numberText";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { useUnitPreferences } from "@/features/app-shell/unitPreferences/UnitPreferencesProvider";
 import { useReverseGeocode } from "@/hooks/useReverseGeocode";
 import { useLocalWeather } from "@/hooks/useLocalWeather";
+import { useStablePlaceWeatherCoords } from "@/hooks/useStablePlaceWeatherCoords";
 import { useAirportTimeComparison } from "@/hooks/useAirportLocalTime";
 import {
   resolveMobilePrimaryPillSummary,
   resolveNearMePillMotion,
+  unwrapHeadingRotation,
   type MobilePrimaryPillMode,
 } from "@/features/airport/explorer/mobileSecondaryViewModel";
 import {
@@ -144,8 +146,13 @@ function MobilePrimaryContextPill({
   const island = useStatusIslandMorph();
   const { collapse: collapseCard, dismiss: dismissCard } = island;
 
-  const weatherLat = supportsWeather ? (nearMe ? placeLat ?? lat : lat) : null;
-  const weatherLon = supportsWeather ? (nearMe ? placeLon ?? lon : lon) : null;
+  const placeWeatherCoords = useStablePlaceWeatherCoords(
+    placeLat ?? lat,
+    placeLon ?? lon,
+    { enabled: nearMe, language: locale },
+  );
+  const weatherLat = supportsWeather ? (nearMe ? placeWeatherCoords.lat : lat) : null;
+  const weatherLon = supportsWeather ? (nearMe ? placeWeatherCoords.lon : lon) : null;
 
   const { data: place } = useReverseGeocode(
     nearMe ? (placeLat ?? lat) : null,
@@ -237,6 +244,12 @@ function MobilePrimaryContextPill({
     headingDeg: selfHeadingDeg,
     speedUnit: defaultGroundSpeedUnit(units),
   });
+  const [headingRotation, setHeadingRotation] = useState<number | null>(null);
+  const nextHeadingRotation = unwrapHeadingRotation(
+    headingRotation,
+    nearMeMotion.headingDeg,
+  );
+  if (nextHeadingRotation !== headingRotation) setHeadingRotation(nextHeadingRotation);
 
   const fullAirportName = useMemo(() => {
     if (nearMe) {
@@ -434,7 +447,14 @@ function MobilePrimaryContextPill({
                   </div>
                   <div className="mobile-status-card__name">
                     {fullAirportName}
-                    {locationLine ? ` · ${locationLine}` : ""}
+                    {locationLine ? " · " : ""}
+                    {locationLine && nearMe ? (
+                      <span className="notranslate tabular-nums" translate="no">
+                        <AnimatedNumber value={locationLine} />
+                      </span>
+                    ) : (
+                      locationLine
+                    )}
                   </div>
                 </div>
                 <button
@@ -485,7 +505,7 @@ function MobilePrimaryContextPill({
                       <span>{t("sidebar.speed")}</span>
                     </span>
                     <div className="mobile-status-card__stat-value notranslate tabular-nums" translate="no">
-                      <AnimatedNumber value={nearMeMotion.speed || "—"} liveStep={LIVE_ROLL_STEPS.speed} />
+                      <AnimatedNumber value={nearMeMotion.speed || "—"} />
                     </div>
                   </div>
                 ) : (
@@ -573,7 +593,7 @@ function MobilePrimaryContextPill({
                 aria-label={`${t("sidebar.speed")} ${nearMeMotion.speed || "—"}`}
               >
                 <Gauge size={13} strokeWidth={2} aria-hidden="true" />
-                <AnimatedNumber value={nearMeMotion.speed || "—"} liveStep={LIVE_ROLL_STEPS.speed} />
+                <AnimatedNumber value={nearMeMotion.speed || "—"} />
               </span>
               <span className="mobile-primary-pill__dot" aria-hidden="true">
                 ·
@@ -589,12 +609,16 @@ function MobilePrimaryContextPill({
                     strokeWidth={2.2}
                     aria-hidden="true"
                     className="mobile-primary-pill__heading-arrow"
-                    style={{ transform: `rotate(${nearMeMotion.headingDeg}deg)` }}
+                    style={{ transform: `rotate(${headingRotation ?? nearMeMotion.headingDeg}deg)` }}
                   />
                 ) : (
                   <Compass size={13} strokeWidth={2} aria-hidden="true" />
                 )}
-                <AnimatedNumber value={nearMeMotion.heading || "—"} liveStep={LIVE_ROLL_STEPS.heading} />
+                <AnimatedNumber
+                  value={nearMeMotion.heading || "—"}
+                  trend={headingTrend}
+                  digits={HEADING_DIGITS}
+                />
               </span>
             </>
           ) : summary.count != null ? (

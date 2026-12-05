@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import { toast } from "sonner";
 import { MapContext } from "./MapContext";
@@ -89,6 +89,11 @@ import {
   type HazeWeather,
 } from "@/features/airport/map/atmosphericHazeModel";
 import { shouldAnimateAircraftVisualPosition } from "@/utils/aircraftMotion";
+import {
+  beginUserLocationGlide,
+  userLocationGlidePosition,
+  type UserLocationGlide,
+} from "@/features/airport/map/userLocationGlideModel";
 
 const resolveCurrentTheme = () =>
   typeof document !== "undefined"
@@ -202,6 +207,25 @@ export default function AirportMap({
     () => resolveAirportMapFocalCenter({ lat, lon }),
     [lat, lon],
   );
+  const glidesFocal =
+    mapInteractionMode === AirportMapInteractionMode.UserLocationTracking &&
+    !focalVisualPositionRef;
+  const focalGlideRef = useRef<UserLocationGlide | null>(null);
+  const focalGlideKey =
+    glidesFocal && focalCenter ? `${focalCenter.lat}:${focalCenter.lon}` : "";
+  useLayoutEffect(() => {
+    if (!focalGlideKey || !focalCenter) {
+      focalGlideRef.current = null;
+      return;
+    }
+    focalGlideRef.current = beginUserLocationGlide(
+      focalGlideRef.current,
+      focalCenter,
+      Date.now(),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focalGlideKey]);
+  const followOcclusionWidthRef = useRef(0);
   useEffect(() => {
     if (!deferUntilFocal || focalCenter) {
       setDeferredFocalCutoffReached(false);
@@ -555,6 +579,7 @@ export default function AirportMap({
     const lockedOcclusionWidth = floatingSidebarAwareRef.current
       ? getFloatingSidebarOcclusionWidth(map)
       : 0;
+    followOcclusionWidthRef.current = lockedOcclusionWidth;
     const resolveOffsetAwareView = (position = focalCenter, targetZoom?: number) => {
       const activeZoom =
         typeof targetZoom === "number" && Number.isFinite(targetZoom)
@@ -569,6 +594,9 @@ export default function AirportMap({
       return { targetCenter, activeZoom };
     };
     const resolveCurrentFocalPosition = () => {
+      if (glidesFocal) {
+        return userLocationGlidePosition(focalGlideRef.current, Date.now()) ?? focalCenter;
+      }
       const lat = Number(focalVisualPositionRef?.current?.lat);
       const lon = Number(focalVisualPositionRef?.current?.lon);
       return Number.isFinite(lat) && Number.isFinite(lon)
@@ -649,10 +677,37 @@ export default function AirportMap({
     focalMotionRef,
     focalMotionKey,
     focalVisualPositionRef,
-    focalVisualPositionRef ? null : focalCenter,
+    focalVisualPositionRef || glidesFocal ? null : focalCenter,
+    glidesFocal,
     followsCenter,
     zoom,
   ]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const glide = focalGlideRef.current;
+    if (!map || !followsCenter || !focalGlideKey || !glide) return undefined;
+    const panToGlideTarget = () => {
+      const remainingMs = glide.startedAt + glide.durationMs - Date.now();
+      const occlusionWidth = followOcclusionWidthRef.current;
+      const targetCenter =
+        occlusionWidth > 0
+          ? getOffsetMapCenter(map, glide.to, map.getZoom(), occlusionWidth)
+          : ([glide.to.lat, glide.to.lon] as any);
+      map.panTo(
+        targetCenter,
+        remainingMs > 16
+          ? { animate: true, duration: remainingMs / 1000, easeLinearity: 1, noMoveStart: true }
+          : { animate: false, noMoveStart: true },
+      );
+    };
+    if ((map as any)._animatingZoom || (map.touchZoom as any)?._zooming) {
+      map.once("zoomend", panToGlideTarget);
+      return () => map.off("zoomend", panToGlideTarget);
+    }
+    panToGlideTarget();
+    return undefined;
+  }, [focalGlideKey, followsCenter, mapInstance]);
 
   // Clicks on the map background (not on an aircraft marker) clear the
   // preview selection. On a flight page the URL-tracked focal trace remains
@@ -1169,7 +1224,10 @@ export default function AirportMap({
             onSelectSpot={onSelectCandidateWatchingSpot}
           />
           <MapRangeLegend />
-          <UserLocationMarker location={userLocation} />
+          <UserLocationMarker
+            location={userLocation}
+            glideRef={glidesFocal ? focalGlideRef : null}
+          />
           {children}
           <AircraftCanvasLayer
             aircraft={visibleAircraft}

@@ -8,6 +8,7 @@ import {
   resolveMobileSecondarySheetViewportMetrics,
   resolveMobileSheetSelectionTransition,
   resolveNearMePillMotion,
+  unwrapHeadingRotation,
 } from "./mobileSecondaryViewModel";
 
 assert.deepEqual(MOBILE_SECONDARY_SHEET_SNAP_POINTS, [0.48, 0.82]);
@@ -148,3 +149,12 @@ assert.deepEqual(MOBILE_SECONDARY_SHEET_SNAP_POINTS, [0.48, 0.82]);
 }
 
 console.log("mobileSecondaryViewModel.test.ts ok");
+
+// The pill arrow turns through north the short way and keeps one continuous
+// rotation, so its CSS transition never spins back around the dial.
+assert.equal(unwrapHeadingRotation(null, 350), 350);
+assert.equal(unwrapHeadingRotation(350, 10), 370);
+assert.equal(unwrapHeadingRotation(370, 350), 350);
+assert.equal(unwrapHeadingRotation(10, 340), -20);
+assert.equal(unwrapHeadingRotation(725, 5), 725);
+assert.equal(unwrapHeadingRotation(90, null), null);

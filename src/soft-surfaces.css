@@ -684,6 +684,13 @@
 .mobile-primary-pill__heading-arrow {
     flex: none;
     fill: currentColor;
+    transition: transform var(--soft-motion-enter) var(--soft-motion-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mobile-primary-pill__heading-arrow {
+        transition: none;
+    }
 }
 
 /* Dynamic Island status card: morphs out of the pill (useStatusIslandMorph) */

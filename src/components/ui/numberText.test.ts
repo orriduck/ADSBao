@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { formatAltitude, formatBearingDeg, formatDistance } from "@/utils/units";
-import { nextLiveRoll, parseNumberText, type LiveRollGate } from "./numberText";
+import { headingTrend, nextLiveRoll, parseNumberText, type LiveRollGate } from "./numberText";
 
 function render(text: string) {
   const fields = parseNumberText(text);
@@ -76,5 +76,11 @@ assert.deepEqual(roll(["10 mph", "20 mph", "30 mph", "40 mph"], 5), [true, false
 assert.deepEqual(roll(["10 mph", "20 mph", "30 mph", "40 mph"], 5, [2]), [true, false, true]);
 assert.deepEqual(roll(["−5°", "5°"], 5), [true]);
 assert.deepEqual(roll([120, 124, 130], 10), [false, true]);
+
+assert.equal(headingTrend(359, 0), 1);
+assert.equal(headingTrend(5, 355), -1);
+assert.equal(headingTrend(90, 101), 1);
+assert.equal(headingTrend(180, 170), -1);
+assert.equal(headingTrend(42, 42), 0);
 
 console.log("numberText.test.ts ok");

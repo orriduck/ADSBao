@@ -4,7 +4,7 @@ import {
   airportDisplayName,
   cleanAirportCode,
 } from "@/utils/airport";
-import { normalizeHeadingDeg } from "@/utils/math";
+import { normalizeHeadingDeg, signedBearingDelta } from "@/utils/math";
 import {
   formatBearingDeg,
   formatGroundSpeed,
@@ -55,6 +55,18 @@ export function resolveNearMePillMotion({
     heading: bearing ? `${bearing}°` : null,
     headingDeg: bearing ? normalizeHeadingDeg(headingDeg) : null,
   };
+}
+
+// The pill's heading arrow turns with a CSS transition. Keep its rotation
+// continuous (350° → 370°, not → 10°) so a turn through north rotates the short
+// way instead of spinning back around.
+export function unwrapHeadingRotation(
+  previousRotation: number | null,
+  headingDeg: number | null,
+): number | null {
+  if (headingDeg == null) return null;
+  if (previousRotation == null) return headingDeg;
+  return previousRotation + signedBearingDelta(previousRotation, headingDeg);
 }
 
 export function resolveMobilePrimaryPillSummary({

@@ -2,11 +2,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import L from "leaflet";
 import { useMapInstance } from "./MapContext";
+import { subscribeAircraftMotionFrame } from "./aircraftMotionFrameLoop";
+import {
+  isUserLocationGliding,
+  userLocationGlidePosition,
+} from "@/features/airport/map/userLocationGlideModel";
 
 const USER_LOCATION_ICON_SIZE_PX = 18;
 
 export default function UserLocationMarker({
   location = null,
+  glideRef = null,
 }: Record<string, any>) {
   const map = useMapInstance();
   const markerRef = useRef(null);
@@ -24,8 +30,12 @@ export default function UserLocationMarker({
     return el;
   });
 
+  const hasLocation = locationLat != null && locationLon != null;
+  const initialLatLngRef = useRef(null);
+  initialLatLngRef.current = hasLocation ? [locationLat, locationLon] : null;
+
   useEffect(() => {
-    if (!map || !container || locationLat == null || locationLon == null) {
+    if (!map || !container || !hasLocation) {
       return undefined;
     }
     // A remount race (explorer-context split + realtime resubscribe churn) can
@@ -40,7 +50,7 @@ export default function UserLocationMarker({
       return undefined;
     }
 
-    const marker = L.marker([locationLat, locationLon], {
+    const marker = L.marker(initialLatLngRef.current, {
       interactive: false,
       autoPanOnFocus: false,
       keyboard: false,
@@ -61,7 +71,30 @@ export default function UserLocationMarker({
       marker.remove();
       markerRef.current = null;
     };
-  }, [map, container, locationLat, locationLon]);
+  }, [map, container, hasLocation]);
+
+  useEffect(() => {
+    const marker = markerRef.current;
+    if (!marker || locationLat == null || locationLon == null) return undefined;
+    const glideTarget = () => {
+      const glide = glideRef?.current;
+      return glide && glide.to.lat === locationLat && glide.to.lon === locationLon
+        ? glide
+        : null;
+    };
+    if (!glideRef) {
+      marker.setLatLng([locationLat, locationLon]);
+      return undefined;
+    }
+    return subscribeAircraftMotionFrame((now) => {
+      const glide = glideTarget();
+      const position = glide ? userLocationGlidePosition(glide, now) : null;
+      marker.setLatLng(
+        position ? [position.lat, position.lon] : [locationLat, locationLon],
+      );
+      return isUserLocationGliding(glide, now);
+    });
+  }, [glideRef, locationLat, locationLon, map, hasLocation]);
 
   if (!container || !location) return null;
 

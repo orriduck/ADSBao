@@ -2,9 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import NumberFlow, { NumberFlowGroup, type Format } from "@number-flow/react";
 import { nextLiveRoll, parseNumberText, type LiveRollGate } from "./numberText";
 
+type Trend = number | ((oldValue: number, value: number) => number);
+type Digits = Record<number, { max?: number }>;
+
 const TRANSFORM_TIMING: EffectTiming = { duration: 300, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
 const OPACITY_TIMING: EffectTiming = { duration: 180, easing: "ease-out" };
-
 const LIVE_ROLL_COOLDOWN_MS = 2_000;
 
 const flowProps = {
@@ -30,27 +32,36 @@ export default function AnimatedNumber({
   format,
   locales,
   liveStep,
+  trend,
+  digits,
 }: {
   value: number | string;
   format?: Format;
   locales?: string | string[];
   liveStep?: number;
+  trend?: Trend;
+  digits?: Digits;
 }) {
   const animated = useLiveRoll(value, liveStep);
   const fields = useMemo(
     () => (typeof value === "string" ? parseNumberText(value) : null),
     [value],
   );
+  const shared = {
+    ...flowProps,
+    animated,
+    ...(trend === undefined ? null : { trend }),
+    ...(digits === undefined ? null : { digits }),
+  };
   if (typeof value === "number") {
     if (!Number.isFinite(value)) return <>—</>;
-    return <NumberFlow {...flowProps} animated={animated} value={value} format={format} locales={locales} />;
+    return <NumberFlow {...shared} value={value} format={format} locales={locales} />;
   }
   if (!fields) return <>{value}</>;
   const flows = fields.map((field, index) => (
     <NumberFlow
       key={index}
-      {...flowProps}
-      animated={animated}
+      {...shared}
       value={field.value}
       format={field.format}
       locales="en-US"

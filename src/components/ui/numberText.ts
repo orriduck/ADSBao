@@ -1,4 +1,5 @@
 import type { Format } from "@number-flow/react";
+import { signedBearingDelta } from "@/utils/math";
 
 export type NumberTextField = {
   prefix: string;
@@ -48,6 +49,15 @@ export function parseNumberText(text: string): NumberTextField[] | null {
   fields[fields.length - 1].suffix = literal + text.slice(cursor);
   return fields;
 }
+
+// A bearing rolls toward its new value the short way round: 359° → 000° rolls
+// forward through north, not back through 180°.
+export function headingTrend(oldValue: number, value: number) {
+  return Math.sign(signedBearingDelta(oldValue, value));
+}
+
+// The hundreds digit of a bearing only reaches 3, so it wraps 3 → 0 in one step.
+export const HEADING_DIGITS = { 2: { max: 3 } };
 
 export const LIVE_ROLL_STEPS = { speed: 5, heading: 10, altitude: 50 } as const;
 
