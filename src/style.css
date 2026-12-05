@@ -231,7 +231,6 @@
 .app-panel-transition {
     animation: app-panel-enter var(--motion-ui-med) var(--motion-ease-out)
         backwards;
-    will-change: opacity;
 }
 
 .airport-desktop-sidebar .app-panel-transition {
