@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
 import {
+  airspaceChartStrokeColor,
   buildAirspaceOverlayAnimationPlan,
   buildAirspaceOverlayFeatures,
   airspaceIdsToRestyle,
@@ -146,35 +147,42 @@ const polygon = {
     resolveAirspaceOverlayStyle({ properties: { chartCategory } });
 
   const classB = style("class-b");
-  assert.equal(classB.color, "var(--airspace-class-b-stroke)");
-  assert.equal(classB.fillColor, "var(--airspace-class-b-fill)");
+  assert.equal(classB.color, "var(--airspace-grey-strong-stroke)");
+  assert.equal(classB.fillColor, "var(--airspace-grey-strong-fill)");
   assert.equal(classB.dashArray, undefined);
   assert.equal(classB.fillOpacity, 0);
-  assert.equal(classB.opacity, 0.44);
+  assert.equal(classB.opacity, 0.22);
 
-  assert.equal(style("class-c").color, "var(--airspace-class-c-stroke)");
+  assert.equal(style("class-c").color, "var(--airspace-grey-stroke)");
   assert.equal(style("class-c").dashArray, undefined);
-  assert.equal(style("class-d").color, "var(--airspace-class-d-stroke)");
+  assert.equal(style("class-d").color, "var(--airspace-grey-strong-stroke)");
   assert.equal(style("class-d").dashArray, "7 5");
-  assert.equal(style("special-use").color, "var(--airspace-special-use-stroke)");
+  assert.equal(style("special-use").color, "var(--airspace-red-stroke)");
+  assert.equal(style("special-use").fillColor, "var(--airspace-red-fill)");
   assert.equal(style("special-use").dashArray, "3 4");
-  assert.equal(style("other").color, "var(--airspace-other-stroke)");
+  assert.equal(style("other").color, "var(--airspace-grey-muted-stroke)");
   assert.equal(style("other").dashArray, "1 6");
-  assert.equal(style("unexpected").color, "var(--airspace-other-stroke)");
+  assert.equal(style("unexpected").color, "var(--airspace-grey-muted-stroke)");
+
+  // Only special use is red; every other class is a grey tone.
+  for (const category of ["class-b", "class-c", "class-d", "other"] as const) {
+    assert.match(airspaceChartStrokeColor(category), /^var\(--airspace-grey/);
+  }
+  assert.equal(airspaceChartStrokeColor("special-use"), "var(--airspace-red-stroke)");
 
   const focusedClassD = resolveAirspaceOverlayFocusStyle({
     properties: { chartCategory: "class-d" },
   });
-  assert.equal(focusedClassD.fillColor, "var(--airspace-class-d-fill)");
-  assert.equal(focusedClassD.fillOpacity, 0.5);
-  assert.equal(focusedClassD.opacity, 0.5);
+  assert.equal(focusedClassD.fillColor, "var(--airspace-grey-strong-fill)");
+  assert.equal(focusedClassD.fillOpacity, 0.25);
+  assert.equal(focusedClassD.opacity, 0.25);
   assert.equal(focusedClassD.weight, Number(style("class-d").weight) + 0.8);
 }
 
 {
   const feature = { properties: { id: "a", accessLevel: "controlled" } };
   const other = { properties: { id: "b", accessLevel: "controlled" } };
-  assert.equal(resolveAirspaceSelectionStyle(feature, "a").fillOpacity, 0.5);
+  assert.equal(resolveAirspaceSelectionStyle(feature, "a").fillOpacity, 0.25);
   assert.equal(resolveAirspaceSelectionStyle(other, "a").fillOpacity, 0);
   assert.equal(resolveAirspaceSelectionStyle(feature, "").fillOpacity, 0);
   assert.equal(resolveAirspaceSelectionStyle({ properties: {} }, "").fillOpacity, 0);
@@ -184,10 +192,10 @@ const polygon = {
   assert.deepEqual(airspaceIdsToRestyle("a", ""), ["a"]);
   assert.deepEqual(airspaceIdsToRestyle("a", "a"), []);
 
-  assert.equal(resolveAirspaceEdgeOpacity(false), 0.23);
-  assert.equal(resolveAirspaceEdgeOpacity(true), 0.39);
-  assert.equal(resolveAirspaceHatchOpacity(0.7, false), 0);
-  assert.equal(resolveAirspaceHatchOpacity(0.7, true), 0.35);
+  assert.equal(resolveAirspaceEdgeOpacity(false), 0.115);
+  assert.equal(resolveAirspaceEdgeOpacity(true), 0.195);
+  assert.equal(resolveAirspaceHatchOpacity(0.8, false), 0);
+  assert.equal(resolveAirspaceHatchOpacity(0.8, true), 0.2);
 }
 
 {
@@ -195,7 +203,7 @@ const polygon = {
     resolveAirspaceInteriorPattern({ properties: { chartCategory: "special-use" } }),
     {
       enabled: true,
-      color: "var(--airspace-special-use-stroke)",
+      color: "var(--airspace-red-stroke)",
       opacity: 0.64,
     },
   );

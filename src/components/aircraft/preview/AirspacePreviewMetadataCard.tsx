@@ -2,7 +2,8 @@ import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { Layers3 } from "lucide-react";
 import { resolveAirspacePreviewDisplay } from "@/features/airport/openaip/airspacePreviewDisplayModel";
 import AirspacePreviewPager from "./AirspacePreviewPager";
-import AirspaceStackBar from "./AirspaceStackBar";
+import AirspaceSwipeDeck from "./AirspaceSwipeDeck";
+import { resolveAirspaceSwipeDeck } from "./airspacePagerModel";
 import {
   PreviewCardHeader,
   PreviewMetaRows,
@@ -22,6 +23,26 @@ export default function AirspacePreviewMetadataCard({
   selectedAirspaceId = "",
   onSelectAirspace = null,
 }: AirspacePreviewMetadataCardProps) {
+  const swipe = resolveAirspaceSwipeDeck(airspace, airspaces, selectedAirspaceId, onSelectAirspace);
+
+  return (
+    <div className="aircraft-preview-metadata-card aircraft-preview-metadata-card--airspace pointer-events-auto">
+      <AirspaceSwipeDeck
+        {...swipe}
+        renderPage={(page) => <AirspaceDesktopPage airspace={page} />}
+      />
+      <div className="airspace-preview-selector-band">
+        <AirspacePreviewPager
+          airspaces={airspaces}
+          selectedAirspaceId={selectedAirspaceId}
+          onSelectAirspace={onSelectAirspace}
+        />
+      </div>
+    </div>
+  );
+}
+
+function AirspaceDesktopPage({ airspace }: { airspace: Record<string, any> }) {
   const { locale, t } = useI18n();
   const name = String(airspace?.name || "Airspace").trim();
   const display = resolveAirspacePreviewDisplay(airspace, locale);
@@ -36,7 +57,7 @@ export default function AirspacePreviewMetadataCard({
   ].filter((row) => row.value);
 
   return (
-    <div className="aircraft-preview-metadata-card aircraft-preview-metadata-card--airspace pointer-events-auto">
+    <>
       <div className="aircraft-preview-identity-band">
         <PreviewWayfindingRail icon={<Layers3 />} />
         <div className="aircraft-preview-identity-content">
@@ -47,13 +68,8 @@ export default function AirspacePreviewMetadataCard({
           />
         </div>
       </div>
-      <div className="airspace-preview-detail-band airspace-preview-detail-band--stacked">
+      <div className="airspace-preview-detail-band">
         <PreviewMetaRows rows={rows} />
-        <AirspaceStackBar
-          airspaces={airspaces?.length ? airspaces : airspace ? [airspace] : []}
-          selectedAirspaceId={selectedAirspaceId}
-          onSelectAirspace={onSelectAirspace}
-        />
       </div>
       {display.description ? (
         <div className="airspace-preview-description-band">
@@ -62,13 +78,6 @@ export default function AirspacePreviewMetadataCard({
           </p>
         </div>
       ) : null}
-      <div className="airspace-preview-selector-band">
-        <AirspacePreviewPager
-          airspaces={airspaces}
-          selectedAirspaceId={selectedAirspaceId}
-          onSelectAirspace={onSelectAirspace}
-        />
-      </div>
-    </div>
+    </>
   );
 }

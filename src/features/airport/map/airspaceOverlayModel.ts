@@ -30,23 +30,32 @@ const AIRSPACE_OVERLAY_ANIMATION = {
   maxDelayMs: 420,
 };
 
-// VFR sectional grammar: Class B solid blue, Class C solid magenta, Class D
-// dashed blue, special-use red with a dashed edge, everything else muted.
-const CHART_LINE: Record<AirspaceChartCategory, { weight: number; dashArray?: string }> = {
-  "class-b": { weight: 2.1 },
-  "class-c": { weight: 2.1 },
-  "class-d": { weight: 1.9, dashArray: "7 5" },
-  "special-use": { weight: 1.9, dashArray: "3 4" },
-  other: { weight: 1.5, dashArray: "1 6" },
+// Only special use (restricted, prohibited, danger) is red. Every other class
+// is a quiet grey, told apart by weight and dash: Class B solid, Class C a
+// lighter solid, Class D dashed, everything else dotted.
+const CHART_LINE: Record<
+  AirspaceChartCategory,
+  { tone: AirspaceChartTone; weight: number; dashArray?: string }
+> = {
+  "class-b": { tone: "grey-strong", weight: 2.1 },
+  "class-c": { tone: "grey", weight: 2.1 },
+  "class-d": { tone: "grey-strong", weight: 1.9, dashArray: "7 5" },
+  "special-use": { tone: "red", weight: 1.9, dashArray: "3 4" },
+  other: { tone: "grey-muted", weight: 1.5, dashArray: "1 6" },
 };
+
+type AirspaceChartTone = "red" | "grey-strong" | "grey" | "grey-muted";
 
 const chartCategoryOf = (feature: AirspaceOverlayRecord = {}): AirspaceChartCategory => {
   const category = feature.properties?.chartCategory;
   return category in CHART_LINE ? category : "other";
 };
 
+const airspaceChartTone = (category: AirspaceChartCategory) =>
+  (CHART_LINE[category] ?? CHART_LINE.other).tone;
+
 export const airspaceChartStrokeColor = (category: AirspaceChartCategory) =>
-  `var(--airspace-${category}-stroke)`;
+  `var(--airspace-${airspaceChartTone(category)}-stroke)`;
 
 const isDrawableGeometry = (geometry: AirspaceOverlayRecord | null | undefined) =>
   geometry?.type === "Polygon" || geometry?.type === "MultiPolygon";
@@ -157,16 +166,16 @@ function collectCoordinatePairs(value: any, pairs: number[][]) {
 
 // Only the selected airspace is filled; the rest are faint outlines so the
 // layer stays quiet over the map.
-const AIRSPACE_OUTLINE_OPACITY = 0.44;
-const AIRSPACE_FOCUS_OUTLINE_OPACITY = 0.5;
-const AIRSPACE_FOCUS_FILL_OPACITY = 0.5;
+const AIRSPACE_OUTLINE_OPACITY = 0.22;
+const AIRSPACE_FOCUS_OUTLINE_OPACITY = 0.25;
+const AIRSPACE_FOCUS_FILL_OPACITY = 0.25;
 
 export function resolveAirspaceOverlayStyle(feature: AirspaceOverlayRecord = {}) {
   const category = chartCategoryOf(feature);
   const line = CHART_LINE[category];
   return {
     color: airspaceChartStrokeColor(category),
-    fillColor: `var(--airspace-${category}-fill)`,
+    fillColor: `var(--airspace-${line.tone}-fill)`,
     fillOpacity: 0,
     opacity: AIRSPACE_OUTLINE_OPACITY,
     weight: line.weight,
@@ -202,14 +211,14 @@ export function airspaceIdsToRestyle(previousId = "", nextId = "") {
   return [previousId, nextId].filter(Boolean);
 }
 
-/** Boundary tick marks: half as strong as before, like the outlines. */
+/** Boundary tick marks, as faint as the outlines. */
 export function resolveAirspaceEdgeOpacity(focused: boolean) {
-  return focused ? 0.39 : 0.23;
+  return focused ? 0.195 : 0.115;
 }
 
 /** Interior hatching reads as fill, so only the selected airspace keeps it. */
 export function resolveAirspaceHatchOpacity(patternOpacity: number, focused: boolean) {
-  return focused ? patternOpacity * 0.5 : 0;
+  return focused ? patternOpacity * 0.25 : 0;
 }
 
 export function resolveAirspaceInteriorPattern(feature: AirspaceOverlayRecord = {}) {

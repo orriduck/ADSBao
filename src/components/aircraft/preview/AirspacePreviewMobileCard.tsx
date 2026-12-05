@@ -2,7 +2,8 @@ import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
 import { resolveAirspacePreviewDisplay } from "@/features/airport/openaip/airspacePreviewDisplayModel";
 import AirspacePreviewPager from "./AirspacePreviewPager";
-import AirspaceStackBar from "./AirspaceStackBar";
+import AirspaceSwipeDeck from "./AirspaceSwipeDeck";
+import { resolveAirspaceSwipeDeck } from "./airspacePagerModel";
 import {
   MobilePreviewHeader,
   MobilePreviewIdentityBand,
@@ -23,6 +24,27 @@ export default function AirspacePreviewMobileCard({
   selectedAirspaceId = "",
   onSelectAirspace = null,
 }: AirspacePreviewMobileCardProps) {
+  const swipe = resolveAirspaceSwipeDeck(airspace, airspaces, selectedAirspaceId, onSelectAirspace);
+
+  return (
+    <div className="mobile-preview-sign pointer-events-auto">
+      <AirspaceSwipeDeck
+        {...swipe}
+        renderPage={(page) => <AirspaceMobilePage airspace={page} />}
+      />
+      <div className="mobile-preview-selector-row">
+        <AirspacePreviewPager
+          airspaces={airspaces}
+          selectedAirspaceId={selectedAirspaceId}
+          onSelectAirspace={onSelectAirspace}
+          compact
+        />
+      </div>
+    </div>
+  );
+}
+
+function AirspaceMobilePage({ airspace }: { airspace: Record<string, any> }) {
   const { locale } = useI18n();
   const name = String(airspace?.name || "Airspace").trim();
   const display = resolveAirspacePreviewDisplay(airspace, locale);
@@ -35,7 +57,7 @@ export default function AirspacePreviewMobileCard({
   ].filter(Boolean);
 
   return (
-    <div className="mobile-preview-sign pointer-events-auto">
+    <>
       <MobilePreviewIdentityBand icon={<Layers3 />}>
         <MobilePreviewHeader
           primary={name}
@@ -43,23 +65,7 @@ export default function AirspacePreviewMobileCard({
           secondary={typeAndClass || undefined}
         />
       </MobilePreviewIdentityBand>
-      <div className="mobile-preview-stack-row">
-        <MobilePreviewMetaLine items={items} />
-        <AirspaceStackBar
-          airspaces={airspaces?.length ? airspaces : airspace ? [airspace] : []}
-          selectedAirspaceId={selectedAirspaceId}
-          onSelectAirspace={onSelectAirspace}
-          compact
-        />
-      </div>
-      <div className="mobile-preview-selector-row">
-        <AirspacePreviewPager
-          airspaces={airspaces}
-          selectedAirspaceId={selectedAirspaceId}
-          onSelectAirspace={onSelectAirspace}
-          compact
-        />
-      </div>
-    </div>
+      <MobilePreviewMetaLine items={items} />
+    </>
   );
 }

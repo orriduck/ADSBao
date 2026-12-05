@@ -36,7 +36,54 @@ function prefersReducedMotion() {
   );
 }
 
+/** One springing number, e.g. a pager track's x. Velocity is in units per second. */
+export function createSpringValue(spring: Spring, paint: (value: number) => void) {
+  const axis: Axis = { value: 0, velocity: 0, target: 0 };
+  let frame = 0;
+  let last = 0;
 
+  const stop = () => {
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+  };
+
+  const tick = (now: number) => {
+    const dt = Math.min(0.064, Math.max(0, (now - last) / 1000));
+    last = now;
+    advance(axis, dt, spring);
+    if (settled(axis)) {
+      axis.value = axis.target;
+      axis.velocity = 0;
+      frame = 0;
+    } else {
+      frame = requestAnimationFrame(tick);
+    }
+    paint(axis.value);
+  };
+
+  return {
+    value: () => axis.value,
+    set(value: number) {
+      stop();
+      axis.value = value;
+      axis.target = value;
+      axis.velocity = 0;
+      paint(value);
+    },
+    springTo(target: number, velocity = axis.velocity) {
+      axis.target = target;
+      axis.velocity = velocity;
+      if (prefersReducedMotion()) {
+        this.set(target);
+        return;
+      }
+      if (frame) return;
+      last = Number(document.timeline?.currentTime ?? performance.now());
+      frame = requestAnimationFrame(tick);
+    },
+    stop,
+  };
+}
 
 /**
  * Springs an element between boxes with transforms only. Its layout size

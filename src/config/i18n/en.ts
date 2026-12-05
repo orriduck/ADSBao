@@ -329,7 +329,6 @@ const en = {
     airspacePreview: "Airspace",
     airspacePager: "Overlapping airspaces",
     airspacePage: "Airspace {index} of {count}",
-    airspaceStack: "Airspace altitude stack",
     candidateWatchingSpotPreview: "Photo spot",
     aircraftRoute: "Route",
     navaidType: "Type",
