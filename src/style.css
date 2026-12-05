@@ -653,11 +653,20 @@
     --map-label-shadow: var(--aviation-map-label-shadow);
     --map-attribution: var(--aviation-map-attribution);
     --map-range-text: var(--aviation-map-range-text);
-    --airspace-restricted-fill: color-mix(
-        in oklab,
-        var(--airspace-restricted-stroke) 7%,
-        transparent
-    );
+    --airspace-blocked-stroke: color-mix(in oklab, var(--atc-text) 80%, transparent);
+    --airspace-blocked-focus-fill: color-mix(in oklab, var(--atc-text) 26%, transparent);
+    --airspace-restricted-stroke: color-mix(in oklab, var(--atc-text) 72%, transparent);
+    --airspace-restricted-focus-fill: color-mix(in oklab, var(--atc-text) 24%, transparent);
+    --airspace-permission-stroke: color-mix(in oklab, var(--atc-text) 64%, transparent);
+    --airspace-permission-focus-fill: color-mix(in oklab, var(--atc-text) 22%, transparent);
+    --airspace-destructive-stroke: color-mix(in oklab, var(--atc-text) 64%, transparent);
+    --airspace-destructive-focus-fill: color-mix(in oklab, var(--atc-text) 22%, transparent);
+    --airspace-controlled-stroke: color-mix(in oklab, var(--atc-text) 48%, transparent);
+    --airspace-controlled-focus-fill: color-mix(in oklab, var(--atc-text) 20%, transparent);
+    --airspace-info-stroke: color-mix(in oklab, var(--atc-text) 40%, transparent);
+    --airspace-info-focus-fill: color-mix(in oklab, var(--atc-text) 18%, transparent);
+    --airspace-unknown-stroke: color-mix(in oklab, var(--atc-text) 48%, transparent);
+    --airspace-unknown-focus-fill: color-mix(in oklab, var(--atc-text) 18%, transparent);
     --airspace-boundary-label: color-mix(
         in oklab,
         var(--atc-text) 52%,
@@ -769,11 +778,6 @@
     --map-label-shadow: var(--aviation-map-label-shadow);
     --map-attribution: var(--aviation-map-attribution);
     --map-range-text: var(--aviation-map-range-text);
-    --airspace-restricted-fill: color-mix(
-        in oklab,
-        var(--airspace-restricted-stroke) 9%,
-        transparent
-    );
     --airspace-boundary-label: color-mix(
         in oklab,
         var(--atc-text) 64%,
@@ -872,7 +876,6 @@ body {
     --atc-text: oklch(0.17 0 0);
     --atc-focus-bg: oklch(0.985 0 0);
     --aviation-map-attribution: rgb(26 26 26 / 0.45);
-    --airspace-restricted-stroke: oklch(0.48 0 0);
     --aviation-runway-yellow: #ffd066;
     --aviation-runway-annotation-line: oklch(0.17 0 0);
     --aviation-runway-approach-line: oklch(0.17 0 0 / 0.62);
@@ -904,7 +907,6 @@ body {
     --atc-text: oklch(0.91 0 0);
     --atc-focus-bg: oklch(0.95 0 0);
     --aviation-map-attribution: rgb(245 245 245 / 0.3);
-    --airspace-restricted-stroke: oklch(0.77 0 0);
     --aviation-runway-annotation-line: var(--aviation-runway-yellow);
     --aviation-runway-approach-line: rgba(255, 214, 122, 0.78);
     --aviation-runway-approach-beam: #ffc857;
@@ -1133,7 +1135,7 @@ canvas.maplibregl-canvas { filter: none; }
 
 .airspace-boundary-edge {
     fill: none;
-    opacity: 0.46;
+    opacity: 0.23;
     pointer-events: none;
     stroke: var(--airspace-label-text);
     stroke-dasharray: 10 120;
@@ -1143,18 +1145,18 @@ canvas.maplibregl-canvas { filter: none; }
 }
 
 .airspace-boundary-edge--focused {
-    opacity: 0.78;
+    opacity: 0.39;
     stroke-dasharray: 12 100;
     stroke-width: 12px;
 }
 
 .airspace-interior-hatch {
-    opacity: 0.58;
+    opacity: 0;
     pointer-events: none;
 }
 
 .airspace-interior-hatch--focused {
-    opacity: 0.82;
+    opacity: 0.35;
 }
 
 .airspace-boundary-label--focused {

@@ -3,10 +3,14 @@ import assert from "node:assert/strict";
 import {
   buildAirspaceOverlayAnimationPlan,
   buildAirspaceOverlayFeatures,
+  airspaceIdsToRestyle,
+  resolveAirspaceEdgeOpacity,
+  resolveAirspaceHatchOpacity,
   resolveAirspaceInitialOpacity,
   resolveAirspaceInteriorPattern,
   resolveAirspaceOverlayFocusStyle,
   resolveAirspaceOverlayStyle,
+  resolveAirspaceSelectionStyle,
 } from "./airspaceOverlayModel";
 
 const polygon = {
@@ -141,15 +145,15 @@ const polygon = {
     properties: { accessLevel: "caution" },
   });
   assert.equal(cautionStyle.color, "var(--airspace-destructive-stroke)");
-  assert.equal(cautionStyle.fillColor, "var(--airspace-destructive-fill)");
-  assert.equal(cautionStyle.fillOpacity, 0.32);
+  assert.equal(cautionStyle.fillColor, "var(--airspace-destructive-focus-fill)");
+  assert.equal(cautionStyle.fillOpacity, 0);
+  assert.equal(cautionStyle.opacity, 0.44);
   assert.equal(cautionStyle.dashArray, undefined);
 
   const controlledStyle = resolveAirspaceOverlayStyle({
     properties: { accessLevel: "controlled" },
   });
   assert.equal(controlledStyle.color, "var(--airspace-controlled-stroke)");
-  assert.equal(controlledStyle.fillColor, "var(--airspace-controlled-fill)");
   assert.equal(controlledStyle.dashArray, "1 6");
   const restrictedStyle = resolveAirspaceOverlayStyle({
     properties: { accessLevel: "restricted" },
@@ -160,9 +164,28 @@ const polygon = {
     properties: { accessLevel: "controlled" },
   });
   assert.equal(focusedControlledStyle.fillColor, "var(--airspace-controlled-focus-fill)");
-  assert.equal(focusedControlledStyle.fillOpacity, 1);
-  assert.equal(focusedControlledStyle.opacity, 1);
+  assert.equal(focusedControlledStyle.fillOpacity, 0.5);
+  assert.equal(focusedControlledStyle.opacity, 0.5);
   assert.equal(focusedControlledStyle.weight, Number(controlledStyle.weight) + 0.8);
+}
+
+{
+  const feature = { properties: { id: "a", accessLevel: "controlled" } };
+  const other = { properties: { id: "b", accessLevel: "controlled" } };
+  assert.equal(resolveAirspaceSelectionStyle(feature, "a").fillOpacity, 0.5);
+  assert.equal(resolveAirspaceSelectionStyle(other, "a").fillOpacity, 0);
+  assert.equal(resolveAirspaceSelectionStyle(feature, "").fillOpacity, 0);
+  assert.equal(resolveAirspaceSelectionStyle({ properties: {} }, "").fillOpacity, 0);
+
+  assert.deepEqual(airspaceIdsToRestyle("a", "b"), ["a", "b"]);
+  assert.deepEqual(airspaceIdsToRestyle("", "b"), ["b"]);
+  assert.deepEqual(airspaceIdsToRestyle("a", ""), ["a"]);
+  assert.deepEqual(airspaceIdsToRestyle("a", "a"), []);
+
+  assert.equal(resolveAirspaceEdgeOpacity(false), 0.23);
+  assert.equal(resolveAirspaceEdgeOpacity(true), 0.39);
+  assert.equal(resolveAirspaceHatchOpacity(0.7, false), 0);
+  assert.equal(resolveAirspaceHatchOpacity(0.7, true), 0.35);
 }
 
 {

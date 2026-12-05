@@ -2,12 +2,14 @@ import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import L from "leaflet";
 import { AIRPORT_MAP_PANES } from "@/config/airportMap";
 import {
+  airspaceIdsToRestyle,
   buildAirspaceOverlayAnimationPlan,
   buildAirspaceOverlayFeatures,
+  resolveAirspaceEdgeOpacity,
+  resolveAirspaceHatchOpacity,
   resolveAirspaceInitialOpacity,
   resolveAirspaceInteriorPattern,
-  resolveAirspaceOverlayFocusStyle,
-  resolveAirspaceOverlayStyle,
+  resolveAirspaceSelectionStyle,
 } from "@/features/airport/map/airspaceOverlayModel";
 import {
   airspaceFeatureIdsAtClientPoint,
@@ -56,9 +58,10 @@ export default function AirspaceLayer({
   const labelFrameRef = useRef(0);
   const animationFrameRef = useRef(0);
   const hasAnimatedInitialEnterRef = useRef(false);
-  const skipNextVisibilityAnimationRef = useRef(false);
   const selectedAirspaceIdRef = useRef(selectedAirspaceId);
   const visibleRef = useRef(visible);
+  const appliedSelectionRef = useRef(selectedAirspaceId);
+  const appliedVisibleRef = useRef(visible);
   const onSelectRef = useRef(onSelectAirspace);
   onSelectRef.current = onSelectAirspace;
   selectedAirspaceIdRef.current = selectedAirspaceId;
@@ -93,10 +96,9 @@ export default function AirspaceLayer({
       visible: visibleRef.current,
       animateInitialEnter,
     });
-    if (animateInitialEnter) {
-      hasAnimatedInitialEnterRef.current = true;
-      skipNextVisibilityAnimationRef.current = true;
-    }
+    if (animateInitialEnter) hasAnimatedInitialEnterRef.current = true;
+    appliedSelectionRef.current = selectedAirspaceIdRef.current;
+    appliedVisibleRef.current = visibleRef.current;
     const airspacePane = ensureAirportMapPane(map, AIRPORT_MAP_PANES.airspace);
     const paneElement = map.getPane(airspacePane);
     if (paneElement) paneElement.style.pointerEvents = visibleRef.current ? "auto" : "none";
@@ -259,8 +261,20 @@ export default function AirspaceLayer({
     const paneElement = map.getPane(airspacePane);
     if (paneElement) paneElement.style.pointerEvents = visible ? "auto" : "none";
 
-    if (skipNextVisibilityAnimationRef.current) {
-      skipNextVisibilityAnimationRef.current = false;
+    const visibilityChanged = appliedVisibleRef.current !== visible;
+    const previousSelection = appliedSelectionRef.current;
+    appliedVisibleRef.current = visible;
+    appliedSelectionRef.current = selectedAirspaceId;
+
+    if (!visibilityChanged && !animationFrameRef.current) {
+      restyleAirspaceSelection(
+        polygonLayer,
+        boundaryLabelsRef.current,
+        boundaryEdgesRef.current,
+        interiorHatchesRef.current,
+        previousSelection,
+        selectedAirspaceId,
+      );
       return;
     }
 
@@ -283,10 +297,7 @@ function resolveVisibleAirspaceStyle(
   selectedAirspaceId: string,
   opacityScale: number,
 ) {
-  const style =
-    selectedAirspaceId && feature?.properties?.id === selectedAirspaceId
-      ? resolveAirspaceOverlayFocusStyle(feature)
-      : resolveAirspaceOverlayStyle(feature);
+  const style = resolveAirspaceSelectionStyle(feature, selectedAirspaceId);
   return {
     ...style,
     fillOpacity: Number(style.fillOpacity || 0) * opacityScale,
@@ -412,6 +423,32 @@ function applyAirspaceGroupOpacity(
       hatchGroups.get(index) || [],
       selectedAirspaceId,
       opacityScale,
+    );
+  });
+}
+
+function restyleAirspaceSelection(
+  layerGroup: L.GeoJSON,
+  labels: SVGTextElement[],
+  edges: SVGElement[],
+  hatches: SVGElement[],
+  previousId: string,
+  selectedAirspaceId: string,
+) {
+  const ids = new Set(airspaceIdsToRestyle(previousId, selectedAirspaceId));
+  if (ids.size === 0) return;
+  const labelGroups = groupLabelsByLayerIndex(labels);
+  const edgeGroups = groupLabelsByLayerIndex(edges);
+  const hatchGroups = groupLabelsByLayerIndex(hatches);
+  getAirspaceFeatureLayers(layerGroup).forEach((layer, index) => {
+    if (!ids.has(String(layer?.feature?.properties?.id || ""))) return;
+    applyAirspaceFeatureOpacity(
+      layer,
+      labelGroups.get(index) || [],
+      edgeGroups.get(index) || [],
+      hatchGroups.get(index) || [],
+      selectedAirspaceId,
+      readAirspaceLayerOpacityScale(layer, 1),
     );
   });
 }
@@ -679,7 +716,7 @@ function setBoundaryEdgeState(
     Boolean(selectedAirspaceId) &&
     edge.dataset.airspaceFeatureId === selectedAirspaceId;
   edge.classList.toggle("airspace-boundary-edge--focused", isFocused);
-  edge.style.opacity = String((isFocused ? 0.78 : 0.46) * opacityScale);
+  edge.style.opacity = String(resolveAirspaceEdgeOpacity(isFocused) * opacityScale);
 }
 
 function setInteriorHatchState(
@@ -692,7 +729,7 @@ function setInteriorHatchState(
     hatch.dataset.airspaceFeatureId === selectedAirspaceId;
   hatch.classList.toggle("airspace-interior-hatch--focused", isFocused);
   const baseOpacity = Number(hatch.dataset.airspacePatternOpacity) || 0;
-  hatch.style.opacity = String((isFocused ? baseOpacity + 0.12 : baseOpacity) * opacityScale);
+  hatch.style.opacity = String(resolveAirspaceHatchOpacity(baseOpacity, isFocused) * opacityScale);
 }
 
 function boundaryLabelLines(

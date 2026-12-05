@@ -153,14 +153,20 @@ function collectCoordinatePairs(value: any, pairs: number[][]) {
   value.forEach((item) => collectCoordinatePairs(item, pairs));
 }
 
+// Only the selected airspace is filled; the rest are faint outlines so the
+// layer stays quiet over the map.
+const AIRSPACE_OUTLINE_OPACITY = 0.44;
+const AIRSPACE_FOCUS_OUTLINE_OPACITY = 0.5;
+const AIRSPACE_FOCUS_FILL_OPACITY = 0.5;
+
 export function resolveAirspaceOverlayStyle(feature: AirspaceOverlayRecord = {}) {
   const level = String(feature.properties?.accessLevel || "unknown");
   const token = tokenForLevel(level);
   return {
     color: `var(--airspace-${token}-stroke)`,
-    fillColor: `var(--airspace-${token}-fill)`,
-    fillOpacity: 0.32,
-    opacity: 0.88,
+    fillColor: `var(--airspace-${token}-focus-fill)`,
+    fillOpacity: 0,
+    opacity: AIRSPACE_OUTLINE_OPACITY,
     weight: level === "blocked" || level === "restricted" ? 2.1 : 1.75,
     dashArray: DASH_BY_LEVEL[level],
     lineCap: "round" as const,
@@ -169,16 +175,39 @@ export function resolveAirspaceOverlayStyle(feature: AirspaceOverlayRecord = {})
 }
 
 export function resolveAirspaceOverlayFocusStyle(feature: AirspaceOverlayRecord = {}) {
-  const level = String(feature.properties?.accessLevel || "unknown");
-  const token = tokenForLevel(level);
   const style = resolveAirspaceOverlayStyle(feature);
   return {
     ...style,
-    fillColor: `var(--airspace-${token}-focus-fill)`,
-    fillOpacity: 1,
-    opacity: 1,
+    fillOpacity: AIRSPACE_FOCUS_FILL_OPACITY,
+    opacity: AIRSPACE_FOCUS_OUTLINE_OPACITY,
     weight: Number(style.weight || 1.5) + 0.8,
   };
+}
+
+export function resolveAirspaceSelectionStyle(
+  feature: AirspaceOverlayRecord = {},
+  selectedAirspaceId = "",
+) {
+  const id = String(feature.properties?.id || "");
+  return selectedAirspaceId && id === selectedAirspaceId
+    ? resolveAirspaceOverlayFocusStyle(feature)
+    : resolveAirspaceOverlayStyle(feature);
+}
+
+/** Feature ids whose style differs between two selections. */
+export function airspaceIdsToRestyle(previousId = "", nextId = "") {
+  if (previousId === nextId) return [];
+  return [previousId, nextId].filter(Boolean);
+}
+
+/** Boundary tick marks: half as strong as before, like the outlines. */
+export function resolveAirspaceEdgeOpacity(focused: boolean) {
+  return focused ? 0.39 : 0.23;
+}
+
+/** Interior hatching reads as fill, so only the selected airspace keeps it. */
+export function resolveAirspaceHatchOpacity(patternOpacity: number, focused: boolean) {
+  return focused ? patternOpacity * 0.5 : 0;
 }
 
 export function resolveAirspaceInteriorPattern(feature: AirspaceOverlayRecord = {}) {
