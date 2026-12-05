@@ -7,6 +7,7 @@ import {
   resolveMobilePrimaryPillSummary,
   resolveMobileSecondarySheetViewportMetrics,
   resolveMobileSheetSelectionTransition,
+  resolveNearMePillMotion,
 } from "./mobileSecondaryViewModel";
 
 assert.deepEqual(MOBILE_SECONDARY_SHEET_SNAP_POINTS, [0.48, 0.82]);
@@ -121,6 +122,29 @@ assert.deepEqual(MOBILE_SECONDARY_SHEET_SNAP_POINTS, [0.48, 0.82]);
     id: "",
     closeSheet: false,
   });
+}
+
+{
+  assert.deepEqual(
+    resolveNearMePillMotion({ speedMps: 20, headingDeg: 90, speedUnit: "kmh" }),
+    { speed: "72 km/h", heading: "090°", headingDeg: 90 },
+  );
+  assert.deepEqual(
+    resolveNearMePillMotion({ speedMps: 20, headingDeg: 271.4, speedUnit: "mph" }),
+    { speed: "45 mph", heading: "271°", headingDeg: 271.4 },
+  );
+  // Standing still: GPS reports 0 m/s and often no heading.
+  assert.deepEqual(
+    resolveNearMePillMotion({ speedMps: 0, headingDeg: null, speedUnit: "kmh" }),
+    { speed: "0 km/h", heading: null, headingDeg: null },
+  );
+  // No fix at all: both readouts fall back to a dash at the call site.
+  for (const value of [null, undefined, Number.NaN, -1, ""]) {
+    assert.deepEqual(
+      resolveNearMePillMotion({ speedMps: value, headingDeg: value, speedUnit: "kmh" }),
+      { speed: null, heading: null, headingDeg: null },
+    );
+  }
 }
 
 console.log("mobileSecondaryViewModel.test.ts ok");

@@ -3,6 +3,7 @@ import type {
   DistanceUnit,
   TemperatureUnit,
 } from "@/features/app-shell/unitPreferences/unitPreferencesModel";
+import { normalizeHeadingDeg } from "@/utils/math";
 
 const NM_TO_KM = 1.852;
 const NM_TO_MI = 1.15077945;
@@ -236,6 +237,13 @@ export function formatGroundSpeed(
     unit: groundSpeedUnitLabel(unit),
     text: null,
   };
+}
+
+// Three-digit bearing ("090"), or null when there is no usable heading.
+export function formatBearingDeg(deg: unknown): string | null {
+  const heading = normalizeHeadingDeg(deg);
+  if (heading == null) return null;
+  return String(Math.round(heading) % 360).padStart(3, "0");
 }
 
 function round(value: number, precision: "auto" | number): number {

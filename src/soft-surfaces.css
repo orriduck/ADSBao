@@ -682,8 +682,14 @@
 }
 
 .mobile-primary-pill__count svg,
+.mobile-primary-pill__metric svg,
 .mobile-primary-pill__weather svg {
     color: var(--soft-label);
+}
+
+.mobile-primary-pill__heading-arrow {
+    flex: none;
+    fill: currentColor;
 }
 
 /* Dynamic Island status card: morphs out of the pill (useStatusIslandMorph) */

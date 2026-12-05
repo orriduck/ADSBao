@@ -7,6 +7,7 @@ import {
   defaultGroundSpeedUnit,
   formatAltitude,
   formatAltitudeFromMeters,
+  formatBearingDeg,
   formatDistance,
   formatGroundSpeed,
   formatTemperature,
@@ -112,6 +113,19 @@ assert.equal(formatDistance("oops", "km"), null);
     unit: "km/h",
     text: null,
   });
+}
+
+// --- Three-digit bearing
+{
+  assert.equal(formatBearingDeg(90), "090");
+  assert.equal(formatBearingDeg(0), "000");
+  assert.equal(formatBearingDeg(7.4), "007");
+  assert.equal(formatBearingDeg(359.6), "000");
+  assert.equal(formatBearingDeg(450), "090");
+  assert.equal(formatBearingDeg(null), null);
+  assert.equal(formatBearingDeg(undefined), null);
+  assert.equal(formatBearingDeg(Number.NaN), null);
+  assert.equal(formatBearingDeg(-1), null);
 }
 
 // --- Here-mode speed default follows the user's metric/imperial system

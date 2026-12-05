@@ -55,6 +55,7 @@ import { resolveAirportExplorerMountKey } from "@/features/airport/explorer/airp
 
 import { lazyWithRetry } from "@/features/app-shell/lazyWithRetry";
 import { useGlassEntrance } from "@/animations/useGlassEntrance";
+import { normalizeHeadingDeg, toFiniteNumber } from "@/utils/math";
 
 const AirportMap = lazyWithRetry(() => import("@/components/map/AirportMap"));
 const AircraftPreviewCard = lazyWithRetry(() => import("../../aircraft/preview/AircraftPreviewCard"));
@@ -112,23 +113,17 @@ function formatVisualTrafficDirection(
 }
 
 function normalizeNearMeLocation(location) {
-  const lat = Number(location?.lat);
-  const lon = Number(location?.lon);
-  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
-  const accuracyMeters = Number(location?.accuracyMeters);
-  const headingDeg = Number(location?.headingDeg);
-  const speedMps = Number(location?.speedMps);
-  const altitudeMeters = Number(location?.altitudeMeters);
+  const lat = toFiniteNumber(location?.lat);
+  const lon = toFiniteNumber(location?.lon);
+  if (lat == null || lon == null) return null;
+  const speedMps = toFiniteNumber(location?.speedMps);
   return {
     lat,
     lon,
-    accuracyMeters: Number.isFinite(accuracyMeters) ? accuracyMeters : null,
-    headingDeg:
-      Number.isFinite(headingDeg) && headingDeg >= 0
-        ? ((headingDeg % 360) + 360) % 360
-        : null,
-    speedMps: Number.isFinite(speedMps) && speedMps >= 0 ? speedMps : null,
-    altitudeMeters: Number.isFinite(altitudeMeters) ? altitudeMeters : null,
+    accuracyMeters: toFiniteNumber(location?.accuracyMeters),
+    headingDeg: normalizeHeadingDeg(location?.headingDeg),
+    speedMps: speedMps != null && speedMps >= 0 ? speedMps : null,
+    altitudeMeters: toFiniteNumber(location?.altitudeMeters),
     updatedAt: Number(location?.updatedAt) || Date.now(),
   };
 }
@@ -791,6 +786,8 @@ function AirportExplorerContent({
               frequenciesCount={nearMe ? 0 : (airport?.frequencies || []).length}
               spotsCount={candidateWatchingSpots.spots.length}
               feedStatus={traffic.feedStatus}
+              selfSpeedMps={nearMeSelfLocation?.speedMps ?? null}
+              selfHeadingDeg={nearMeSelfLocation?.headingDeg ?? null}
             />
           ) : null}
 

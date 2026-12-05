@@ -4,6 +4,12 @@ import {
   airportDisplayName,
   cleanAirportCode,
 } from "@/utils/airport";
+import { normalizeHeadingDeg } from "@/utils/math";
+import {
+  formatBearingDeg,
+  formatGroundSpeed,
+  type GroundSpeedUnit,
+} from "@/utils/units";
 
 export const MOBILE_SECONDARY_SHEET_DEFAULT_SNAP = 0.48;
 export const MOBILE_SECONDARY_SHEET_EXPANDED_SNAP = 0.82;
@@ -24,6 +30,32 @@ export type MobilePrimaryPillSummary = {
   count: number | null;
   trailingMetric: string;
 };
+
+type NearMePillMotion = {
+  speed: string | null;
+  heading: string | null;
+  headingDeg: number | null;
+};
+
+// The user's own GPS speed and heading for the here-mode pill. A missing or
+// unusable reading is null so the pill shows a dash, never a made-up number.
+export function resolveNearMePillMotion({
+  speedMps,
+  headingDeg,
+  speedUnit,
+}: {
+  speedMps: unknown;
+  headingDeg: unknown;
+  speedUnit: GroundSpeedUnit;
+}): NearMePillMotion {
+  const speed = formatGroundSpeed(speedMps, speedUnit);
+  const bearing = formatBearingDeg(headingDeg);
+  return {
+    speed: speed ? `${speed.value} ${speed.unit}` : null,
+    heading: bearing ? `${bearing}°` : null,
+    headingDeg: bearing ? normalizeHeadingDeg(headingDeg) : null,
+  };
+}
 
 export function resolveMobilePrimaryPillSummary({
   mode = "airport",

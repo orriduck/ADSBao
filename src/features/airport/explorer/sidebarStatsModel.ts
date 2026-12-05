@@ -2,6 +2,7 @@ import type { UnitPreferences } from "@/features/app-shell/unitPreferences/unitP
 import {
   convertTemperatureFromC,
   formatAltitudeFromMeters,
+  formatBearingDeg,
   formatGroundSpeed,
   temperatureUnitLabel,
   type GroundSpeedUnit,
@@ -170,13 +171,7 @@ export function buildSidebarStats(input: BuildSidebarStatsInput): SidebarStats {
     // Here mode has no airport, so there are never candidate spots to count —
     // the cell becomes the user's own compass bearing instead. No signal → em
     // dash (never a bogus 0°). Padded to the app's 3-digit bearing convention.
-    const bearing =
-      selfHeadingDeg == null || !Number.isFinite(selfHeadingDeg)
-        ? null
-        : String(((Math.round(selfHeadingDeg) % 360) + 360) % 360).padStart(
-            3,
-            "0",
-          );
+    const bearing = formatBearingDeg(selfHeadingDeg);
     contextRow.push({
       id: "heading",
       labelKey: "sidebar.heading",

@@ -13,6 +13,7 @@ import {
   Compass,
   Gauge,
   Moon,
+  Navigation2,
   Plane,
   Sun,
   X,
@@ -26,10 +27,12 @@ import { useLocalWeather } from "@/hooks/useLocalWeather";
 import { useAirportTimeComparison } from "@/hooks/useAirportLocalTime";
 import {
   resolveMobilePrimaryPillSummary,
+  resolveNearMePillMotion,
   type MobilePrimaryPillMode,
 } from "@/features/airport/explorer/mobileSecondaryViewModel";
 import {
   convertTemperatureFromC,
+  defaultGroundSpeedUnit,
   temperatureUnitLabel,
 } from "@/utils/units";
 import { weatherGlyphKey } from "@/features/weather/weatherDisplayModel";
@@ -92,6 +95,8 @@ type MobilePrimaryContextPillProps = {
   verticalSpeedLabel?: string;
   headingLabel?: string;
   phaseLabel?: string;
+  selfSpeedMps?: number | null;
+  selfHeadingDeg?: number | null;
 };
 
 function MobilePrimaryContextPill({
@@ -126,6 +131,8 @@ function MobilePrimaryContextPill({
   verticalSpeedLabel = "",
   headingLabel = "",
   phaseLabel = "",
+  selfSpeedMps = null,
+  selfHeadingDeg = null,
 }: MobilePrimaryContextPillProps) {
   const { locale, t } = useI18n();
   const { preferences: units } = useUnitPreferences();
@@ -224,6 +231,11 @@ function MobilePrimaryContextPill({
       ? `${Math.round(convertTemperatureFromC(localWeather.temperatureC, units.temperature))}${temperatureUnitLabel(units.temperature)}`
       : "—";
   const flightCategory = String(metar?.flightCategory || "").trim();
+  const nearMeMotion = resolveNearMePillMotion({
+    speedMps: selfSpeedMps,
+    headingDeg: selfHeadingDeg,
+    speedUnit: defaultGroundSpeedUnit(units),
+  });
 
   const fullAirportName = useMemo(() => {
     if (nearMe) {
@@ -277,9 +289,6 @@ function MobilePrimaryContextPill({
       : null;
 
   const airportDetailsLine = useMemo(() => {
-    if (nearMe) {
-      return `${spotsCount} ${locale.startsWith("zh") ? "个拍机点" : "spots"}`;
-    }
     const parts: string[] = [];
     if (frequenciesCount > 0) {
       parts.push(`${frequenciesCount} ATC`);
@@ -288,7 +297,7 @@ function MobilePrimaryContextPill({
       parts.push(locale.startsWith("zh") ? `${spotsCount} 机位` : `${spotsCount} spots`);
     }
     return parts.join(" · ") || "—";
-  }, [frequenciesCount, locale, nearMe, spotsCount]);
+  }, [frequenciesCount, locale, spotsCount]);
 
   const normalizedReg = String(registration || "").trim().toUpperCase();
   const normalizedHex = String(icao24 || "").trim().toUpperCase();
@@ -468,15 +477,27 @@ function MobilePrimaryContextPill({
                   </div>
                 </div>
 
-                <div className="mobile-status-card__stat">
-                  <span className="mobile-status-card__stat-label">
-                    <Compass size={12} strokeWidth={1.9} aria-hidden="true" />
-                    <span>{locale.startsWith("zh") ? "标高" : "Elev"}</span>
-                  </span>
-                  <div className="mobile-status-card__stat-value notranslate tabular-nums" translate="no">
-                    {elevationDisplay || airportDetailsLine}
+                {nearMe ? (
+                  <div className="mobile-status-card__stat">
+                    <span className="mobile-status-card__stat-label">
+                      <Gauge size={12} strokeWidth={1.9} aria-hidden="true" />
+                      <span>{t("sidebar.speed")}</span>
+                    </span>
+                    <div className="mobile-status-card__stat-value notranslate tabular-nums" translate="no">
+                      <AnimatedNumber value={nearMeMotion.speed || "—"} />
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <div className="mobile-status-card__stat">
+                    <span className="mobile-status-card__stat-label">
+                      <Compass size={12} strokeWidth={1.9} aria-hidden="true" />
+                      <span>{locale.startsWith("zh") ? "标高" : "Elev"}</span>
+                    </span>
+                    <div className="mobile-status-card__stat-value notranslate tabular-nums" translate="no">
+                      {elevationDisplay || airportDetailsLine}
+                    </div>
+                  </div>
+                )}
               </div>
             </>
           )}
@@ -540,7 +561,42 @@ function MobilePrimaryContextPill({
             </>
           ) : null}
 
-          {summary.count != null ? (
+          {nearMe ? (
+            <>
+              <span className="mobile-primary-pill__dot" aria-hidden="true">
+                ·
+              </span>
+              <span
+                className="mobile-primary-pill__metric notranslate tabular-nums"
+                translate="no"
+                aria-label={`${t("sidebar.speed")} ${nearMeMotion.speed || "—"}`}
+              >
+                <Gauge size={13} strokeWidth={2} aria-hidden="true" />
+                <AnimatedNumber value={nearMeMotion.speed || "—"} />
+              </span>
+              <span className="mobile-primary-pill__dot" aria-hidden="true">
+                ·
+              </span>
+              <span
+                className="mobile-primary-pill__metric notranslate tabular-nums"
+                translate="no"
+                aria-label={`${t("sidebar.heading")} ${nearMeMotion.heading || "—"}`}
+              >
+                {nearMeMotion.headingDeg != null ? (
+                  <Navigation2
+                    size={12}
+                    strokeWidth={2.2}
+                    aria-hidden="true"
+                    className="mobile-primary-pill__heading-arrow"
+                    style={{ transform: `rotate(${nearMeMotion.headingDeg}deg)` }}
+                  />
+                ) : (
+                  <Compass size={13} strokeWidth={2} aria-hidden="true" />
+                )}
+                <AnimatedNumber value={nearMeMotion.heading || "—"} />
+              </span>
+            </>
+          ) : summary.count != null ? (
             <>
               <span className="mobile-primary-pill__dot" aria-hidden="true">
                 ·
@@ -564,7 +620,7 @@ function MobilePrimaryContextPill({
             </>
           ) : null}
 
-          {supportsWeather && (tempDisplay || flightCategory) ? (
+          {!nearMe && supportsWeather && (tempDisplay || flightCategory) ? (
             <>
               <span className="mobile-primary-pill__dot" aria-hidden="true">
                 ·
