@@ -97,7 +97,9 @@ export default function SidebarViewSwitch({
       return (
         <span key={id} className="sidebar-telemetry-pill sidebar-telemetry-pill--static">
           <span className="sidebar-telemetry-pill__label">{label}</span>
-          <span className="sidebar-telemetry-pill__value tabular-nums">{displayText}</span>
+          <span className="sidebar-telemetry-pill__value tabular-nums">
+            <AnimatedNumber value={displayText} />
+          </span>
         </span>
       );
     }
@@ -113,7 +115,9 @@ export default function SidebarViewSwitch({
         className="sidebar-telemetry-pill"
       >
         <span className="sidebar-telemetry-pill__label">{label}</span>
-        <span className="sidebar-telemetry-pill__value tabular-nums">{displayText}</span>
+        <span className="sidebar-telemetry-pill__value tabular-nums">
+          <AnimatedNumber value={displayText} />
+        </span>
       </button>
     );
   };
@@ -151,7 +155,9 @@ export default function SidebarViewSwitch({
         node: (
           <span className="sidebar-telemetry-pill sidebar-telemetry-pill--static">
             <span className="sidebar-telemetry-pill__label">{t("sidebar.nearby")}</span>
-            <span className="sidebar-telemetry-pill__value tabular-nums">{nearbyAirportCount}</span>
+            <span className="sidebar-telemetry-pill__value tabular-nums">
+              <AnimatedNumber value={nearbyAirportCount} />
+            </span>
           </span>
         ),
       });

@@ -1,6 +1,7 @@
 import { Clock3 } from "lucide-react";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { useAirportTimeComparison } from "@/hooks/useAirportLocalTime";
+import AnimatedNumber from "@/components/ui/AnimatedNumber";
 
 export default function AirportTimeStatusBar({
   airportTimeZone,
@@ -51,7 +52,7 @@ export default function AirportTimeStatusBar({
       <span className="airport-time-status-bar__clock">
         <Clock3 size={13} strokeWidth={2} aria-hidden="true" />
         <span className="airport-time-status-bar__value tabular-nums">
-          {airport.value || "--:--"}
+          <AnimatedNumber value={airport.value || "--:--"} />
         </span>
         {airport.zone ? (
           <span className="airport-time-status-bar__zone">{airport.zone}</span>

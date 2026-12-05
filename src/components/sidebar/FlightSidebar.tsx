@@ -23,6 +23,7 @@ import {
 } from "@/features/aircraft/tracking/flightTelemetryDisplayModel";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { toFiniteNumber } from "@/utils/math";
+import AnimatedNumber from "@/components/ui/AnimatedNumber";
 
 export default function FlightSidebar({
   callsign = "",
@@ -321,7 +322,7 @@ function FlightTelemetryStrip({
       >
         <span className="sidebar-telemetry-pill__label">{t("metrics.speed")}</span>
         <span className="sidebar-telemetry-pill__value tabular-nums">
-          {speedDisplay ? `${speedDisplay.value}${speedDisplay.suffix || ""}` : "—"}
+          <AnimatedNumber value={speedDisplay ? `${speedDisplay.value}${speedDisplay.suffix || ""}` : "—"} />
         </span>
       </button>
 
@@ -334,11 +335,15 @@ function FlightTelemetryStrip({
       >
         <span className="sidebar-telemetry-pill__label">{t("metrics.altitude")}</span>
         <span className="sidebar-telemetry-pill__value tabular-nums">
-          {onGround
-            ? t("aircraft.gnd")
-            : altitudeDisplay
-              ? `${altitudeDisplay.value}${altitudeDisplay.suffix || ""}`
-              : "—"}
+          <AnimatedNumber
+            value={
+              onGround
+                ? t("aircraft.gnd")
+                : altitudeDisplay
+                  ? `${altitudeDisplay.value}${altitudeDisplay.suffix || ""}`
+                  : "—"
+            }
+          />
         </span>
       </button>
 
@@ -355,9 +360,13 @@ function FlightTelemetryStrip({
       >
         <span className="sidebar-telemetry-pill__label">{t("metrics.verticalSpeed")}</span>
         <span className="sidebar-telemetry-pill__value tabular-nums">
-          {verticalSpeedDisplay
-            ? `${vsCue}${Math.abs(verticalSpeedDisplay.value)}${verticalSpeedDisplay.suffix || ""}`
-            : "—"}
+          <AnimatedNumber
+            value={
+              verticalSpeedDisplay
+                ? `${vsCue}${Math.abs(verticalSpeedDisplay.value)}${verticalSpeedDisplay.suffix || ""}`
+                : "—"
+            }
+          />
         </span>
       </button>
 
@@ -370,11 +379,15 @@ function FlightTelemetryStrip({
       >
         <span className="sidebar-telemetry-pill__label">{t("metrics.track")}</span>
         <span className="sidebar-telemetry-pill__value tabular-nums">
-          {alternateMetrics.track === true && trackDirectionKey
-            ? t(trackDirectionKey)
-            : track == null
-              ? "—"
-              : `${Math.round(track)}°`}
+          <AnimatedNumber
+            value={
+              alternateMetrics.track === true && trackDirectionKey
+                ? t(trackDirectionKey)
+                : track == null
+                  ? "—"
+                  : `${Math.round(track)}°`
+            }
+          />
         </span>
       </button>
 

@@ -1,59 +1,45 @@
-import { useLayoutEffect, useMemo, useRef } from "react";
-import { usePrefersReducedMotion } from "@/components/effects/usePrefersReducedMotion";
-import { formattedNumberSlots, numberSlots } from "./numberSlots";
+import { useMemo } from "react";
+import NumberFlow, { NumberFlowGroup, type Format } from "@number-flow/react";
+import { parseNumberText } from "./numberText";
 
-// Transitions.dev number pop-in, keyed by place value. The current formatted
-// value is always in the DOM; no interpolated or queued telemetry readings.
+const TRANSFORM_TIMING: EffectTiming = { duration: 300, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
+const OPACITY_TIMING: EffectTiming = { duration: 180, easing: "ease-out" };
+
+const flowProps = {
+  transformTiming: TRANSFORM_TIMING,
+  spinTiming: TRANSFORM_TIMING,
+  opacityTiming: OPACITY_TIMING,
+  className: "animated-number",
+};
+
 export default function AnimatedNumber({
   value,
   format,
   locales,
 }: {
   value: number | string;
-  format?: Intl.NumberFormatOptions;
+  format?: Format;
   locales?: string | string[];
 }) {
-  const formatter = useMemo(() => new Intl.NumberFormat(locales, format), [locales, format]);
-  const reducedMotion = usePrefersReducedMotion();
-  const formatted = typeof value === "string";
-  const text = formatted ? value : formatter.format(value);
-  const slots = formatted
-    ? formattedNumberSlots(value)
-    : numberSlots(formatter.formatToParts(value));
-  if (!/\p{Decimal_Number}/u.test(text)) return <>{text}</>;
-  return (
-    <span className={`animated-number${formatted ? " animated-number--formatted" : ""}`}>
-      <span className="sr-only">{text}</span>
-      <span aria-hidden="true" className="animated-number__digits">
-        {slots.map(({ key, text }) =>
-          /^\p{Decimal_Number}$/u.test(text) ? (
-            <NumberDigit key={key} text={text} reducedMotion={reducedMotion} />
-          ) : (
-            <span key={key}>{text}</span>
-          ),
-        )}
-      </span>
-    </span>
+  const fields = useMemo(
+    () => (typeof value === "string" ? parseNumberText(value) : null),
+    [value],
   );
-}
-
-function NumberDigit({ text, reducedMotion }: { text: string; reducedMotion: boolean }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const previous = useRef<string | null>(null);
-  useLayoutEffect(() => {
-    const changed = previous.current !== text;
-    previous.current = text;
-    const element = ref.current;
-    if (!element) return;
-    element.classList.remove("is-animating");
-    if (changed && !reducedMotion && !document.hidden) {
-      void element.offsetHeight;
-      element.classList.add("is-animating");
-    }
-  }, [text, reducedMotion]);
-  return (
-    <span ref={ref} className="t-digit-group" onAnimationEnd={() => ref.current?.classList.remove("is-animating")}>
-      <span className="t-digit">{text}</span>
-    </span>
-  );
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) return <>—</>;
+    return <NumberFlow {...flowProps} value={value} format={format} locales={locales} />;
+  }
+  if (!fields) return <>{value}</>;
+  const flows = fields.map((field, index) => (
+    <NumberFlow
+      key={index}
+      {...flowProps}
+      value={field.value}
+      format={field.format}
+      locales="en-US"
+      prefix={field.prefix}
+      suffix={field.suffix}
+    />
+  ));
+  return flows.length === 1 ? flows[0] : <NumberFlowGroup>{flows}</NumberFlowGroup>;
 }
