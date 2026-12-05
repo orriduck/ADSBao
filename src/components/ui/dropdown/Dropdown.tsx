@@ -457,9 +457,10 @@ export default function Dropdown({
             >
               <Glass
                 ref={surfaceRef}
-                variant="regular"
+                variant="clear"
+                data-glisse-refraction="on"
                 aria-hidden="true"
-                className="lg-menu-surface adsbao-dropdown__surface"
+                className="lg-menu-surface adsbao-dropdown__surface glass-solid"
               />
               <div
                 ref={listRef}

@@ -6711,13 +6711,40 @@ button.sidebar-telemetry-pill:hover {
     background-image:
         var(--lg-rim, none),
         linear-gradient(
-            0deg,
+            var(--glass-solid-angle, 0deg),
             var(--lg-glass-clear) 0%,
-            var(--lg-glass-clear) 30%,
-            color-mix(in srgb, var(--soft-paper) 72%, transparent) 46%,
-            var(--soft-paper) 62%
+            var(--lg-glass-clear) var(--glass-solid-clear, 30%),
+            color-mix(in srgb, var(--soft-paper) 72%, transparent) var(--glass-solid-mix, 46%),
+            var(--soft-paper) var(--glass-solid-paper, 62%)
         );
     background-size: 100% 100%;
+}
+
+/* Dropdown menus: a clear glass lip on the trigger's side that turns solid
+   where the options start. */
+.adsbao-dropdown {
+    --glass-solid-lip: 26px;
+}
+
+.adsbao-dropdown__surface.lg-glass.glass-solid {
+    --glass-solid-angle: 180deg;
+    --glass-solid-clear: 10px;
+    --glass-solid-mix: 18px;
+    --glass-solid-paper: var(--glass-solid-lip);
+}
+
+.adsbao-dropdown[data-side="top"] > .adsbao-dropdown__surface.lg-glass.glass-solid {
+    --glass-solid-angle: 0deg;
+}
+
+.adsbao-dropdown[data-side="bottom"] > .adsbao-dropdown__list {
+    padding-top: var(--glass-solid-lip);
+    scroll-padding-top: var(--glass-solid-lip);
+}
+
+.adsbao-dropdown[data-side="top"] > .adsbao-dropdown__list {
+    padding-bottom: var(--glass-solid-lip);
+    scroll-padding-bottom: var(--glass-solid-lip);
 }
 
 :root[data-theme="dark"] .lg-glass.glass-solid {
@@ -6726,14 +6753,16 @@ button.sidebar-telemetry-pill:hover {
 }
 
 /* Frost without the bend while the map moves (paused), on slow devices
-   (off), and on the header island while a focus card bends. */
+   (off), on the header island while a focus card bends, and on every other
+   panel while a dropdown menu bends. */
 :root[data-glass-bend] .lg-glass.glass-solid,
-:root:has(:is(.aircraft-preview-card, [data-ui="mobile-preview-card"]).glass-solid) .sidebar-header-island.glass-solid {
+:root:has(:is(.aircraft-preview-card, [data-ui="mobile-preview-card"]).glass-solid) .sidebar-header-island.glass-solid,
+:root:has(.adsbao-dropdown__surface.glass-solid) .lg-glass.glass-solid:not(.adsbao-dropdown__surface) {
     -webkit-backdrop-filter: blur(var(--lg-blur)) var(--lg-finish);
     backdrop-filter: blur(var(--lg-blur)) var(--lg-finish);
 }
 
-.lg-glass.glass-solid .glass-lens {
+:is(.lg-glass.glass-solid, .adsbao-dropdown) .glass-lens {
     --lg-blur: 0px;
 }
 
@@ -6764,5 +6793,9 @@ button.sidebar-telemetry-pill:hover {
     .lg-glass.glass-solid {
         background-color: var(--soft-paper);
         background-image: var(--lg-rim, none);
+    }
+
+    .adsbao-dropdown {
+        --glass-solid-lip: 6px;
     }
 }
