@@ -2390,24 +2390,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
         opacity: 1;
     }
 }
-.card-flip-slot .content-swap__content--erasing {
-    animation: none;
-}
-
-.card-flip-slot .content-swap__content--hidden {
-    opacity: 0;
-}
-
-.card-flip-slot .content-swap__content--revealing {
-    animation: none;
-}
-@media (prefers-reduced-motion: reduce) {
-.card-flip-slot .content-swap__content--erasing,
-.card-flip-slot .content-swap__content--revealing {
-        animation: none;
-    }
-}
-
 @keyframes preview-text-settle {
     0%,
     40% {

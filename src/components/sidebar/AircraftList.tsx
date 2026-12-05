@@ -1,6 +1,7 @@
+import { useRef } from "react";
+import { useListReorderMotion } from "@/animations/useListReorderMotion";
 import { getAircraftIdentity } from "../../features/airport/context/airportContextUiModel";
 import AircraftRow from "./AircraftRow";
-import CardFlipSlot from "./CardFlipSlot";
 
 export default function AircraftList({
   aircraft = [],
@@ -8,34 +9,25 @@ export default function AircraftList({
   selectedAircraftId = "",
   onSelectAircraft,
 }) {
+  const listRef = useRef<HTMLUListElement>(null);
+  const order = aircraft
+    .map((item, index) => getAircraftIdentity(item) || `aircraft:${index}`)
+    .join("|");
+  useListReorderMotion(listRef, order, { resetKey });
+
   return (
-    <ul key={resetKey} className="app-list-motion">
+    <ul ref={listRef} key={resetKey} className="app-list-motion">
       {aircraft.map((item, index) => {
-        // Position-keyed slot: when the list re-sorts, this slot's occupant
-        // changes and its content card-flips in place (CardFlipSlot) instead
-        // of the row sliding to a new row.
+        const aircraftId = getAircraftIdentity(item);
+        const key = aircraftId || `aircraft:${index}`;
         return (
-          <li key={index} className="relative list-none">
-            <CardFlipSlot
-              swapKey={getAircraftIdentity(item) || `aircraft:${index}`}
-              value={item}
-            >
-              {(displayed, swapState) => {
-                const aircraftId = getAircraftIdentity(displayed);
-                return (
-                  <AircraftRow
-                    aircraft={displayed}
-                    aircraftId={aircraftId}
-                    selected={
-                      swapState.phase !== "erasing" &&
-                      Boolean(aircraftId) &&
-                      aircraftId === selectedAircraftId
-                    }
-                    onSelectAircraft={onSelectAircraft}
-                  />
-                );
-              }}
-            </CardFlipSlot>
+          <li key={key} data-gsap-reorder-key={key} className="relative list-none">
+            <AircraftRow
+              aircraft={item}
+              aircraftId={aircraftId}
+              selected={Boolean(aircraftId) && aircraftId === selectedAircraftId}
+              onSelectAircraft={onSelectAircraft}
+            />
           </li>
         );
       })}

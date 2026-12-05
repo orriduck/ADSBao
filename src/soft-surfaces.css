@@ -995,13 +995,46 @@
     display: none;
 }
 
-/* Selected-option lens (GlassLens): a clear Glisse lens with no outline over
-   the selected option. Its rim bends the label and splits its colours; the
-   bend and dispersion below are what mark the selection. */
+/* Glass materials: a light approximation of Glisse glass without refraction.
+   A frosted fill, a top-left sheen, a lit top edge and a faint ring. Panels
+   use a dense fill rather than backdrop blur: the page panel's will-change
+   makes it a backdrop root, so a blur there would not reach the page dots. */
 :root {
-    --glass-lens-bend: 2.4;
-    --glass-lens-dispersion: 1.4;
+    --glass-panel-fill: linear-gradient(180deg, rgb(255 255 255 / 0.9) 0%, rgb(248 248 250 / 0.84) 100%);
+    --glass-chip-fill: linear-gradient(180deg, rgb(255 255 255 / 0.62) 0%, rgb(255 255 255 / 0.34) 100%);
+    --glass-hover-fill: linear-gradient(180deg, rgb(255 255 255 / 0.86) 0%, rgb(255 255 255 / 0.56) 100%);
+    --glass-sheen: radial-gradient(130% 90% at 0% 0%, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0) 55%);
+    --glass-edge:
+        inset 0 1px 0 rgb(255 255 255 / 0.95),
+        inset 0 -1px 0 rgb(255 255 255 / 0.4),
+        inset 0 0 0 1px rgb(15 23 34 / 0.06);
+    --glass-drop: 0 1px 2px rgb(15 23 34 / 0.05), 0 8px 24px -12px rgb(15 23 34 / 0.18);
+}
+
+:root[data-theme="dark"] {
+    --glass-panel-fill: linear-gradient(180deg, rgb(42 42 46 / 0.86) 0%, rgb(26 26 30 / 0.9) 100%);
+    --glass-chip-fill: linear-gradient(180deg, rgb(255 255 255 / 0.09) 0%, rgb(255 255 255 / 0.035) 100%);
+    --glass-hover-fill: linear-gradient(180deg, rgb(255 255 255 / 0.14) 0%, rgb(255 255 255 / 0.06) 100%);
+    --glass-sheen: radial-gradient(130% 90% at 0% 0%, rgb(255 255 255 / 0.07) 0%, rgb(255 255 255 / 0) 55%);
+    --glass-edge:
+        inset 0 1px 0 rgb(255 255 255 / 0.16),
+        inset 0 -1px 0 rgb(255 255 255 / 0.04),
+        inset 0 0 0 1px rgb(255 255 255 / 0.06);
+    --glass-drop: 0 12px 30px -14px rgb(0 0 0 / 0.6);
+}
+
+/* Selected-option lens (GlassLens): a Glisse lens with no outline over the
+   selected option, a little more lit than the glass around it. Its rim bends
+   the label and splits its colours. */
+:root {
+    --glass-lens-bend: 1.8;
+    --glass-lens-dispersion: 0.9;
     --glass-lens-sheen: 0.4;
+    --glass-lens-tint: rgb(255 255 255 / 0.3);
+}
+
+:root[data-theme="dark"] {
+    --glass-lens-tint: rgb(255 255 255 / 0.07);
 }
 
 .glass-lens-host {
@@ -1026,7 +1059,7 @@
 .glass-lens.lg-glass,
 .glass-lens.lg-glass[data-rim],
 .glass-lens.lg-glass.lg-glass[data-within] {
-    background-color: transparent;
+    background-color: var(--glass-lens-tint);
     background-image:
         radial-gradient(
             120% 70% at 50% -18%,
@@ -1493,31 +1526,19 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
     position: relative;
     border-radius: 28px;
     corner-shape: round;
-    background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.96) 0%,
-        rgba(250, 250, 252, 0.94) 100%
-    );
     border: 1px solid rgba(15, 23, 34, 0.085);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.98),
-        0 2px 10px rgba(15, 23, 34, 0.045),
-        0 1px 2px rgba(15, 23, 34, 0.03);
     contain: layout style;
+    border-color: transparent;
+    background: var(--glass-sheen), var(--glass-panel-fill);
+    box-shadow: var(--glass-edge), var(--glass-drop);
 }
 
 :root[data-theme="dark"] .apple-surface-card,
 :root[data-theme="dark"] .search-screen .home-bento-panel.apple-surface-card {
-    background: linear-gradient(
-        180deg,
-        rgba(28, 28, 32, 0.92) 0%,
-        rgba(20, 20, 23, 0.94) 100%
-    );
     border: 1px solid rgba(255, 255, 255, 0.075);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.075),
-        0 12px 30px rgba(0, 0, 0, 0.36),
-        0 2px 6px rgba(0, 0, 0, 0.22);
+    border-color: transparent;
+    background: var(--glass-sheen), var(--glass-panel-fill);
+    box-shadow: var(--glass-edge), var(--glass-drop);
 }
 
 .dither-page-panel:not(.plane-hunter-panel),
@@ -1864,7 +1885,6 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
     padding: 0 10px;
     border: 1px solid rgba(15, 23, 42, 0.06);
     border-radius: 10px !important;
-    background: rgba(15, 23, 42, 0.035);
     color: var(--soft-label);
     font-size: 11.5px;
     font-weight: 500;
@@ -1876,11 +1896,15 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
         background-color 150ms ease,
         border-color 150ms ease,
         color 150ms ease;
+    border-color: transparent;
+    background: var(--glass-sheen), var(--glass-chip-fill);
+    box-shadow: var(--glass-edge);
 }
 
 :root[data-theme="dark"] .sidebar-telemetry-pill {
-    border-color: rgba(255, 255, 255, 0.07);
-    background: rgba(255, 255, 255, 0.05);
+    border-color: transparent;
+    background: var(--glass-sheen), var(--glass-chip-fill);
+    box-shadow: var(--glass-edge);
 }
 
 .sidebar-telemetry-pill[data-span="full"] {
@@ -1908,25 +1932,30 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
 }
 
 button.sidebar-telemetry-pill:hover {
-    background: rgba(15, 23, 42, 0.065);
-    border-color: rgba(15, 23, 42, 0.11);
     color: var(--soft-reading-ink);
+    border-color: transparent;
+    background: var(--glass-sheen), var(--glass-hover-fill);
+    box-shadow: var(--glass-edge);
 }
 
 :root[data-theme="dark"] button.sidebar-telemetry-pill:hover {
-    background: rgba(255, 255, 255, 0.09);
-    border-color: rgba(255, 255, 255, 0.14);
+    border-color: transparent;
+    background: var(--glass-sheen), var(--glass-hover-fill);
+    box-shadow: var(--glass-edge);
 }
 
 .sidebar-telemetry-pill[data-active="true"] {
-    background: rgba(15, 23, 42, 0.095);
-    border-color: rgba(15, 23, 42, 0.18);
+    border-color: transparent;
+    background: var(--glass-sheen), var(--glass-hover-fill);
+    box-shadow: var(--glass-edge);
     color: var(--soft-reading-ink);
 }
 
 :root[data-theme="dark"] .sidebar-telemetry-pill[data-active="true"] {
-    background: rgba(255, 255, 255, 0.13);
-    border-color: rgba(255, 255, 255, 0.22);
+    border-color: transparent;
+    background: var(--glass-sheen), var(--glass-hover-fill);
+    box-shadow: var(--glass-edge);
+    color: var(--soft-reading-ink);
 }
 
 .sidebar-telemetry-pill[data-active="true"] .sidebar-telemetry-pill__label {
@@ -2679,34 +2708,42 @@ button.sidebar-telemetry-pill:hover {
     padding: 0 18px;
     border-radius: 9999px;
     border: 1px solid rgba(15, 23, 34, 0.1);
-    background: rgba(255, 255, 255, 0.82);
     color: var(--soft-label);
     font-size: 13.5px;
     font-weight: 600;
     cursor: pointer;
     transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+    border-color: transparent;
+    background: var(--glass-sheen), var(--glass-chip-fill);
+    box-shadow: var(--glass-edge);
 }
 
 :root[data-theme="dark"] .cinema-filter-pill {
-    border-color: rgba(255, 255, 255, 0.1);
-    background: rgba(28, 28, 32, 0.82);
     color: rgba(255, 255, 255, 0.72);
+    border-color: transparent;
+    background: var(--glass-sheen), var(--glass-chip-fill);
+    box-shadow: var(--glass-edge);
 }
 
 .cinema-filter-pill:hover {
     color: var(--soft-reading-ink);
-    border-color: var(--soft-accent-rim);
+    border-color: transparent;
+    background: var(--glass-sheen), var(--glass-hover-fill);
+    box-shadow: var(--glass-edge);
 }
 
 .cinema-filter-pill.is-active {
-    background: var(--soft-reading-ink);
     border-color: transparent;
-    color: #ffffff;
+    background: var(--glass-sheen), var(--glass-hover-fill);
+    box-shadow: var(--glass-edge);
+    color: var(--soft-reading-ink);
 }
 
 :root[data-theme="dark"] .cinema-filter-pill.is-active {
-    background: #f5f5f7;
-    color: #09090b;
+    border-color: transparent;
+    background: var(--glass-sheen), var(--glass-hover-fill);
+    box-shadow: var(--glass-edge);
+    color: var(--soft-reading-ink);
 }
 
 /* ==========================================================================
@@ -3159,32 +3196,40 @@ button.sidebar-telemetry-pill:hover {
     padding: 12px 16px;
     border-radius: 22px;
     border: 1px solid rgba(15, 23, 34, 0.08);
-    background: rgba(255, 255, 255, 0.72);
     text-align: left;
     color: var(--soft-reading-ink);
     cursor: pointer;
     transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+    border-color: transparent;
+    background: var(--glass-sheen), var(--glass-chip-fill);
+    box-shadow: var(--glass-edge);
 }
 
 :root[data-theme="dark"] .mechanism-topic-pill {
-    border-color: rgba(255, 255, 255, 0.08);
-    background: rgba(28, 28, 32, 0.78);
+    border-color: transparent;
+    background: var(--glass-sheen), var(--glass-chip-fill);
+    box-shadow: var(--glass-edge);
 }
 
 .mechanism-topic-pill:hover {
-    border-color: var(--soft-accent-rim);
     transform: translateX(2px);
+    border-color: transparent;
+    background: var(--glass-sheen), var(--glass-hover-fill);
+    box-shadow: var(--glass-edge);
 }
 
 .mechanism-topic-pill.is-active {
-    background: var(--soft-reading-ink);
     border-color: transparent;
-    color: #ffffff;
+    background: var(--glass-sheen), var(--glass-hover-fill);
+    box-shadow: var(--glass-edge);
+    color: var(--soft-reading-ink);
 }
 
 :root[data-theme="dark"] .mechanism-topic-pill.is-active {
-    background: #f5f5f7;
-    color: #09090b;
+    border-color: transparent;
+    background: var(--glass-sheen), var(--glass-hover-fill);
+    box-shadow: var(--glass-edge);
+    color: var(--soft-reading-ink);
 }
 
 .mechanism-topic-pill__plus {
@@ -3776,16 +3821,19 @@ button.sidebar-telemetry-pill:hover {
     border: 1px solid var(--soft-edge);
     border-radius: 18px;
     corner-shape: round;
-    background: color-mix(in srgb, var(--soft-reading-ink) 2.5%, transparent);
     text-align: left;
     color: var(--soft-reading-ink);
     cursor: pointer;
     transition: background-color 150ms ease, border-color 150ms ease;
+    border-color: transparent;
+    background: var(--glass-sheen), var(--glass-chip-fill);
+    box-shadow: var(--glass-edge);
 }
 
 .home-hub-cell:hover {
-    background: var(--soft-row-hover);
-    border-color: var(--soft-accent-rim);
+    border-color: transparent;
+    background: var(--glass-sheen), var(--glass-hover-fill);
+    box-shadow: var(--glass-edge);
 }
 
 .home-hub-cell__head {
@@ -3892,11 +3940,13 @@ button.sidebar-telemetry-pill:hover {
 }
 
 .search-screen :is(.airport-discovery-topic, .airport-search-results) .dither-list .group:hover {
-    background: var(--soft-row-hover);
+    background: var(--glass-sheen), var(--glass-hover-fill);
+    box-shadow: var(--glass-edge);
 }
 
 .search-screen :is(.airport-discovery-topic, .airport-search-results) .dither-list .group[data-active="true"] {
-    background: var(--soft-row-selected);
+    background: var(--glass-sheen), var(--glass-hover-fill);
+    box-shadow: var(--glass-edge);
 }
 
 .search-screen :is(.airport-discovery-topic, .airport-search-results) .dither-list .group > span:first-child {
@@ -4346,12 +4396,19 @@ button.sidebar-telemetry-pill:hover {
     background: transparent !important;
 }
 
-.airport-map-kit :is(.card-flip-slot, .nearby-row-enter, .aircraft-table-card) {
+.airport-map-kit .aircraft-table-card {
     opacity: 1 !important;
 }
 
-.airport-map-kit .nearby-row-enter {
-    animation: none !important;
+/* Re-sorted rows slide to their new place; new rows play nearby-row-enter. */
+.nearby-virtual-row {
+    transition: transform var(--motion-ui-slow) var(--motion-ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nearby-virtual-row {
+        transition: none;
+    }
 }
 
 .airport-map-kit .aircraft-table-card {
@@ -6621,19 +6678,14 @@ button.sidebar-telemetry-pill:hover {
     }
 }
 
-/* Selected options under the glass lens (GlassLens): full reading ink and no
-   fill of their own, so the lens alone marks the selection. */
+/* Selected options under the glass lens (GlassLens) use the full reading ink.
+   Chips keep their glass; plain rows drop their own fill. */
 .glass-lens-host :is([aria-selected="true"], [aria-checked="true"], [data-lens-selected="true"]),
 .glass-lens-host :is([aria-selected="true"], [aria-checked="true"], [data-lens-selected="true"]) * {
     color: var(--soft-reading-ink);
 }
 
-.glass-lens-host .cinema-filter-pill[aria-selected="true"],
-.glass-lens-host .mechanism-topic-pill[aria-selected="true"],
-.glass-lens-host .sidebar-telemetry-pill[data-lens-selected="true"],
-.map-settings-sheet .glass-lens-host .map-settings-option-row[data-lens-selected="true"],
-:root[data-theme="dark"] .glass-lens-host :is(.cinema-filter-pill, .mechanism-topic-pill)[aria-selected="true"],
-:root[data-theme="dark"] .glass-lens-host .sidebar-telemetry-pill[data-lens-selected="true"] {
+.map-settings-sheet .glass-lens-host .map-settings-option-row[data-lens-selected="true"] {
     background: transparent;
     border-color: transparent;
     color: var(--soft-reading-ink);

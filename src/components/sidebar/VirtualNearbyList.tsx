@@ -10,7 +10,6 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 
 import AircraftRow from "./AircraftRow";
 import AirportRow from "./AirportRow";
-import CardFlipSlot from "./CardFlipSlot";
 import { useSidebarScrollElement } from "./SidebarScrollContext";
 
 // Rows are a fixed 42px (single-line, see AircraftRow / AirportRow), so this
@@ -50,11 +49,9 @@ const GROW_THRESHOLD_ROWS = 8;
 
 // Windowed render for the nearby list. Both aircraft and airport rows live in
 // a single scroll container so the virtualizer can manage them as one stream.
-// Rows are keyed by POSITION (index), not identity: each slot stays fixed at
-// its index and, when the list re-sorts, its occupant (CardFlipSlot's swapKey =
-// item.id) changes and the content cross-fades in place — rows never physically
-// slide. Scrolling only shifts which indices render, so a persisting slot keeps
-// its occupant and never spuriously swaps.
+// Rows are keyed by identity: when the list re-sorts, a row keeps its element
+// and slides to its new offset through a transform transition (see
+// .nearby-virtual-row), and a genuinely new aircraft plays the enter motion.
 export default function VirtualNearbyList({
   items,
   selectedAircraftId = "",
@@ -168,10 +165,7 @@ export default function VirtualNearbyList({
     getScrollElement: () => scrollElement,
     estimateSize: () => rowHeight,
     overscan: OVERSCAN_ROWS,
-    // Key by POSITION, not identity: a slot stays put at its index and its
-    // occupant changes when the list re-sorts (see CardFlipSlot), so rows never
-    // physically slide — the content cross-fades in place instead.
-    getItemKey: (index) => index,
+    getItemKey: (index) => visibleItems[index]?.id ?? index,
     scrollMargin,
   });
 
@@ -267,7 +261,7 @@ export default function VirtualNearbyList({
               : item.data?.icao === selectedAirportIcao;
           return (
             <NearbyVirtualRow
-              key={virtualRow.index}
+              key={virtualRow.key}
               index={virtualRow.index}
               start={virtualRow.start - scrollMargin}
               shouldAnimateEnter={enterFlags.get(item.id) === true}
@@ -320,36 +314,28 @@ const NearbyVirtualRow = memo(function NearbyVirtualRow({
   return (
     <div
       data-index={index}
-      className="absolute left-0 top-0 w-full"
+      className="nearby-virtual-row absolute left-0 top-0 w-full"
       style={{
         transform: `translateY(${start}px)`,
       }}
     >
-      <CardFlipSlot
-        swapKey={item.id}
-        value={item}
-        disabled={entering || shouldAnimateEnter}
-      >
-        {(displayed, swapState) => (
-          <div className={entering ? "nearby-row-enter" : ""}>
-            {displayed.type === "aircraft" ? (
-              <AircraftRow
-                aircraft={displayed.data}
-                aircraftId={displayed.id}
-                selected={swapState.phase !== "erasing" && selected}
-                onSelectAircraft={onSelectAircraft}
-              />
-            ) : (
-              <AirportRow
-                airport={displayed.data}
-                airportId={displayed.data?.icao}
-                selected={selected}
-                onSelectAirport={onSelectAirport}
-              />
-            )}
-          </div>
+      <div className={entering ? "nearby-row-enter" : ""}>
+        {item.type === "aircraft" ? (
+          <AircraftRow
+            aircraft={item.data}
+            aircraftId={item.id}
+            selected={selected}
+            onSelectAircraft={onSelectAircraft}
+          />
+        ) : (
+          <AirportRow
+            airport={item.data}
+            airportId={item.data?.icao}
+            selected={selected}
+            onSelectAirport={onSelectAirport}
+          />
         )}
-      </CardFlipSlot>
+      </div>
     </div>
   );
 });
