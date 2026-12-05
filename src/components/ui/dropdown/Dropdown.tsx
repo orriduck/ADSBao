@@ -13,6 +13,7 @@ import {
 import { createPortal } from "react-dom";
 import { Check, Minus } from "lucide-react";
 import { Glass } from "glisse";
+import GlassLens from "@/components/ui/glass-lens/GlassLens";
 import { cn } from "@/lib/utils";
 import {
   DROPDOWN_GAP,
@@ -375,6 +376,10 @@ export default function Dropdown({
   };
 
   const optionIndexes = indexOptions(items);
+  const chosenId =
+    mode === "multiple"
+      ? undefined
+      : items.filter(isItem).find((entry) => entry.checked === true)?.id;
   const rows = items.map((entry, entryIndex) => {
     if (entry === "separator") {
       return (
@@ -461,10 +466,19 @@ export default function Dropdown({
                 id={listId}
                 role={mode === "single" ? "listbox" : "menu"}
                 aria-label={label}
-                className="lg-combobox-list adsbao-dropdown__list"
+                className={cn(
+                  "lg-combobox-list adsbao-dropdown__list",
+                  chosenId !== undefined && "glass-lens-host",
+                )}
                 onKeyDown={onListKeyDown}
               >
                 <span ref={plateRef} className="lg-menu-plate" aria-hidden="true" />
+                {chosenId !== undefined ? (
+                  <GlassLens
+                    activeKey={chosenId}
+                    selector='[aria-selected="true"], [role="menuitemradio"][aria-checked="true"]'
+                  />
+                ) : null}
                 {rows}
               </div>
             </div>,

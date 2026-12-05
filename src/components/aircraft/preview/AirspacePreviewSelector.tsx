@@ -1,5 +1,6 @@
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { cn } from "@/lib/utils";
+import GlassLens from "@/components/ui/glass-lens/GlassLens";
 
 type AirspacePreviewSelectorProps = {
   airspaces?: Record<string, any>[] | null;
@@ -35,10 +36,15 @@ export default function AirspacePreviewSelector({
     >
       <div
         className={cn(
-          "flex min-w-0 items-center justify-center",
+          "glass-lens-host flex min-w-0 items-center justify-center",
           compact ? "gap-1.5" : "gap-2",
         )}
       >
+        <GlassLens
+          activeKey={String(activeIndex)}
+          layoutKey={String(options.length)}
+          selector='[data-lens-selected="true"]'
+        />
         {options.map((airspace, index) => {
           const id = String(airspace?.id || "").trim();
           const active = index === activeIndex;
@@ -51,6 +57,7 @@ export default function AirspacePreviewSelector({
               aria-label={`${t("preview.airspacePreview")} ${index + 1}: ${name}`}
               aria-pressed={active}
               data-active={active ? "true" : "false"}
+              data-lens-selected={active ? "true" : undefined}
               title={name}
               onClick={() => selectAtIndex(index)}
               className={cn(
@@ -58,7 +65,7 @@ export default function AirspacePreviewSelector({
                 "[-webkit-tap-highlight-color:transparent] active:scale-95",
                 "focus-visible:outline-2 focus-visible:outline-[var(--atc-action-focus-ring)] focus-visible:outline-offset-[2px]",
                 active
-                  ? "border-[var(--atc-glass-active-bg)] bg-[var(--atc-glass-active-bg)] text-atc-text shadow-[var(--atc-glass-rim-shadow)]"
+                  ? "border-transparent bg-transparent text-atc-text"
                   : "border-atc-line bg-[var(--atc-control-surface-muted)] text-atc-dim hover:border-atc-dim hover:text-atc-text",
                 compact && "size-4 text-[8px]",
               )}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, ChevronRight } from "lucide-react";
+import GlassLens from "@/components/ui/glass-lens/GlassLens";
 import { AirportListRow } from "./AirportListRow";
 import {
   airportDirectoryCode,
@@ -54,10 +55,11 @@ export default function AirportDiscoveryPanel({
 
           {topics.length > 1 ? (
             <div
-              className="cinema-explore__pills"
+              className="cinema-explore__pills glass-lens-host"
               role="tablist"
               aria-label={t("search.discovery.network.label")}
             >
+              <GlassLens activeKey={selectedTopicId} layoutKey={locale} />
               <button
                 type="button"
                 role="tab"

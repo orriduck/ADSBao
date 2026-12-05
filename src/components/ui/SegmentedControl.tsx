@@ -1,8 +1,15 @@
-import type { ReactNode } from "react";
-import { SegmentedControl as GlisseSegmentedControl } from "glisse";
+import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import GlassLens from "@/components/ui/glass-lens/GlassLens";
 import { cn } from "@/lib/utils";
 
-/** Liquid Glass segmented control adapter preserving typed string | number values. */
+const STEP: Record<string, number> = {
+  ArrowLeft: -1,
+  ArrowUp: -1,
+  ArrowRight: 1,
+  ArrowDown: 1,
+};
+
+/** A radio group whose selected segment sits under the Glisse glass lens. */
 export default function SegmentedControl<Value extends string | number>({
   label,
   value,
@@ -20,30 +27,63 @@ export default function SegmentedControl<Value extends string | number>({
   size?: "sm" | "md" | "lg";
   disabled?: boolean;
 }) {
+  const groupRef = useRef<HTMLDivElement>(null);
+  const selected = options.findIndex((option) => option.value === value);
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const last = options.length - 1;
+    const step = STEP[event.key];
+    const next =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? last
+          : step === undefined
+            ? -1
+            : (Math.max(selected, 0) + step + options.length) % options.length;
+    if (next < 0 || disabled) return;
+    event.preventDefault();
+    onChange(options[next].value);
+    const radios =
+      groupRef.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]');
+    radios?.[next]?.focus();
+  };
+
   return (
-    <GlisseSegmentedControl
+    <div
+      ref={groupRef}
+      role="radiogroup"
       aria-label={label}
       aria-disabled={disabled || undefined}
-      size={size}
-      value={String(value)}
-      items={options.map((option) => ({
-        value: String(option.value),
-        label: option.label,
-      }))}
-      onValueChange={(nextKey) => {
-        if (disabled) return;
-        const matched = options.find(
-          (option) => String(option.value) === nextKey,
-        );
-        if (matched !== undefined) {
-          onChange(matched.value);
-        }
-      }}
+      data-size={size}
       className={cn(
-        "adsbao-glisse-segmented",
+        "adsbao-segmented glass-lens-host",
         disabled && "pointer-events-none opacity-50",
         className,
       )}
-    />
+      onKeyDown={onKeyDown}
+    >
+      <GlassLens
+        activeKey={String(value)}
+        selector='[aria-checked="true"]'
+      />
+      {options.map((option, index) => {
+        const checked = index === selected;
+        return (
+          <button
+            key={String(option.value)}
+            type="button"
+            role="radio"
+            aria-checked={checked}
+            tabIndex={checked || (selected < 0 && index === 0) ? 0 : -1}
+            disabled={disabled}
+            className="adsbao-segmented__option"
+            onClick={() => onChange(option.value)}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
   );
 }

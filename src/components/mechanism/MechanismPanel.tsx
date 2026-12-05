@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronRight, Plus } from "lucide-react";
 import CinemaHeroBanner from "@/components/app-shell/CinemaHeroBanner";
+import GlassLens from "@/components/ui/glass-lens/GlassLens";
 import { MECHANISM_ITEMS } from "@/config/mechanism";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { cn } from "@/lib/utils";
@@ -70,11 +71,12 @@ export default function MechanismPanel() {
         <div className="cinema-section-inner">
           <div className="mechanism-split-desktop">
             <div
-              className="mechanism-pill-rail"
+              className="mechanism-pill-rail glass-lens-host"
               role="tablist"
               aria-orientation="vertical"
               aria-label={t("app.mechanismTitle")}
             >
+              <GlassLens activeKey={activeEntry.id} layoutKey={locale} />
               {groups.map((group) => (
                 <div key={group.groupKey} className="mechanism-pill-group">
                   <h2 className="mechanism-pill-group__label">

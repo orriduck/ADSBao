@@ -1,5 +1,6 @@
 import { PanelLeftClose, X } from "lucide-react";
 import { Glass } from "glisse";
+import GlassLens from "@/components/ui/glass-lens/GlassLens";
 import AircraftTable from "./AircraftTable";
 import FlightRadar24Link from "./FlightRadar24Link";
 import SidebarShell from "./SidebarShell";
@@ -124,13 +125,14 @@ export default function FlightSidebar({
     <SidebarLoadingHeader variant="flight" surface={surface} />
   ) : isSheetSurface ? (
     <div className="mobile-sheet-compact-header pointer-events-auto">
-      <div className="mobile-sheet-tabs" role="tablist">
+      <div className="mobile-sheet-tabs glass-lens-host" role="tablist">
+        <GlassLens activeKey="nearby" layoutKey={String(nearbyCount)} />
         <button
           type="button"
           role="tab"
           aria-selected="true"
           data-active="true"
-          className="mobile-sheet-tab mobile-sheet-tab--solo"
+          className="mobile-sheet-tab"
         >
           {isZh ? `邻近飞机 (${nearbyCount})` : `Nearby (${nearbyCount})`}
         </button>

@@ -1,10 +1,13 @@
-export type Spring = { stiffness: number; damping: number };
+type Spring = { stiffness: number; damping: number };
 
 // Glisse's segmented-control slide spring (glisse/src/internal/segments.tsx,
 // REST). Glisse does not export it, so the constants are mirrored here.
 export const GLISSE_SLIDE: Spring = { stiffness: 1024, damping: 58.9 };
 
+export type Box = { x: number; y: number; width: number; height: number };
+
 const SETTLED = 0.05;
+const KEYS = ["x", "y", "width", "height"] as const;
 
 type Axis = { value: number; velocity: number; target: number };
 
@@ -25,7 +28,7 @@ const settled = (axis: Axis) =>
   Math.abs(axis.value - axis.target) < SETTLED &&
   Math.abs(axis.velocity) < SETTLED * 10;
 
-function prefersReducedPillMotion() {
+function prefersReducedMotion() {
   return (
     typeof window === "undefined" ||
     document.hidden ||
@@ -33,26 +36,30 @@ function prefersReducedPillMotion() {
   );
 }
 
-export type PillMotion = ReturnType<typeof createPillMotion>;
+
 
 /**
- * Springs an element between items with transforms only. Its layout width
- * changes once per move; during the slide it is scaled from that width, as
+ * Springs an element between boxes with transforms only. Its layout size
+ * changes once per move; during the slide it is scaled from that size, as
  * Glisse scales its own lens. The spring must be underdamped.
  */
-export function createPillMotion(element: HTMLElement, spring: Spring) {
-  const x: Axis = { value: 0, velocity: 0, target: 0 };
-  const width: Axis = { value: 0, velocity: 0, target: 0 };
+export function createLensMotion(element: HTMLElement, spring: Spring) {
+  const axes = Object.fromEntries(
+    KEYS.map((key) => [key, { value: 0, velocity: 0, target: 0 }]),
+  ) as Record<(typeof KEYS)[number], Axis>;
   let placed = false;
   let frame = 0;
   let last = 0;
 
   const paint = () => {
-    const scale = width.target > 0 ? width.value / width.target : 1;
+    const { x, y, width, height } = axes;
+    const sx = width.target > 0 ? width.value / width.target : 1;
+    const sy = height.target > 0 ? height.value / height.target : 1;
+    const move = `translate3d(${x.value}px, ${y.value}px, 0)`;
     element.style.transform =
-      Math.abs(scale - 1) < 0.001
-        ? `translate3d(${x.value}px, 0, 0)`
-        : `translate3d(${x.value}px, 0, 0) scaleX(${scale})`;
+      Math.abs(sx - 1) < 0.001 && Math.abs(sy - 1) < 0.001
+        ? move
+        : `${move} scale(${sx}, ${sy})`;
   };
 
   const stop = () => {
@@ -63,12 +70,12 @@ export function createPillMotion(element: HTMLElement, spring: Spring) {
   const tick = (now: number) => {
     const dt = Math.min(0.064, Math.max(0, (now - last) / 1000));
     last = now;
-    advance(x, dt, spring);
-    advance(width, dt, spring);
-    if (settled(x) && settled(width)) {
-      x.value = x.target;
-      width.value = width.target;
-      x.velocity = width.velocity = 0;
+    for (const key of KEYS) advance(axes[key], dt, spring);
+    if (KEYS.every((key) => settled(axes[key]))) {
+      for (const key of KEYS) {
+        axes[key].value = axes[key].target;
+        axes[key].velocity = 0;
+      }
       frame = 0;
       paint();
       return;
@@ -78,17 +85,20 @@ export function createPillMotion(element: HTMLElement, spring: Spring) {
   };
 
   return {
-    moveTo(left: number, size: number, instant = false) {
-      if (placed && left === x.target && size === width.target) return;
-      x.target = left;
-      if (size !== width.target) element.style.width = `${size}px`;
-      width.target = size;
-      if (!placed || instant || prefersReducedPillMotion()) {
+    moveTo(box: Box, instant = false) {
+      if (placed && KEYS.every((key) => axes[key].target === box[key])) return;
+      if (box.width !== axes.width.target) element.style.width = `${box.width}px`;
+      if (box.height !== axes.height.target) {
+        element.style.height = `${box.height}px`;
+      }
+      for (const key of KEYS) axes[key].target = box[key];
+      if (!placed || instant || prefersReducedMotion()) {
         stop();
         placed = true;
-        x.value = left;
-        width.value = size;
-        x.velocity = width.velocity = 0;
+        for (const key of KEYS) {
+          axes[key].value = box[key];
+          axes[key].velocity = 0;
+        }
         paint();
         return;
       }

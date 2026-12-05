@@ -143,9 +143,6 @@
 .lg-toolbar-item,
 .lg-button,
 .lg-input,
-.lg-segmented,
-.lg-segmented .lg-tab,
-.lg-segmented .lg-tab-bar-glass,
 .lg-switch,
 .lg-switch-thumb {
     border-radius: 9999px;
@@ -990,8 +987,6 @@
     margin: -6px -10px;
     padding: 9px 10px;
     overflow-x: auto;
-    --glow-pill-top: 9px;
-    --glow-pill-height: 38px;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
 }
@@ -1000,68 +995,59 @@
     display: none;
 }
 
+/* Selected-option lens (GlassLens): a clear Glisse lens with no outline over
+   the selected option. Its rim bends the label and splits its colours; the
+   bend and dispersion below are what mark the selection. */
 :root {
-    --glow-pill-ink: #111111;
-    --glow-pill-light: radial-gradient(
-        closest-side,
-        rgba(214, 230, 255, 1) 0%,
-        rgba(214, 230, 255, 0.7) 50%,
-        rgba(214, 230, 255, 0) 100%
-    );
+    --glass-lens-bend: 2.4;
+    --glass-lens-dispersion: 1.4;
+    --glass-lens-sheen: 0.4;
 }
 
-:root[data-theme="dark"] {
-    --glow-pill-ink: #18181b;
-    --glow-pill-light: radial-gradient(
-        closest-side,
-        rgba(236, 226, 206, 0.82) 0%,
-        rgba(236, 226, 206, 0.58) 50%,
-        rgba(236, 226, 206, 0) 100%
-    );
+.glass-lens-host {
+    position: relative;
+    isolation: isolate;
 }
 
-.glow-pill-light,
-.glow-pill {
+.glass-lens {
+    --lg-glass-bend: var(--glass-lens-bend);
+    --lg-glass-dispersion: var(--glass-lens-dispersion);
     position: absolute;
-    top: var(--glow-pill-top, 0);
+    top: 0;
     left: 0;
-    height: var(--glow-pill-height, 100%);
+    z-index: 3;
+    border-radius: 9999px;
+    corner-shape: round;
     pointer-events: none;
-    transform-origin: 0 50%;
+    transform-origin: 0 0;
     will-change: transform;
 }
 
-.glow-pill-light {
-    z-index: 0;
-    background: var(--glow-pill-light) center / 86% 76% no-repeat;
-}
-
-.glow-pill {
-    --lg-glass-bend: 3;
-    --lg-glass-dispersion: 0;
-    --lg-rim-shine: 0.9;
-    z-index: 2;
-    border-radius: 9999px;
-    corner-shape: round;
-}
-
-.glow-pill.lg-glass,
-.glow-pill.lg-glass.lg-glass[data-within] {
-    background-color: rgba(255, 255, 255, 0.04);
+.glass-lens.lg-glass,
+.glass-lens.lg-glass[data-rim],
+.glass-lens.lg-glass.lg-glass[data-within] {
+    background-color: transparent;
+    background-image:
+        radial-gradient(
+            120% 70% at 50% -18%,
+            rgb(255 255 255 / var(--glass-lens-sheen)) 0%,
+            rgb(255 255 255 / 0) 62%
+        ),
+        radial-gradient(
+            90% 50% at 50% 118%,
+            rgb(255 255 255 / calc(var(--glass-lens-sheen) * 0.35)) 0%,
+            rgb(255 255 255 / 0) 70%
+        );
     -webkit-backdrop-filter: blur(var(--lg-blur, 0.5px)) var(--lg-filter, var(--lg-finish));
     backdrop-filter: blur(var(--lg-blur, 0.5px)) var(--lg-filter, var(--lg-finish));
-    box-shadow:
-        inset 0 1px 0.5px rgba(255, 255, 255, 0.7),
-        0 0 0 0.5px rgba(15, 23, 34, 0.12),
-        0 2px 6px rgba(15, 23, 34, 0.08);
+    box-shadow: 0 6px 14px -8px rgb(15 23 34 / 0.35);
 }
 
-:root[data-theme="dark"] .glow-pill.lg-glass,
-:root[data-theme="dark"] .glow-pill.lg-glass.lg-glass[data-within] {
-    box-shadow:
-        inset 0 1px 0.5px rgba(255, 255, 255, 0.45),
-        0 0 0 0.5px rgba(255, 255, 255, 0.18),
-        0 2px 8px rgba(0, 0, 0, 0.3);
+:root[data-theme="dark"] .glass-lens.lg-glass,
+:root[data-theme="dark"] .glass-lens.lg-glass[data-rim],
+:root[data-theme="dark"] .glass-lens.lg-glass.lg-glass[data-within] {
+    --glass-lens-sheen: 0.22;
+    box-shadow: 0 6px 16px -8px rgb(0 0 0 / 0.6);
 }
 
 /* Universal horizontal scroll edge-fade cue */
@@ -1140,35 +1126,8 @@
 
 .mobile-sheet-tab[data-active="true"] {
     background: transparent;
-    color: var(--glow-pill-ink);
+    color: var(--soft-reading-ink);
     font-weight: 600;
-    transition:
-        color 300ms cubic-bezier(0.6, 0, 0.8, 0.4),
-        transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.mobile-sheet-tab--solo[data-active="true"] {
-    background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.82) 0%,
-        rgba(255, 255, 255, 0.62) 100%
-    );
-    box-shadow:
-        inset 0 1px 0.5px rgba(255, 255, 255, 0.92),
-        0 0 0 0.5px rgba(15, 23, 34, 0.08),
-        0 2px 8px rgba(15, 23, 34, 0.07);
-}
-
-:root[data-theme="dark"] .mobile-sheet-tab--solo[data-active="true"] {
-    background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.22) 0%,
-        rgba(255, 255, 255, 0.12) 100%
-    );
-    box-shadow:
-        inset 0 1px 0.5px rgba(255, 255, 255, 0.28),
-        0 0 0 0.5px rgba(255, 255, 255, 0.14),
-        0 2px 10px rgba(0, 0, 0, 0.28);
 }
 
 .mobile-sheet-compact-close {
@@ -5231,138 +5190,76 @@ button.sidebar-telemetry-pill:hover {
     padding: 2px 20px 14px;
 }
 
-/* Full-width balanced Liquid Glass SegmentedControl inside MapSettingsSheet
-   Selected thumb sits UNDER the outer Liquid Glass specular glaze (::after) */
-.map-settings-sheet .adsbao-glisse-segmented.lg-segmented {
+.adsbao-segmented {
     display: flex;
+    gap: 2px;
     width: 100%;
-    isolation: isolate;
-    --lg-control-size: 42px;
-    --lg-tab-height: 42px;
-    --lg-thumb-inset: 3px;
-    --lg-tab-width: calc(100% / var(--lg-tabs, 3));
-}
-
-.map-settings-sheet .adsbao-glisse-segmented.lg-segmented > .lg-tab-bar-glass {
-    z-index: 0;
-    background-color: rgba(118, 118, 128, 0.12) !important;
-    background-image: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.44) 0%,
-        rgba(255, 255, 255, 0.2) 100%
-    ) !important;
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
+    padding: 3px;
+    border-radius: 9999px;
+    corner-shape: round;
+    --adsbao-segment-height: 34px;
+    background: linear-gradient(
+            180deg,
+            rgba(255, 255, 255, 0.44) 0%,
+            rgba(255, 255, 255, 0.2) 100%
+        ),
+        rgba(118, 118, 128, 0.12);
     box-shadow:
         inset 0 1px 2px rgba(15, 23, 34, 0.06),
-        0 0 0 0.5px rgba(15, 23, 34, 0.08) !important;
+        0 0 0 0.5px rgba(15, 23, 34, 0.08);
 }
 
-:root[data-theme="dark"] .map-settings-sheet .adsbao-glisse-segmented.lg-segmented > .lg-tab-bar-glass {
-    background-color: rgba(255, 255, 255, 0.06) !important;
-    background-image: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.1) 0%,
-        rgba(255, 255, 255, 0.03) 100%
-    ) !important;
+.adsbao-segmented[data-size="sm"] {
+    --adsbao-segment-height: 22px;
+}
+
+.adsbao-segmented[data-size="md"] {
+    --adsbao-segment-height: 26px;
+}
+
+:root[data-theme="dark"] .adsbao-segmented {
+    background: linear-gradient(
+            180deg,
+            rgba(255, 255, 255, 0.1) 0%,
+            rgba(255, 255, 255, 0.03) 100%
+        ),
+        rgba(255, 255, 255, 0.06);
     box-shadow:
         inset 0 1px 2px rgba(0, 0, 0, 0.34),
-        0 0 0 0.5px rgba(255, 255, 255, 0.12) !important;
+        0 0 0 0.5px rgba(255, 255, 255, 0.12);
 }
 
-/* Selected background sits inside the track, glazed by the outer glass overlay */
-.map-settings-sheet .adsbao-glisse-segmented.lg-segmented > .lg-segmented-thumb {
-    z-index: 1;
-    background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.78) 0%,
-        rgba(255, 255, 255, 0.58) 100%
-    );
-    box-shadow:
-        inset 0 1px 0.5px rgba(255, 255, 255, 0.9),
-        0 2px 8px rgba(15, 23, 34, 0.08),
-        0 0 0 0.5px rgba(15, 23, 34, 0.06);
-}
-
-:root[data-theme="dark"] .map-settings-sheet .adsbao-glisse-segmented.lg-segmented > .lg-segmented-thumb {
-    background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.24) 0%,
-        rgba(255, 255, 255, 0.14) 100%
-    );
-    box-shadow:
-        inset 0 1px 0.5px rgba(255, 255, 255, 0.26),
-        0 2px 10px rgba(0, 0, 0, 0.32),
-        0 0 0 0.5px rgba(255, 255, 255, 0.14);
-}
-
-/* Outer Liquid Glass specular glaze enveloping the entire capsule + selected thumb */
-.map-settings-sheet .adsbao-glisse-segmented.lg-segmented::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    border-radius: inherit;
-    pointer-events: none;
-    background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.34) 0%,
-        rgba(255, 255, 255, 0.06) 44%,
-        rgba(255, 255, 255, 0) 60%,
-        rgba(255, 255, 255, 0.16) 100%
-    );
-    box-shadow:
-        inset 0 1px 0.5px rgba(255, 255, 255, 0.78),
-        inset 0 -0.75px 0.5px rgba(255, 255, 255, 0.32),
-        inset 0 0 0 0.5px rgba(15, 23, 34, 0.06);
-}
-
-:root[data-theme="dark"] .map-settings-sheet .adsbao-glisse-segmented.lg-segmented::after {
-    background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.14) 0%,
-        rgba(255, 255, 255, 0.02) 44%,
-        rgba(255, 255, 255, 0) 60%,
-        rgba(255, 255, 255, 0.06) 100%
-    );
-    box-shadow:
-        inset 0 1px 0.5px rgba(255, 255, 255, 0.24),
-        inset 0 -0.75px 0.5px rgba(255, 255, 255, 0.08),
-        inset 0 0 0 0.5px rgba(255, 255, 255, 0.1);
-}
-
-.map-settings-sheet .adsbao-glisse-segmented.lg-segmented > .lg-tab-labels:not(.lg-tab-lensed) {
-    z-index: 3;
-    flex: 1 1 auto;
-    min-width: 0;
-}
-
-.map-settings-sheet .adsbao-glisse-segmented.lg-segmented > .lg-tab-lensed {
-    z-index: 3;
-    right: var(--lg-tab-inset, 0px);
-}
-
-.map-settings-sheet .adsbao-glisse-segmented.lg-segmented > .lg-tab-lens {
-    z-index: 4;
-}
-
-.map-settings-sheet .adsbao-glisse-segmented.lg-segmented :is(.lg-tab, .lg-tab-copy) {
+.adsbao-segmented__option {
     flex: 1 1 0%;
-    width: auto;
     min-width: 0;
-    height: var(--lg-tab-height);
+    height: var(--adsbao-segment-height);
     padding-inline: 10px;
+    border: 0;
+    border-radius: 9999px;
+    corner-shape: round;
+    background: transparent;
+    color: var(--soft-label);
     font-size: 13.5px;
     font-weight: 500;
-    text-align: center;
     white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
     transition:
         color 220ms cubic-bezier(0.22, 1, 0.36, 1),
         transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.map-settings-sheet .adsbao-glisse-segmented.lg-segmented .lg-tab:active {
+.adsbao-segmented__option:active {
     transform: scale(0.97);
+}
+
+.adsbao-segmented__option:focus-visible {
+    outline: 2px solid var(--atc-action-focus-ring);
+    outline-offset: 2px;
+}
+
+.map-settings-sheet .adsbao-segmented {
+    --adsbao-segment-height: 36px;
 }
 
 @keyframes mapSettingsBodyEnter {
@@ -6722,4 +6619,28 @@ button.sidebar-telemetry-pill:hover {
     from {
         opacity: 0;
     }
+}
+
+/* Selected options under the glass lens (GlassLens): full reading ink and no
+   fill of their own, so the lens alone marks the selection. */
+.glass-lens-host :is([aria-selected="true"], [aria-checked="true"], [data-lens-selected="true"]),
+.glass-lens-host :is([aria-selected="true"], [aria-checked="true"], [data-lens-selected="true"]) * {
+    color: var(--soft-reading-ink);
+}
+
+.glass-lens-host .cinema-filter-pill[aria-selected="true"],
+.glass-lens-host .mechanism-topic-pill[aria-selected="true"],
+.glass-lens-host .sidebar-telemetry-pill[data-lens-selected="true"],
+.map-settings-sheet .glass-lens-host .map-settings-option-row[data-lens-selected="true"],
+:root[data-theme="dark"] .glass-lens-host :is(.cinema-filter-pill, .mechanism-topic-pill)[aria-selected="true"],
+:root[data-theme="dark"] .glass-lens-host .sidebar-telemetry-pill[data-lens-selected="true"] {
+    background: transparent;
+    border-color: transparent;
+    color: var(--soft-reading-ink);
+}
+
+.glass-lens-host .sidebar-telemetry-pill[data-lens-selected="true"] :is(.sidebar-telemetry-pill__label, .sidebar-telemetry-pill__value),
+.map-settings-sheet .glass-lens-host .map-settings-option-row[data-lens-selected="true"] :is(.map-settings-row-rail, .map-settings-row-title, .map-settings-row-subtitle, .soft-radio-row__check) {
+    color: var(--soft-reading-ink);
+    opacity: 1;
 }

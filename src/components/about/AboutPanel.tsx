@@ -1,3 +1,4 @@
+
 import { useState, type ReactNode } from "react";
 import {
   ArrowUpRight,
@@ -16,6 +17,7 @@ import {
   TowerControl,
 } from "lucide-react";
 import BrandLogo from "@/components/brand/BrandLogo";
+import GlassLens from "@/components/ui/glass-lens/GlassLens";
 import CinemaHeroBanner from "@/components/app-shell/CinemaHeroBanner";
 import {
   ABOUT_BUILD_META,
@@ -162,10 +164,11 @@ export default function AboutPanel() {
             </h2>
 
             <div
-              className="cinema-explore__pills"
+              className="cinema-explore__pills glass-lens-host"
               role="tablist"
               aria-label={isZh ? "数据源分类" : "Source categories"}
             >
+              <GlassLens activeKey={activeCategory} layoutKey={locale} />
               {(["all", ...CATEGORY_ORDER] as const).map((cat) => (
                 <button
                   key={cat}

@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { Check, X } from "lucide-react";
 import { Button, Slider, Switch } from "glisse";
 import SegmentedControl from "@/components/ui/SegmentedControl";
+import GlassLens from "@/components/ui/glass-lens/GlassLens";
 import { formatDistance } from "@/utils/units";
 import {
   DEFAULT_MAP_BASE_LAYER,
@@ -148,6 +149,7 @@ function SettingsOptionRow({
     <label
       className="group map-settings-option-row soft-radio-row"
       data-active={active ? "true" : "false"}
+      data-lens-selected={active ? "true" : undefined}
     >
       <input
         type="radio"
@@ -502,9 +504,13 @@ export default function MapSettingsSheet({
                     aria-label={t("mapSettings.baseMapSection")}
                     className={cn(
                       settingsListGroupClassName,
-                      "map-settings-list-group--options",
+                      "map-settings-list-group--options glass-lens-host",
                     )}
                   >
+                    <GlassLens
+                      activeKey={activeBaseLayerId}
+                      selector='[data-lens-selected="true"]'
+                    />
                     {baseLayerOptions.map((option) => {
                       const active = activeBaseLayerId === option.id;
                       return (

@@ -93,6 +93,11 @@ spacing with clearance for the mobile dock, without decorative boundary text.
 - Respect reduced motion and reduced transparency. No new continuous effects.
 - Selection is indicated by structure as well as color. Keep labels, units,
   keyboard access and focus rings present.
+- One option chosen among several (tab rows, segmented controls, the sidebar
+  view grid, single-choice dropdowns, base-map rows) sits under a clear Glisse
+  lens (`GlassLens`) with no outline and no fill of its own. Its bend and
+  dispersion mark the selection, and it slides on Glisse's spring. Glisse
+  refraction stays off page-wide; only these lenses opt back in.
 - Loading surfaces mirror the rounded identity and metric-group geometry.
 
 ## Visual review

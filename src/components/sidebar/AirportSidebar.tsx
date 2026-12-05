@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Camera, ExternalLink, RadioTower, Search, X } from "lucide-react";
 import { Glass } from "glisse";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
-import GlowPill from "@/components/ui/glow-pill/GlowPill";
+import GlassLens from "@/components/ui/glass-lens/GlassLens";
 import AircraftTable from "./AircraftTable";
 import AirportIdentity from "./AirportIdentity";
 import FlightRadar24Link from "./FlightRadar24Link";
@@ -183,11 +183,11 @@ export default function AirportSidebar({
       <div className="mobile-sheet-compact-header">
         <div
           ref={mobileTabsFadeRef}
-          className="mobile-sheet-tabs scroll-x-fade"
+          className="mobile-sheet-tabs glass-lens-host scroll-x-fade"
           role="tablist"
           {...mobileTabsFadeProps}
         >
-          <GlowPill
+          <GlassLens
             activeKey={activeView}
             layoutKey={mobileTabsLayoutKey}
           />

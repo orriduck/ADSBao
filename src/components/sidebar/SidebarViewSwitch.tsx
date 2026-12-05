@@ -1,5 +1,6 @@
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
+import GlassLens from "@/components/ui/glass-lens/GlassLens";
 import { LIVE_ROLL_STEPS } from "@/components/ui/numberText";
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { useUnitPreferences } from "@/features/app-shell/unitPreferences/UnitPreferencesProvider";
@@ -78,12 +79,15 @@ export default function SidebarViewSwitch({
     const { id, labelKey, value, unit, prefix, interaction } = stat;
     if (value == null && (id === "atc" || id === "spotting")) return null;
     let active = false;
+    let selectsView = false;
     let onClick: (() => void) | undefined;
     if (interaction.kind === "view") {
       active = activeView === interaction.view;
+      selectsView = true;
       onClick = () => onViewChange?.(interaction.view);
     } else if (interaction.kind === "spotting") {
       active = activeView === "spotting";
+      selectsView = true;
       onClick = onOpenSpotting;
     } else if (interaction.kind === "groundSpeedToggle") {
       active = groundSpeedUnit !== defaultSpeedUnit;
@@ -117,6 +121,7 @@ export default function SidebarViewSwitch({
         key={id}
         type="button"
         data-active={active ? "true" : undefined}
+        data-lens-selected={selectsView && active ? "true" : undefined}
         aria-pressed={active}
         aria-label={`${label}: ${displayText}`}
         onClick={onClick}
@@ -183,12 +188,18 @@ export default function SidebarViewSwitch({
   const primarySpansFull = totalStatCount % 2 === 1;
 
   return (
-    <div className="sidebar-telemetry-strip">
+    <div className="sidebar-telemetry-strip glass-lens-host">
+      <GlassLens
+        activeKey={activeView}
+        layoutKey={String(totalStatCount)}
+        selector='[data-lens-selected="true"]'
+      />
       <button
         type="button"
         data-primary="true"
         data-span={primarySpansFull ? "full" : undefined}
         data-active={isTraffic ? "true" : undefined}
+        data-lens-selected={isTraffic ? "true" : undefined}
         aria-pressed={isTraffic}
         onClick={() => onViewChange?.("traffic")}
         className="sidebar-telemetry-pill sidebar-telemetry-pill--primary"
