@@ -6,11 +6,11 @@ ADSBao is split at the browser boundary:
 browser
   | same-origin /, /api, /events, /health
   v
-public Vite build served by Nginx
+adsbao-frontend Worker (cloudflare/worker.ts, Workers Static Assets)
   | static assets and SPA fallback stay public
-  | /api, /events, /health proxy over Railway private networking
+  | /api, /events, /health go through the ADSBAO_BACKEND service binding
   v
-private adsbao-service (Go)
+private adsbao-backend Worker (adsbao-service repository)
   | endpoints, persistence, upstream integrations, credentials
 ```
 
@@ -23,11 +23,12 @@ concern into this repository or expose provider details to the browser.
 
 | Route | Owner | Notes |
 | --- | --- | --- |
-| `/` and application deep links | Nginx/static SPA | Unknown application paths fall back to `index.html`. |
-| `/api/...` | Private service via Nginx | Browser code uses the same origin. |
-| `/events/...` | Private service via Nginx | Server-Sent Events; proxy buffering and cache are disabled. |
-| `/health` | Private service via Nginx | Suitable for bounded health checks. |
-| `/ws` | Nginx/Vite rejection | Retired transport; intentionally returns 404 instead of SPA fallback. |
+| `/` and application deep links | Static assets | Unknown application paths fall back to `index.html`. |
+| `/api/...` | Private service via the Worker | Browser code uses the same origin. |
+| `/events/...` | Private service via the Worker | Server-Sent Events; the Worker passes the body stream through untouched. |
+| `/health` | Private service via the Worker | Suitable for bounded health checks. |
+| `/runtime-env.js` | Worker | Public New Relic browser settings, served with `no-store`. |
+| `/ws` | Worker/Vite rejection | Retired transport; intentionally returns 404 instead of SPA fallback. |
 
 Nearby realtime uses the browser's native `EventSource` against `/events/...`.
 When validating it, inspect live named frames in browser DevTools; a stream is
@@ -40,6 +41,14 @@ an account setting nor a private-service persistence contract.
 
 Vite additionally proxies `/debug/...` to the private service during local
 development. `pnpm debug:local:status` uses `/debug/channels` and
-`/debug/tracking` to describe the local process state. Nginx intentionally does
-not proxy `/debug` in a deployed public host; it is not part of the browser
-production contract.
+`/debug/tracking` to describe the local process state. The Worker intentionally
+does not forward `/debug` in a deployed public host; it is not part of the
+browser production contract.
+
+## Deployment
+
+`.github/workflows/deploy.yml` typechecks, tests and builds every push and pull
+request, then deploys `main` with `wrangler deploy` using `wrangler.jsonc`. The
+`preview` Wrangler environment (`pnpm cloudflare:deploy:preview`) binds to the
+`adsbao-backend-preview` Worker. `pnpm cloudflare:dev` runs the Worker locally
+on port 8787 with the variables in `.dev.vars.preview`.

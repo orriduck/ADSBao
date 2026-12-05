@@ -12,15 +12,16 @@ technique, not to restore retired architecture.
 
 This is the public Vite/React application. The private `adsbao-service`
 repository owns every server endpoint, database concern, upstream integration,
-and secret. The public Docker image serves the built SPA with Nginx and proxies
-`/api`, `/events`, and `/health` to that private service. Do not reintroduce
+and secret. The Cloudflare Worker in `cloudflare/worker.ts` serves the built SPA
+as static assets and forwards `/api`, `/events`, and `/health` to that private
+service through the `ADSBAO_BACKEND` service binding. Do not reintroduce
 service code, migrations, credentials, or provider-specific compatibility
 branches here.
 
 Realtime is same-origin Server-Sent Events under `/events/...`, consumed with
 `EventSource`. `/ws` is deliberately retired and returns 404 in local and
-deployed hosts. Vite also proxies `/debug` locally for diagnostics only; Nginx
-does not expose that route in deployment. Airport map preferences are
+deployed hosts. Vite also proxies `/debug` locally for diagnostics only; the
+Worker does not expose that route in deployment. Airport map preferences are
 browser-local storage, not account or database state.
 
 ## Local development
@@ -68,8 +69,8 @@ visual-only adjustments: inspect the actual browser result instead. A previous
 build or deployment is historical evidence, not verification of the current
 diff.
 
-For a change that reaches deployment, verify the Railway path after it is
-available: `/health`, an SPA deep link, the affected API route, and the
+For a change that reaches deployment, verify the Cloudflare deployment after
+it is available: `/health`, an SPA deep link, the affected API route, and the
 rendered page. For SSE work, inspect the named `/events/...` frames in browser
 DevTools; a normal request can remain open, so it is not a WebSocket probe.
 Do not deploy merely to validate an unrequested docs-only change.

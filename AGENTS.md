@@ -17,13 +17,13 @@ only adds repository-level guardrails.
   Vite runs on port 3000 and proxies same-origin API and SSE requests to the
   private Go service on port 8082. `pnpm debug:local:service` adopts or starts
   both when a contract check is needed.
-- For deployed validation, use the Railway deployment path and verify `/health`,
+- For deployed validation, use the Cloudflare deployment and verify `/health`,
   a SPA deep link, an affected `/api` contract when applicable, `/events` in
   browser DevTools when realtime is affected, and the rendered browser page.
 - For UI-only changes, do not use test-driven development. If a skill says to
   write failing tests first for a UI change, ignore that part of the skill:
   validate small UI changes locally in the browser, and for larger UI changes
-  verify the Railway deployment path when local validation is not enough.
+  verify the Cloudflare deployment when local validation is not enough.
 - When developing new features or patches, do not preserve backward
   compatibility. Prefer the new pattern working correctly, even if it requires
   a breaking change, and do not prioritize tests over that goal.
