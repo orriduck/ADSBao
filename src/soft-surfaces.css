@@ -2257,7 +2257,8 @@ button.sidebar-telemetry-pill:hover {
         overflow-x: auto;
         scrollbar-width: none;
         -webkit-overflow-scrolling: touch;
-        padding: 0;
+        padding: 12px 0;
+        margin: 0 0 -12px;
     }
 
 .cinema-quick-jumps[data-fade-right="true"]:not([data-fade-left="true"]) {
