@@ -1834,10 +1834,6 @@ body {
     color: var(--atc-faint) !important;
 }
 
-.dither-page-panel:not(.plane-hunter-panel) .text-atc-orange {
-    color: color-mix(in oklab, var(--atc-text) 76%, transparent) !important;
-}
-
 .dither-page-background {
     border-radius: 0;
     flex: 1 1 auto;
@@ -2205,92 +2201,13 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     z-index: 1;
 }
 
-.aircraft-trace,
-.aircraft-trace-point {
+.aircraft-trace {
     pointer-events: none;
-}
-
-.aircraft-trace--glow {
-    filter: blur(4px);
-    mix-blend-mode: screen;
 }
 
 .aircraft-trace--flight-route,
 .aircraft-trace--flight-route-glow {
     stroke-dasharray: 10 12 !important;
-}
-
-.aircraft-trace-point {
-    filter: drop-shadow(
-        0 0 7px color-mix(in oklab, var(--atc-accent) 24%, transparent)
-    );
-}
-
-.aircraft-trace-label {
-    align-items: flex-start;
-    background: color-mix(in oklab, var(--atc-card) 86%, transparent);
-    border: 1px solid
-        color-mix(in oklab, var(--atc-line-strong) 55%, transparent);
-    border-radius: 2px;
-    box-shadow:
-        0 1px 4px color-mix(in oklab, var(--atc-bg) 60%, transparent),
-        inset 0 0 0 1px color-mix(in oklab, var(--atc-line) 22%, transparent);
-    display: inline-flex;
-    flex-direction: column;
-    font-family: var(--font-mono);
-    
-    height: max-content !important;
-    line-height: 1;
-    opacity: 0;
-    padding: 2px 5px;
-    pointer-events: none;
-    justify-items: center;
-    text-align: center;
-    transition: opacity 360ms ease-out;
-    white-space: nowrap;
-    width: max-content !important;
-}
-
-.aircraft-trace-label__time {
-    color: var(--atc-text);
-    font-size: 9px;
-    font-weight: var(--weight-regular);
-    letter-spacing: 0.4px;
-}
-
-.aircraft-trace-label__alt {
-    color: var(--atc-dim);
-    font-size: 7.5px;
-    font-weight: var(--weight-regular);
-    letter-spacing: 0.3px;
-    margin-top: 1px;
-}
-
-.aircraft-trace-label__alt-unit {
-    color: var(--atc-faint);
-    font-size: 6px;
-    font-weight: var(--weight-regular);
-    letter-spacing: 0.5px;
-    margin-left: 2px;
-    text-transform: uppercase;
-}
-
-.aircraft-trace-label__alt--ground {
-    color: var(--atc-faint);
-    font-weight: var(--weight-regular);
-    letter-spacing: 0.6px;
-    text-transform: uppercase;
-}
-
-:root[data-theme="light"] .aircraft-trace--glow {
-    filter: blur(2.5px);
-    mix-blend-mode: multiply;
-}
-
-:root[data-theme="light"] .aircraft-trace-point {
-    filter: drop-shadow(
-        0 0 4px color-mix(in oklab, var(--atc-accent) 12%, transparent)
-    );
 }
 
 .aircraft-table-airline-logo {
@@ -2747,9 +2664,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {
-.aircraft-trace-label {
-        transition: none;
-    }
 
 .adsb-loading-overlay.is-exiting {
         animation: none;
@@ -2781,26 +2695,10 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
     }
 }
 
-.sidebar-loading-skeleton__search,
-.sidebar-loading-skeleton__filter,
 .sidebar-loading-skeleton__row {
     display: grid;
     grid-template-columns: 36px minmax(0, 1fr);
     min-width: 0;
-}
-
-.sidebar-loading-skeleton__filter:nth-child(odd) {
-    border-right: 1px solid var(--airport-wayfinding-divider);
-}
-
-.sidebar-loading-skeleton__search {
-    border-bottom: 1px solid var(--airport-wayfinding-divider);
-    min-height: var(--wayfinding-search-row-height);
-}
-
-.sidebar-loading-skeleton__filter {
-    border-bottom: 1px solid var(--airport-wayfinding-divider);
-    min-height: var(--wayfinding-filter-row-height);
 }
 .sidebar-loading-skeleton__row {
     min-height: var(--wayfinding-traffic-row-height);
@@ -4627,10 +4525,6 @@ border: 1px solid color-mix(in oklab, var(--atc-text) 10%, transparent);
         stroke-dasharray: 64 64;
         stroke-dashoffset: 0;
     }
-}
-.search-screen .airport-list-row--nearby:hover [data-motion-kind="navigation"] .wayfinding-rail-glyph,
-.search-screen .airport-list-row--nearby:focus-visible [data-motion-kind="navigation"] .wayfinding-rail-glyph {
-    transform: translate3d(1px, -1px, 0) rotate(4deg) scale(1.04);
 }
 
 .search-screen .airport-list-row--directory:hover [data-motion-kind="code"] .wayfinding-rail-glyph,
