@@ -1,7 +1,7 @@
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { Layers3 } from "lucide-react";
 import { resolveAirspacePreviewDisplay } from "@/features/airport/openaip/airspacePreviewDisplayModel";
-import AirspacePreviewSelector from "./AirspacePreviewSelector";
+import AirspacePreviewPager from "./AirspacePreviewPager";
 import {
   PreviewCardHeader,
   PreviewMetaRows,
@@ -57,7 +57,7 @@ export default function AirspacePreviewMetadataCard({
         </div>
       ) : null}
       <div className="airspace-preview-selector-band">
-        <AirspacePreviewSelector
+        <AirspacePreviewPager
           airspaces={airspaces}
           selectedAirspaceId={selectedAirspaceId}
           onSelectAirspace={onSelectAirspace}

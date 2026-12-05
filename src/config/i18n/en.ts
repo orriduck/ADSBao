@@ -327,6 +327,8 @@ const en = {
     navaidPreview: "Navaid",
     reportingPointPreview: "Reporting point",
     airspacePreview: "Airspace",
+    airspacePager: "Overlapping airspaces",
+    airspacePage: "Airspace {index} of {count}",
     candidateWatchingSpotPreview: "Photo spot",
     aircraftRoute: "Route",
     navaidType: "Type",

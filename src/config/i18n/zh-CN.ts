@@ -318,6 +318,8 @@ const zhCN = {
     navaidPreview: "导航台",
     reportingPointPreview: "报告点",
     airspacePreview: "空域",
+    airspacePager: "重叠空域",
+    airspacePage: "第 {index} 个空域，共 {count} 个",
     candidateWatchingSpotPreview: "看机点",
     aircraftRoute: "航路",
     navaidType: "类型",

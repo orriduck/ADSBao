@@ -1,7 +1,7 @@
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
 import { resolveAirspacePreviewDisplay } from "@/features/airport/openaip/airspacePreviewDisplayModel";
-import AirspacePreviewSelector from "./AirspacePreviewSelector";
+import AirspacePreviewPager from "./AirspacePreviewPager";
 import {
   MobilePreviewHeader,
   MobilePreviewIdentityBand,
@@ -44,7 +44,7 @@ export default function AirspacePreviewMobileCard({
       </MobilePreviewIdentityBand>
       <MobilePreviewMetaLine items={items} />
       <div className="mobile-preview-selector-row">
-        <AirspacePreviewSelector
+        <AirspacePreviewPager
           airspaces={airspaces}
           selectedAirspaceId={selectedAirspaceId}
           onSelectAirspace={onSelectAirspace}
