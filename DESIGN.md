@@ -42,7 +42,10 @@ another card treatment.
   solid part; chips and glass buttons sit on the glass part with a denser
   chip fill. Home cards repeat the gradient without refraction. Keep these
   panels under Glisse's 80,000 px² bend limit; larger glass only frosts, as
-  every glass does in Safari and the iOS PWA.
+  every glass does in Safari and the iOS PWA. To hold 60 fps the bend pauses
+  while the map pans or zooms, only one panel bends at a time (an open focus
+  card wins over the header), and a device that drops frames while bending
+  keeps the frost for the session.
 - Search fields read as recessed rounded controls. Settings form compact
   groups with quiet separators. Every interactive element retains visible
   keyboard focus and its existing selected/expanded state.

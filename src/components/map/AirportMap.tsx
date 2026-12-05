@@ -34,6 +34,7 @@ import {
   AIRPORT_MAP_ZOOM_MAX,
 } from "../../config/aviation";
 import MapAttribution from "./MapAttribution";
+import GlassBendPauseLayer from "./GlassBendPauseLayer";
 import MapLoadingOverlay, {
   useMapLoadingOverlayText,
   useResolvedMapLoadingOverlay,
@@ -1102,6 +1103,7 @@ export default function AirportMap({
             selectedReportingPointKey={selectedReportingPointKey}
             onSelectReportingPoint={onSelectReportingPoint}
           />
+          <GlassBendPauseLayer />
           <MapBadgeCollisionLayer
             refreshKey={[
               selectedAirportIcao,

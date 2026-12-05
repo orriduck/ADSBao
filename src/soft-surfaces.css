@@ -6725,6 +6725,14 @@ button.sidebar-telemetry-pill:hover {
     --glass-hover-fill: linear-gradient(180deg, rgb(80 80 86 / 0.8) 0%, rgb(70 70 76 / 0.76) 100%);
 }
 
+/* Frost without the bend while the map moves (paused), on slow devices
+   (off), and on the header island while a focus card bends. */
+:root[data-glass-bend] .lg-glass.glass-solid,
+:root:has(:is(.aircraft-preview-card, [data-ui="mobile-preview-card"]).glass-solid) .sidebar-header-island.glass-solid {
+    -webkit-backdrop-filter: blur(var(--lg-blur)) var(--lg-finish);
+    backdrop-filter: blur(var(--lg-blur)) var(--lg-finish);
+}
+
 .lg-glass.glass-solid .glass-lens {
     --lg-blur: 0px;
 }

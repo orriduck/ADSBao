@@ -23,6 +23,7 @@ import "leaflet/dist/leaflet.css";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./style.css";
 import "./soft-surfaces.css";
+import { initGlassBend } from "@/components/ui/glass-solid/glassBend";
 
 function resolveInitialTheme() {
   const raw = document.cookie
@@ -49,6 +50,7 @@ function applyDocumentShell() {
   const initialTheme = resolveInitialTheme();
   document.documentElement.dataset.theme = initialTheme;
   document.documentElement.dataset.glisseRefraction = "off";
+  initGlassBend();
   return { initialTheme };
 }
 
