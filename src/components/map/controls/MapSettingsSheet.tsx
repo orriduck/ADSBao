@@ -12,9 +12,12 @@ import {
   buildMapSettingsWithBaseLayer,
   getMapBaseLayerOptions,
   mapSettingsToExplorerLayers,
-  normalizeMapSettings,
-  serializeMapSettingsPersistenceSignature,
 } from "@/features/airport/map-settings/mapSettingsModel";
+import {
+  EMPTY_SETTINGS_SHEET_DRAFTS,
+  editSettingsSheetDraft,
+  resolveSettingsSheetDrafts,
+} from "@/features/airport/map-settings/mapSettingsSheetDrafts";
 import {
   Sheet,
   SheetClose,
@@ -297,34 +300,38 @@ export default function MapSettingsSheet({
   } = useNotificationPermission();
   const notificationsUnsupported = notificationPermission === "unsupported";
   const notificationsDenied = notificationPermission === "denied";
-  const [draftSettings, setDraftSettings] = useState(() =>
-    normalizeMapSettings(mapSettings),
-  );
-  const [draftUnits, setDraftUnits] = useState(unitPreferences);
-  const [draftNotifications, setDraftNotifications] = useState(
-    notificationPreferences,
-  );
+  const [drafts, setDrafts] = useState(EMPTY_SETTINGS_SHEET_DRAFTS);
   const [category, setCategory] = useState("map");
   const [saving, setSaving] = useState(false);
-  // Sync draft state when closed (not on open) so opening renders once with zero frame-1 re-render stutter.
+  // Discard edits when closed (not on open) so opening renders once with zero frame-1 re-render stutter.
   const wasOpen = useRef(open);
   useEffect(() => {
     if (!open && wasOpen.current) {
-      setDraftSettings(normalizeMapSettings(mapSettings));
-      setDraftUnits(unitPreferences);
-      setDraftNotifications(notificationPreferences);
+      setDrafts(EMPTY_SETTINGS_SHEET_DRAFTS);
       setCategory("map");
     }
     wasOpen.current = open;
-  }, [mapSettings, unitPreferences, notificationPreferences, open]);
-  const dirty =
-    serializeMapSettingsPersistenceSignature(draftSettings) !==
-      serializeMapSettingsPersistenceSignature(mapSettings) ||
-    JSON.stringify(draftUnits) !== JSON.stringify(unitPreferences) ||
-    JSON.stringify(draftNotifications) !==
-      JSON.stringify(notificationPreferences);
+  }, [open]);
+  const savedValues = {
+    map: mapSettings,
+    units: unitPreferences,
+    notifications: notificationPreferences,
+  };
+  const {
+    map: settings,
+    units: draftUnits,
+    notifications: draftNotifications,
+    dirty,
+  } = resolveSettingsSheetDrafts(drafts, savedValues);
+  const editDraft = (
+    key: keyof typeof savedValues,
+    update: (current: Record<string, any>) => Record<string, any>,
+  ) =>
+    setDrafts((current) =>
+      editSettingsSheetDraft(current, savedValues, key, update),
+    );
   const updateNotificationDraft = (patch: Record<string, any>) =>
-    setDraftNotifications((current) => ({ ...current, ...patch }));
+    editDraft("notifications", (current) => ({ ...current, ...patch }));
   const toggleAirportAlert = () =>
     updateNotificationDraft({
       nearbyAirportEnabled: !draftNotifications.nearbyAirportEnabled,
@@ -334,7 +341,6 @@ export default function MapSettingsSheet({
       nearbyAircraftEnabled: !draftNotifications.nearbyAircraftEnabled,
     });
 
-  const settings = normalizeMapSettings(draftSettings);
   const draftLayers = mapSettingsToExplorerLayers(settings);
   const baseLayerOptions = getMapBaseLayerOptions();
   const activeBaseLayerId = settings.baseLayer || DEFAULT_MAP_BASE_LAYER;
@@ -361,7 +367,7 @@ export default function MapSettingsSheet({
       [MAP_LAYER_KEYS.USER_LOCATION]:
         settings.layerOverrides?.[MAP_LAYER_KEYS.USER_LOCATION] === true,
     };
-    setDraftSettings((current) =>
+    editDraft("map", (current) =>
       buildCustomMapSettings({
         settings: current,
         layerKey,
@@ -370,7 +376,7 @@ export default function MapSettingsSheet({
     );
   };
   const updateMapLabelLevelDraft = (mapLabelLevel: any) => {
-    setDraftSettings((current) =>
+    editDraft("map", (current) =>
       buildCustomMapSettings({
         settings: current,
         layerKey: MAP_LAYER_KEYS.MAP_LABELS,
@@ -521,7 +527,7 @@ export default function MapSettingsSheet({
                           title={t(option.labelKey)}
                           description={t(option.descriptionKey)}
                           onClick={() =>
-                            setDraftSettings((current) =>
+                            editDraft("map", (current) =>
                               buildMapSettingsWithBaseLayer({
                                 settings: current,
                                 baseLayer: option.id,
@@ -698,7 +704,7 @@ export default function MapSettingsSheet({
                             label: t(group.labelKey(option)),
                           }))}
                           onChange={(option) =>
-                            setDraftUnits((current) => ({
+                            editDraft("units", (current) => ({
                               ...current,
                               [group.key]: option,
                             }))

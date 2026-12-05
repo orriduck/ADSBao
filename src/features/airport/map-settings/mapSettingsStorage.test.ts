@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 
 import {
+  MAP_LAYER_KEYS,
   MAP_MODE_IDS,
+  mapSettingsToExplorerLayers,
   normalizeMapSettings,
 } from "./mapSettingsModel";
 import {
@@ -57,6 +59,77 @@ try {
     MAP_MODE_IDS.CUSTOM,
     "desktop settings should keep the legacy storage key",
   );
+
+  const everySheetSetting = {
+    selectedMode: MAP_MODE_IDS.CUSTOM,
+    baseMode: MAP_MODE_IDS.CUSTOM,
+    layerOverrides: {
+      [MAP_LAYER_KEYS.MAP_LABELS]: "all",
+      [MAP_LAYER_KEYS.APPROACH_BEAMS]: false,
+      [MAP_LAYER_KEYS.NAVAID_MARKERS]: true,
+      [MAP_LAYER_KEYS.REPORTING_POINTS]: true,
+      [MAP_LAYER_KEYS.AIRSPACES]: true,
+      [MAP_LAYER_KEYS.CANDIDATE_WATCHING_SPOTS]: false,
+      [MAP_LAYER_KEYS.SHOW_CALLSIGNS]: true,
+      [MAP_LAYER_KEYS.ATMOSPHERIC_HAZE]: false,
+      [MAP_LAYER_KEYS.USER_LOCATION]: true,
+    },
+    baseLayer: "terrain",
+    audioEnabled: false,
+    hasSelectedMode: false,
+    updatedAt: "2026-12-05T00:00:00.000Z",
+  };
+  writeStoredMapSettings(everySheetSetting);
+  assert.deepEqual(
+    readStoredMapSettings(),
+    everySheetSetting,
+    "every settings-sheet value should survive a save and reload",
+  );
+
+  store.set(
+    "adsbao:airport-map-settings:v1",
+    JSON.stringify({
+      ...everySheetSetting,
+      baseLayer: "satellite",
+      futureField: { nested: true },
+      layerOverrides: {
+        ...everySheetSetting.layerOverrides,
+        [MAP_LAYER_KEYS.AIRSPACES]: "yes",
+        retiredLayer: true,
+      },
+    }),
+  );
+  const migrated = readStoredMapSettings();
+  assert.equal(migrated?.baseLayer, "standard");
+  assert.equal(
+    MAP_LAYER_KEYS.AIRSPACES in (migrated?.layerOverrides || {}),
+    false,
+    "an invalid layer value should fall back to its own default",
+  );
+  const migratedLayers = mapSettingsToExplorerLayers(migrated || {});
+  assert.equal(migratedLayers.showAirspaces, false);
+  assert.equal(
+    migratedLayers.showCallsigns,
+    true,
+    "unknown or invalid fields should not reset the other stored settings",
+  );
+  assert.equal(migratedLayers.showAtmosphericHaze, false);
+  assert.equal(migratedLayers.mapLabelLevel, "all");
+
+  store.set(
+    "adsbao:airport-map-settings:v1",
+    JSON.stringify({ layerOverrides: { [MAP_LAYER_KEYS.AIRSPACES]: true } }),
+  );
+  const olderRecord = mapSettingsToExplorerLayers(readStoredMapSettings() || {});
+  assert.equal(olderRecord.showAirspaces, true);
+  assert.equal(
+    olderRecord.showAtmosphericHaze,
+    true,
+    "a record saved before a setting existed should use that setting's default",
+  );
+
+  store.set("adsbao:airport-map-settings:v1", "{not json");
+  assert.equal(readStoredMapSettings(), null);
 } finally {
   if (typeof originalWindow === "undefined") {
     delete (globalThis as any).window;
