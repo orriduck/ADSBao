@@ -10,7 +10,7 @@ const accountID = numberEnv("VITE_NEW_RELIC_ACCOUNT_ID");
 const applicationID = numberEnv("VITE_NEW_RELIC_BROWSER_APP_ID");
 const licenseKey = runtimeEnvValue("VITE_NEW_RELIC_BROWSER_LICENSE_KEY");
 
-export const newRelicBrowser =
+const newRelicBrowser =
   accountID && applicationID && licenseKey
     ? new BrowserAgent({
         info: {

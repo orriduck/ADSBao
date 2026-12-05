@@ -36,5 +36,3 @@ export default function MatrixLoader({ className, size }: MatrixLoaderProps) {
     </svg>
   );
 }
-
-export { MatrixLoader as AppleActivitySpinner };

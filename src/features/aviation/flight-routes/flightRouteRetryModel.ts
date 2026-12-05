@@ -1,5 +1,5 @@
-export const ROUTE_RETRY_BASE_MS = 2_000;
-export const ROUTE_RETRY_MAX_MS = 60_000;
+const ROUTE_RETRY_BASE_MS = 2_000;
+const ROUTE_RETRY_MAX_MS = 60_000;
 
 export function isTemporaryRouteFailure(status: number | null) {
   if (status == null) return true;

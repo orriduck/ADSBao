@@ -3,7 +3,7 @@ import {
   type HelicopterRotorMask,
 } from "./aircraft3DRotorMask";
 
-export type Aircraft3DLightAnchors = {
+type Aircraft3DLightAnchors = {
   portTip: [number, number, number];
   starboardTip: [number, number, number];
   noseTip: [number, number, number];

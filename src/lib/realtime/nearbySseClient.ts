@@ -1,12 +1,12 @@
 import { hasNearbyStreamPayload } from "./nearbySsePayloadModel";
 
-export const NEARBY_SSE_EVENT_TYPES = [
+const NEARBY_SSE_EVENT_TYPES = [
   "nearby:snapshot",
   "nearby:traffic",
   "nearby:status",
 ] as const;
 
-export type NearbySseEventType = (typeof NEARBY_SSE_EVENT_TYPES)[number];
+type NearbySseEventType = (typeof NEARBY_SSE_EVENT_TYPES)[number];
 export type NearbySseState =
   | "disabled"
   | "loading"
@@ -14,7 +14,7 @@ export type NearbySseState =
   | "stale"
   | "reconnecting";
 
-export type NearbySseEnvelope<TData = Record<string, unknown>> = {
+type NearbySseEnvelope<TData = Record<string, unknown>> = {
   protocolVersion: "1" | string;
   channel: string;
   eventId: string;

@@ -41,7 +41,7 @@ type SelectedAircraftTraceOptions = {
 export const isLightMapTheme = (theme: unknown) =>
   theme === "light";
 
-export const isKnownMapTheme = (theme: unknown) =>
+const isKnownMapTheme = (theme: unknown) =>
   theme === "light" || theme === "dark";
 
 export const resolveDocumentTheme = (documentElement: Pick<Element, "getAttribute"> | null | undefined) => {
@@ -63,7 +63,7 @@ export const getMapOverlayTheme = (theme: unknown) =>
 // Only label airports that carry a real ICAO or IATA code. OpenAIP also returns
 // small FAA-local-code fields (e.g. "NH14", "6B6", "8MA4") whose only identifier
 // is a local id; those clutter the map without being useful spotting targets.
-export const airportHasStandardCode = (airport: AirportMapCoordinate) =>
+const airportHasStandardCode = (airport: AirportMapCoordinate) =>
   Boolean(cleanAirportCode(airport?.icao) || cleanAirportCode(airport?.iata));
 
 export const resolveNearbyAirportLayerDisplay = ({

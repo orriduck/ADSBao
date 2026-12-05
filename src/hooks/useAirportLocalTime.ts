@@ -102,15 +102,6 @@ function useMinuteClock(clockKey: string) {
   return now;
 }
 
-export function useAirportLocalTime(timeZone: unknown): AirportLocalTime {
-  const normalizedTimeZone = String(timeZone || "").trim();
-  const now = useMinuteClock(normalizedTimeZone);
-  return useMemo(
-    () => formatAirportLocalTime(normalizedTimeZone, now),
-    [normalizedTimeZone, now],
-  );
-}
-
 function offsetMinutes(zone: string): number | null {
   if (zone === "UTC") return 0;
   const match = /^UTC([+−])(\d{1,2})(?::(\d{2}))?$/.exec(zone);

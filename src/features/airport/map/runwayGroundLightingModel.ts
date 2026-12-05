@@ -177,7 +177,7 @@ const MIN_DASH_SCALE = 0.6;
 const HALO_WIDTH_FACTOR = 3.1;
 const MAX_HALO_EDGE_GAP_FRACTION = 0.7;
 
-export const metersPerPixelAt = (lat: number, zoom: number) =>
+const metersPerPixelAt = (lat: number, zoom: number) =>
   (EARTH_CIRCUMFERENCE_METERS * Math.cos((lat * Math.PI) / 180)) /
   (256 * 2 ** zoom);
 

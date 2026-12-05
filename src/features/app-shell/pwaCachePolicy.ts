@@ -53,11 +53,6 @@ function cleanPath(value: unknown) {
   }
 }
 
-export function isAdsbaoOfflineNavigationPath(value: unknown) {
-  const path = cleanPath(value).replace(/\/+$/, "") || "/";
-  return (ADSBAO_OFFLINE_NAVIGATION_PATHS as readonly string[]).includes(path);
-}
-
 export function isAdsbaoNetworkOnlyPath(value: unknown) {
   const path = cleanPath(value);
   return (

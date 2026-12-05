@@ -2,7 +2,6 @@ import { Glass } from "glisse";
 
 type SidebarLoadingSkeletonProps = {
   variant?: "airport" | "flight";
-  section?: "header" | "content";
   surface?: "islands" | "sheet";
 };
 
@@ -18,7 +17,7 @@ function Placeholder({ className = "" }: { className?: string }) {
 export function SidebarLoadingHeader({
   variant = "airport",
   surface = "islands",
-}: Omit<SidebarLoadingSkeletonProps, "section">) {
+}: SidebarLoadingSkeletonProps) {
   const inner = (
     <>
       <div className="sidebar-compact-header">
@@ -148,19 +147,5 @@ export function SidebarLoadingRows() {
     >
       <LoadingRows />
     </div>
-  );
-}
-
-export default function SidebarLoadingSkeleton({
-  variant = "airport",
-  section,
-}: SidebarLoadingSkeletonProps) {
-  if (section === "header") return <SidebarLoadingHeader variant={variant} />;
-  if (section === "content") return <SidebarLoadingContent />;
-  return (
-    <>
-      <SidebarLoadingHeader variant={variant} />
-      <SidebarLoadingContent />
-    </>
   );
 }

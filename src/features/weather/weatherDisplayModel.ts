@@ -5,21 +5,7 @@
 // product's single orange signal accent, which weather never uses.
 
 // ── Flight rules ────────────────────────────────────────────────────────────
-// One colour per category, keyed so the hero rail / tint / value all derive
-// from it. Mid-lightness so it reads on both the light and dark frosted tints.
 export const FLIGHT_RULE_SEQUENCE = ["VFR", "MVFR", "IFR", "LIFR"] as const;
-
-const FLIGHT_RULE_COLORS: Record<string, string> = {
-  VFR: "oklch(0.62 0.13 158)",
-  MVFR: "oklch(0.58 0.13 245)",
-  IFR: "oklch(0.58 0.17 25)",
-  LIFR: "oklch(0.56 0.18 330)",
-};
-
-export function flightRuleColor(category: string | null | undefined) {
-  if (!category) return "var(--atc-dim)";
-  return FLIGHT_RULE_COLORS[category] || "var(--atc-dim)";
-}
 
 // Position of a temperature within a comfortable day range, for the hero's
 // progress bar. Clamped to [0.05, 0.98] so the marker never hugs the edge.
