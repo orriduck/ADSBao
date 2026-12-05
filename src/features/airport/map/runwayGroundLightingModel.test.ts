@@ -105,4 +105,26 @@ assert.deepEqual(
   { core: 2, halo: 6.2, dash: "1 7" },
 );
 
+// On 2x/3x phones the halo keeps the same device-pixel fringe as on a 1x
+// screen. Sized in CSS pixels it became a hard-edged disk around every light
+// and the disks touched into a bead chain.
+for (const gap of [gapAtFirstLitZoom, fullDetailGap]) {
+  for (const role of ["edge", "edge-caution", "centerline", "endbar"]) {
+    const fringeDevicePx = (dpr: number) => {
+      const halo = runwayLightLineStyle(role, gap, "halo", dpr).weight;
+      const core = runwayLightLineStyle(role, gap, "core", dpr).weight;
+      return ((halo - core) / 2) * dpr;
+    };
+    for (const dpr of [2, 3]) {
+      assert.ok(
+        fringeDevicePx(dpr) <= fringeDevicePx(1) + 0.05,
+        `${role} halo fringe at ${dpr}x (${fringeDevicePx(dpr)}) <= 1x (${fringeDevicePx(1)})`,
+      );
+      assert.ok(fringeDevicePx(dpr) > 0, `${role} keeps a halo at ${dpr}x`);
+    }
+  }
+}
+assert.equal(runwayLightLineStyle("edge", fullDetailGap, "halo", 3).weight, 3.4);
+assert.equal(runwayLightLineStyle("edge", fullDetailGap, "core", 3).weight, 2);
+
 console.log("runwayGroundLightingModel: all assertions passed");

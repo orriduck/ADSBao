@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo } from "react";
 import L from "leaflet";
 import { AIRPORT_MAP_PANES } from "../../config/airportMap";
 import { ZOOM_DETAIL } from "../../utils/airportMapDisplay";
@@ -46,10 +46,13 @@ const TAXIWAY_GREEN_STYLE = {
   fill: false,
 };
 
-const runwayLightStyle = (pass: "halo" | "core", zoom: number) => (feature: any) => {
-  const edgeGap = runwayEdgeGapPx(feature?.properties, zoom);
-  if (feature?.geometry?.type === "Point") return { radius: runwayReilRadius(edgeGap) };
-  return runwayLightLineStyle(feature?.properties?.role, edgeGap, pass);
+const runwayLightStyle = (pass: "halo" | "core", zoom: number) => {
+  const devicePixelRatio = typeof window !== "undefined" ? window.devicePixelRatio : 1;
+  return (feature: any) => {
+    const edgeGap = runwayEdgeGapPx(feature?.properties, zoom);
+    if (feature?.geometry?.type === "Point") return { radius: runwayReilRadius(edgeGap) };
+    return runwayLightLineStyle(feature?.properties?.role, edgeGap, pass, devicePixelRatio);
+  };
 };
 
 const isTaxiwayFeature = (feature: Record<string, any>) => {
@@ -64,9 +67,6 @@ export default function AirportGroundLightingLayer({
   zoom,
 }: Record<string, any>) {
   const map = useMapInstance();
-  const zoomRef = useRef(Number(zoom));
-  zoomRef.current = Number(zoom);
-  const runwayLayersRef = useRef<any[]>([]);
 
   // Night lighting only renders in the dark theme, at airport-detail zoom and
   // closer. This boolean is the primary perf guard — below the threshold nothing
@@ -126,19 +126,20 @@ export default function AirportGroundLightingLayer({
 
     // Runway edges / centerline / end bars: a lightweight vector halo pass
     // under the crisp core lights (no full-pane CSS blur) + REIL strobes.
-    // Sizes follow the on-screen runway width; the zoom effect below restyles.
+    // Sizes follow the on-screen runway width and restyle on every zoomend.
     const runwayLayers: any[] = [];
+    const initialZoom = map.getZoom();
     if (runwayLighting.features.length) {
       const halo = L.geoJSON(runwayLighting as any, {
         renderer,
         interactive: false,
         filter: (feature: any) => feature?.geometry?.type !== "Point",
-        style: runwayLightStyle("halo", zoomRef.current),
+        style: runwayLightStyle("halo", initialZoom),
       } as any);
       const core = L.geoJSON(runwayLighting as any, {
         renderer,
         interactive: false,
-        style: runwayLightStyle("core", zoomRef.current),
+        style: runwayLightStyle("core", initialZoom),
         pointToLayer: (feature: any, latlng: any) => {
           const marker = L.circleMarker(latlng, {
             renderer,
@@ -165,7 +166,14 @@ export default function AirportGroundLightingLayer({
       renderer.remove();
       return undefined;
     }
-    runwayLayersRef.current = runwayLayers;
+    const restyleRunwayLights = () => {
+      const [halo, core] = runwayLayers;
+      const currentZoom = map.getZoom();
+      if (!halo || !core || !Number.isFinite(currentZoom)) return;
+      halo.setStyle(runwayLightStyle("halo", currentZoom));
+      core.setStyle(runwayLightStyle("core", currentZoom));
+    };
+    map.on("zoomend", restyleRunwayLights);
 
     // REIL flash: one shared ~1.5 Hz timer toggling a few points. Honors
     // prefers-reduced-motion (left steady-on). Touches only the REIL elements,
@@ -191,20 +199,12 @@ export default function AirportGroundLightingLayer({
     }
 
     return () => {
-      runwayLayersRef.current = [];
+      map.off("zoomend", restyleRunwayLights);
       if (flashTimer) window.clearInterval(flashTimer);
       safeRemoveFromMap(group, map);
       renderer.remove();
     };
   }, [map, lightsVisible, runwayLighting, taxiwayLines]);
-
-  useEffect(() => {
-    const numericZoom = Number(zoom);
-    const [halo, core] = runwayLayersRef.current;
-    if (!halo || !core || !Number.isFinite(numericZoom)) return;
-    halo.setStyle(runwayLightStyle("halo", numericZoom));
-    core.setStyle(runwayLightStyle("core", numericZoom));
-  }, [zoom, lightsVisible, runwayLighting]);
 
   return null;
 }

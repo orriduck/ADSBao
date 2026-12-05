@@ -249,18 +249,26 @@ const MIN_REIL_RADIUS_PX = 1;
 
 const roundPx = (value: number) => Math.round(value * 100) / 100;
 
+// A flat halo only reads as glow while its fringe is a few device pixels; at
+// 2x/3x the 1x width turns into hard-edged disks that touch into a bead chain.
+const devicePixelScale = (devicePixelRatio: number) =>
+  Math.max(Number.isFinite(devicePixelRatio) ? devicePixelRatio : 1, 1);
+
 export const runwayLightLineStyle = (
   role: unknown,
   edgeGapPx: number,
   pass: "halo" | "core",
+  devicePixelRatio = 1,
 ) => {
   const base = RUNWAY_LIGHT_ROLE_STYLE[String(role)] || RUNWAY_LIGHT_ROLE_STYLE.edge;
   const scale = lightScaleForEdgeGap(edgeGapPx);
   const coreWeight = Math.max(base.weight * scale, base.minWeight);
-  const haloWeight = Math.max(
+  const haloWeightAt1x = Math.max(
     Math.min(coreWeight * HALO_WIDTH_FACTOR, edgeGapPx * MAX_HALO_EDGE_GAP_FRACTION),
     coreWeight,
   );
+  const haloWeight =
+    coreWeight + (haloWeightAt1x - coreWeight) / devicePixelScale(devicePixelRatio);
   const dashScale = Math.max(scale, MIN_DASH_SCALE);
   const halo = pass === "halo";
   return {
