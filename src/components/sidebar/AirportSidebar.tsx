@@ -1,7 +1,8 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Camera, ExternalLink, RadioTower, Search, X } from "lucide-react";
 import { Glass } from "glisse";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
+import GlowPill from "@/components/ui/glow-pill/GlowPill";
 import AircraftTable from "./AircraftTable";
 import AirportIdentity from "./AirportIdentity";
 import FlightRadar24Link from "./FlightRadar24Link";
@@ -77,54 +78,9 @@ export default function AirportSidebar({
   const spottingSpots = Array.isArray(candidateWatchingSpots)
     ? candidateWatchingSpots
     : [];
+  const mobileTabsLayoutKey = `${isCompactSurface}:${nearMe}:${aircraft.length}:${spottingSpots.length}:${locale}`;
   const { ref: mobileTabsFadeRef, fadeProps: mobileTabsFadeProps } =
-    useHorizontalScrollFade(
-      `${isCompactSurface}:${nearMe}:${aircraft.length}:${spottingSpots.length}:${locale}`,
-    );
-  const mobileTabsElRef = useRef<HTMLDivElement | null>(null);
-  const mobileTabsRef = useCallback(
-    (node: HTMLDivElement | null) => {
-      mobileTabsElRef.current = node;
-      mobileTabsFadeRef(node);
-    },
-    [mobileTabsFadeRef],
-  );
-  const [tabIndicator, setTabIndicator] = useState<{
-    left: number;
-    width: number;
-    ready: boolean;
-  }>({ left: 0, width: 0, ready: false });
-
-  useLayoutEffect(() => {
-    if (!isCompactSurface) return;
-    const container = mobileTabsElRef.current;
-    if (!container) return;
-    const measure = () => {
-      const activeButton = container.querySelector<HTMLElement>(
-        '[role="tab"][data-active="true"]',
-      );
-      if (!activeButton) return;
-      const nextLeft = activeButton.offsetLeft;
-      const nextWidth = activeButton.offsetWidth;
-      setTabIndicator((prev) =>
-        prev.left === nextLeft && prev.width === nextWidth && prev.ready
-          ? prev
-          : { left: nextLeft, width: nextWidth, ready: true },
-      );
-    };
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(container);
-    return () => observer.disconnect();
-  }, [
-    isCompactSurface,
-    activeView,
-    nearMe,
-    aircraft.length,
-    spottingSpots.length,
-    locale,
-  ]);
+    useHorizontalScrollFade(mobileTabsLayoutKey);
   const weatherFocusLat = nearMe ? placeLat ?? lat : lat;
   const weatherFocusLon = nearMe ? placeLon ?? lon : lon;
   const stableWeatherCoords = useStablePlaceWeatherCoords(
@@ -226,22 +182,15 @@ export default function AirportSidebar({
       {!compactLandscape ? timeStatusBar : null}
       <div className="mobile-sheet-compact-header">
         <div
-          ref={mobileTabsRef}
+          ref={mobileTabsFadeRef}
           className="mobile-sheet-tabs scroll-x-fade"
           role="tablist"
           {...mobileTabsFadeProps}
         >
-          {tabIndicator.width > 0 ? (
-            <span
-              aria-hidden="true"
-              className="mobile-sheet-tabs__indicator"
-              data-ready={tabIndicator.ready ? "true" : undefined}
-              style={{
-                width: `${tabIndicator.width}px`,
-                transform: `translate3d(${tabIndicator.left}px, 0, 0)`,
-              }}
-            />
-          ) : null}
+          <GlowPill
+            activeKey={activeView}
+            layoutKey={mobileTabsLayoutKey}
+          />
           {mobileSheetTabs.map((tab) => {
             const active = activeView === tab.id;
             return (

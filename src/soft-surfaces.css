@@ -987,8 +987,11 @@
     gap: 4px;
     flex: 1 1 auto;
     min-width: 0;
-    padding: 3px 0;
+    margin: -6px -10px;
+    padding: 9px 10px;
     overflow-x: auto;
+    --glow-pill-top: 9px;
+    --glow-pill-height: 38px;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
 }
@@ -997,45 +1000,85 @@
     display: none;
 }
 
-.mobile-sheet-tabs__indicator {
+:root {
+    --glow-pill-ink: #111111;
+}
+
+:root[data-theme="dark"] {
+    --glow-pill-ink: #18181b;
+}
+
+.glow-pill {
+    --lg-rim-shine: 0.55;
+    --lg-edge: rgba(15, 23, 34, 0.1);
     position: absolute;
-    top: 3px;
+    top: var(--glow-pill-top, 0);
     left: 0;
-    height: 38px;
+    height: var(--glow-pill-height, 100%);
     border-radius: 9999px;
     corner-shape: round;
     pointer-events: none;
     z-index: 0;
-    background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.82) 0%,
-        rgba(255, 255, 255, 0.62) 100%
-    );
-    box-shadow:
-        inset 0 1px 0.5px rgba(255, 255, 255, 0.92),
-        inset 0 -0.5px 0 rgba(15, 23, 34, 0.08),
-        0 0 0 0.5px rgba(15, 23, 34, 0.08),
-        0 2px 8px rgba(15, 23, 34, 0.07);
+    transform-origin: 0 50%;
     will-change: transform;
 }
 
-.mobile-sheet-tabs__indicator[data-ready="true"] {
-    transition:
-        transform 340ms cubic-bezier(0.32, 0.72, 0, 1),
-        width 340ms cubic-bezier(0.32, 0.72, 0, 1);
+.glow-pill.lg-glass,
+.glow-pill.lg-glass[data-rim] {
+    background-color: rgba(255, 255, 255, 0.94);
+    background-image:
+        var(--lg-rim, none),
+        radial-gradient(
+            70% 120% at calc(50% - var(--glow-pill-sheen, 0) * 40%) -10%,
+            rgba(255, 255, 255, 1) 0%,
+            rgba(255, 255, 255, 0) 70%
+        ),
+        linear-gradient(
+            180deg,
+            rgba(255, 255, 255, 0) 55%,
+            rgba(15, 23, 34, 0.05) 100%
+        );
+    box-shadow:
+        inset 0 1px 0.5px rgba(255, 255, 255, 1),
+        inset 0 -1px 1px rgba(15, 23, 34, 0.06),
+        0 0 0 0.5px rgba(15, 23, 34, 0.08),
+        0 2px 8px rgba(15, 23, 34, 0.1),
+        0 0 14px 2px rgba(255, 255, 255, 0.9);
 }
 
-:root[data-theme="dark"] .mobile-sheet-tabs__indicator {
-    background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.22) 0%,
-        rgba(255, 255, 255, 0.12) 100%
-    );
+:root[data-theme="dark"] .glow-pill {
+    --lg-rim-shine: 0.8;
+    --lg-edge: rgba(255, 255, 255, 0.35);
+}
+
+:root[data-theme="dark"] .glow-pill.lg-glass,
+:root[data-theme="dark"] .glow-pill.lg-glass[data-rim] {
+    background-color: rgba(218, 218, 224, 0.9);
+    background-image:
+        var(--lg-rim, none),
+        linear-gradient(
+            108deg,
+            rgba(255, 255, 255, 0) calc(14% + var(--glow-pill-sheen, 0) * -30%),
+            rgba(255, 255, 255, 0.55) calc(26% + var(--glow-pill-sheen, 0) * -30%),
+            rgba(255, 255, 255, 0) calc(40% + var(--glow-pill-sheen, 0) * -30%)
+        ),
+        radial-gradient(
+            70% 120% at calc(50% - var(--glow-pill-sheen, 0) * 40%) -10%,
+            rgba(255, 255, 255, 0.85) 0%,
+            rgba(255, 255, 255, 0) 70%
+        ),
+        linear-gradient(
+            180deg,
+            rgba(255, 255, 255, 0) 50%,
+            rgba(0, 0, 0, 0.1) 100%
+        );
     box-shadow:
-        inset 0 1px 0.5px rgba(255, 255, 255, 0.28),
-        inset 0 -0.5px 0 rgba(0, 0, 0, 0.28),
-        0 0 0 0.5px rgba(255, 255, 255, 0.14),
-        0 2px 10px rgba(0, 0, 0, 0.28);
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.9),
+        inset 0 -1px 1px rgba(0, 0, 0, 0.12),
+        0 0 0 0.5px rgba(255, 255, 255, 0.3),
+        0 0 12px rgba(235, 235, 245, 0.22),
+        0 0 28px rgba(235, 235, 245, 0.1),
+        0 4px 12px rgba(0, 0, 0, 0.35);
 }
 
 /* Universal horizontal scroll edge-fade cue */
@@ -1114,7 +1157,7 @@
 
 .mobile-sheet-tab[data-active="true"] {
     background: transparent;
-    color: var(--soft-reading-ink);
+    color: var(--glow-pill-ink);
     font-weight: 600;
 }
 
@@ -1200,7 +1243,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .mobile-sheet-tabs__indicator[data-ready="true"],
     .mobile-sheet-secondary-scroll {
         transition: none;
         animation: none;
