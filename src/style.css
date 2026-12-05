@@ -653,20 +653,16 @@
     --map-label-shadow: var(--aviation-map-label-shadow);
     --map-attribution: var(--aviation-map-attribution);
     --map-range-text: var(--aviation-map-range-text);
-    --airspace-blocked-stroke: color-mix(in oklab, var(--atc-text) 80%, transparent);
-    --airspace-blocked-focus-fill: color-mix(in oklab, var(--atc-text) 26%, transparent);
-    --airspace-restricted-stroke: color-mix(in oklab, var(--atc-text) 72%, transparent);
-    --airspace-restricted-focus-fill: color-mix(in oklab, var(--atc-text) 24%, transparent);
-    --airspace-permission-stroke: color-mix(in oklab, var(--atc-text) 64%, transparent);
-    --airspace-permission-focus-fill: color-mix(in oklab, var(--atc-text) 22%, transparent);
-    --airspace-destructive-stroke: color-mix(in oklab, var(--atc-text) 64%, transparent);
-    --airspace-destructive-focus-fill: color-mix(in oklab, var(--atc-text) 22%, transparent);
-    --airspace-controlled-stroke: color-mix(in oklab, var(--atc-text) 48%, transparent);
-    --airspace-controlled-focus-fill: color-mix(in oklab, var(--atc-text) 20%, transparent);
-    --airspace-info-stroke: color-mix(in oklab, var(--atc-text) 40%, transparent);
-    --airspace-info-focus-fill: color-mix(in oklab, var(--atc-text) 18%, transparent);
-    --airspace-unknown-stroke: color-mix(in oklab, var(--atc-text) 48%, transparent);
-    --airspace-unknown-focus-fill: color-mix(in oklab, var(--atc-text) 18%, transparent);
+    --airspace-class-b-stroke: #2459c2;
+    --airspace-class-b-fill: color-mix(in oklab, #2459c2 30%, transparent);
+    --airspace-class-c-stroke: #a52f7c;
+    --airspace-class-c-fill: color-mix(in oklab, #a52f7c 28%, transparent);
+    --airspace-class-d-stroke: #2459c2;
+    --airspace-class-d-fill: color-mix(in oklab, #2459c2 26%, transparent);
+    --airspace-special-use-stroke: #c42f2a;
+    --airspace-special-use-fill: color-mix(in oklab, #c42f2a 28%, transparent);
+    --airspace-other-stroke: color-mix(in oklab, var(--atc-text) 46%, transparent);
+    --airspace-other-fill: color-mix(in oklab, var(--atc-text) 18%, transparent);
     --airspace-boundary-label: color-mix(
         in oklab,
         var(--atc-text) 52%,
@@ -778,6 +774,14 @@
     --map-label-shadow: var(--aviation-map-label-shadow);
     --map-attribution: var(--aviation-map-attribution);
     --map-range-text: var(--aviation-map-range-text);
+    --airspace-class-b-stroke: #7aa6ff;
+    --airspace-class-b-fill: color-mix(in oklab, #7aa6ff 30%, transparent);
+    --airspace-class-c-stroke: #ef7fc4;
+    --airspace-class-c-fill: color-mix(in oklab, #ef7fc4 28%, transparent);
+    --airspace-class-d-stroke: #7aa6ff;
+    --airspace-class-d-fill: color-mix(in oklab, #7aa6ff 26%, transparent);
+    --airspace-special-use-stroke: #ff7468;
+    --airspace-special-use-fill: color-mix(in oklab, #ff7468 28%, transparent);
     --airspace-boundary-label: color-mix(
         in oklab,
         var(--atc-text) 64%,

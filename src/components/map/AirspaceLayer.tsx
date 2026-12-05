@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import L from "leaflet";
 import { AIRPORT_MAP_PANES } from "@/config/airportMap";
 import {
+  airspaceChartStrokeColor,
   airspaceIdsToRestyle,
   buildAirspaceOverlayAnimationPlan,
   buildAirspaceOverlayFeatures,
@@ -15,7 +16,6 @@ import {
   airspaceFeatureIdsAtClientPoint,
   resolveAirspaceClientPoint,
   resolveClickedAirspaceIds,
-  shouldHandleAirspaceSelection,
 } from "@/features/airport/map/airspaceSelectionModel";
 import { ensureAirportMapPane } from "@/features/airport/map/mapPane";
 import {
@@ -41,14 +41,14 @@ export default function AirspaceLayer({
   visible = true,
   showBoundaryLabels = false,
   selectedAirspaceId = "",
-  onSelectAirspace = null,
+  hitTestRef,
 }: {
   airspaces?: Record<string, any>[];
   selectableAirspaceIds?: string[];
   visible?: boolean;
   showBoundaryLabels?: boolean;
   selectedAirspaceId?: string;
-  onSelectAirspace?: ((airspaceId: string | string[]) => void) | null;
+  hitTestRef?: { current: ((event: L.LeafletMouseEvent) => string[]) | null };
 }) {
   const map = useMapInstance();
   const layerRef = useRef<L.GeoJSON | null>(null);
@@ -62,8 +62,6 @@ export default function AirspaceLayer({
   const visibleRef = useRef(visible);
   const appliedSelectionRef = useRef(selectedAirspaceId);
   const appliedVisibleRef = useRef(visible);
-  const onSelectRef = useRef(onSelectAirspace);
-  onSelectRef.current = onSelectAirspace;
   selectedAirspaceIdRef.current = selectedAirspaceId;
   visibleRef.current = visible;
   const features = useMemo(
@@ -74,6 +72,26 @@ export default function AirspaceLayer({
     () => new Set(selectableAirspaceIds.map((id) => String(id)).filter(Boolean)),
     [selectableAirspaceIds],
   );
+
+  useEffect(() => {
+    if (!hitTestRef) return undefined;
+    hitTestRef.current = (event) => {
+      if (!visibleRef.current) return [];
+      const clientPoint = resolveAirspaceClientPoint(event?.originalEvent as any);
+      const hitIds = airspaceFeatureIdsAtClientPoint(clientPoint);
+      if (hitIds.length === 0) return [];
+      return resolveClickedAirspaceIds({
+        hitIds,
+        features,
+        latlng: event?.latlng,
+        clickedId: hitIds[0],
+        selectableAirspaceIds: selectableAirspaceIdSet,
+      });
+    };
+    return () => {
+      hitTestRef.current = null;
+    };
+  }, [features, hitTestRef, selectableAirspaceIdSet]);
 
   useEffect(() => {
     if (!map || features.length === 0) return undefined;
@@ -102,41 +120,10 @@ export default function AirspaceLayer({
     const airspacePane = ensureAirportMapPane(map, AIRPORT_MAP_PANES.airspace);
     const paneElement = map.getPane(airspacePane);
     if (paneElement) paneElement.style.pointerEvents = visibleRef.current ? "auto" : "none";
-    const handleNativeAirspacePointer = (event: PointerEvent | TouchEvent) => {
-      if (
-        !shouldHandleAirspaceSelection({
-          visible: visibleRef.current,
-          onSelectAirspace: onSelectRef.current,
-        })
-      ) {
-        return;
-      }
-      const clientPoint = resolveAirspaceClientPoint(event);
-      const hitIds = airspaceFeatureIdsAtClientPoint(clientPoint);
-      const clickedId = hitIds[0] || "";
-      if (!clickedId && hitIds.length === 0) return;
-      const latlng = resolveAirspaceLatLngFromClientPoint(map, clientPoint);
-      const ids = resolveClickedAirspaceIds({
-        hitIds,
-        features,
-        latlng,
-        clickedId,
-        selectableAirspaceIds: selectableAirspaceIdSet,
-      });
-      if (ids.length === 0) return;
-      L.DomEvent.stop(event as any);
-      event.preventDefault?.();
-      onSelectRef.current?.(ids);
-    };
-    const usePointerEvents = typeof window.PointerEvent !== "undefined";
-    const nativeAirspacePointerOptions = { passive: false, capture: true };
-    paneElement?.addEventListener(
-      usePointerEvents ? "pointerup" : "touchend",
-      handleNativeAirspacePointer as EventListener,
-      nativeAirspacePointerOptions,
-    );
+    // Paths stay hit-testable, but selection is decided by the map click
+    // handler so aircraft and markers always win over airspace.
     const polygonLayer = L.geoJSON(features as any, {
-      interactive: Boolean(onSelectRef.current),
+      interactive: true,
       pane: airspacePane,
       style(feature) {
         return resolveVisibleAirspaceStyle(
@@ -150,42 +137,11 @@ export default function AirspaceLayer({
         featureLayer.on("add", () => {
           setAirspaceLayerDomMetadata(featureLayer, featureId);
         });
-        featureLayer.on("click", (event) => {
-          if (
-            !shouldHandleAirspaceSelection({
-              visible: visibleRef.current,
-              onSelectAirspace: onSelectRef.current,
-            })
-          ) {
-            return;
-          }
-          if (event?.originalEvent) {
-            L.DomEvent.stop(event.originalEvent);
-            event.originalEvent.stopPropagation?.();
-          }
-          const clientPoint = resolveAirspaceClientPoint(event?.originalEvent);
-          const hitIds = airspaceFeatureIdsAtClientPoint(clientPoint);
-          const ids = resolveClickedAirspaceIds({
-            hitIds,
-            features,
-            latlng: event?.latlng,
-            clickedId: featureId,
-            selectableAirspaceIds: selectableAirspaceIdSet,
-          });
-          if (ids.length > 0) onSelectRef.current?.(ids);
-        });
       },
     });
 
     const added = safeAddToMap(polygonLayer, map, { label: "AirspaceLayer" });
-    if (!added) {
-      paneElement?.removeEventListener(
-        usePointerEvents ? "pointerup" : "touchend",
-        handleNativeAirspacePointer as EventListener,
-        nativeAirspacePointerOptions,
-      );
-      return undefined;
-    }
+    if (!added) return undefined;
     layerRef.current = polygonLayer;
     applyAirspaceGroupOpacity(
       polygonLayer,
@@ -245,13 +201,8 @@ export default function AirspaceLayer({
       interiorHatchesRef.current = [];
       safeRemoveFromMap(polygonLayer, map);
       layerRef.current = null;
-      paneElement?.removeEventListener(
-        usePointerEvents ? "pointerup" : "touchend",
-        handleNativeAirspacePointer as EventListener,
-        nativeAirspacePointerOptions,
-      );
     };
-  }, [map, features, selectableAirspaceIdSet, showBoundaryLabels]);
+  }, [map, features, showBoundaryLabels]);
 
   useEffect(() => {
     const polygonLayer = layerRef.current;
@@ -476,17 +427,6 @@ function getAirspaceFeatureLayers(layerGroup: L.GeoJSON) {
   return layers;
 }
 
-function resolveAirspaceLatLngFromClientPoint(
-  map: L.Map,
-  point?: { x: number; y: number } | null,
-) {
-  if (!point || typeof map.containerPointToLatLng !== "function") return null;
-  const container = map.getContainer?.();
-  const rect = container?.getBoundingClientRect?.();
-  if (!rect) return null;
-  return map.containerPointToLatLng(L.point(point.x - rect.left, point.y - rect.top));
-}
-
 function setAirspaceLayerDomMetadata(layer: any, airspaceId: string) {
   const path = typeof layer?.getElement === "function"
     ? layer.getElement()
@@ -626,7 +566,9 @@ function attachBoundaryEdges(
     edge.setAttributeNS(XLINK_NS, "xlink:href", `#${pathId}`);
     edge.setAttribute("clip-path", `url(#${clipId})`);
     edge.setAttribute("fill", "none");
-    edge.setAttribute("stroke", "var(--airspace-boundary-label)");
+    edge.style.stroke = airspaceChartStrokeColor(
+      layer.feature?.properties?.chartCategory || "other",
+    );
     edge.setAttribute("stroke-dasharray", "5 72");
     edge.setAttribute("stroke-linecap", "round");
     edge.setAttribute("stroke-linejoin", "round");

@@ -49,6 +49,7 @@ const polygon = {
   assert.equal(features[0].properties.name, "VTD20 HUA HIN");
   assert.equal(features[0].properties.classLabel, "B");
   assert.equal(features[0].properties.accessLevel, "caution");
+  assert.equal(features[0].properties.chartCategory, "special-use");
   assert.equal(features[0].properties.upperLimitLabel, "11000 ft MSL");
   assert.equal(features[0].properties.verticalLimit, "SFC - 11000 ft MSL");
 }
@@ -141,32 +142,33 @@ const polygon = {
 }
 
 {
-  const cautionStyle = resolveAirspaceOverlayStyle({
-    properties: { accessLevel: "caution" },
-  });
-  assert.equal(cautionStyle.color, "var(--airspace-destructive-stroke)");
-  assert.equal(cautionStyle.fillColor, "var(--airspace-destructive-focus-fill)");
-  assert.equal(cautionStyle.fillOpacity, 0);
-  assert.equal(cautionStyle.opacity, 0.44);
-  assert.equal(cautionStyle.dashArray, undefined);
+  const style = (chartCategory: string) =>
+    resolveAirspaceOverlayStyle({ properties: { chartCategory } });
 
-  const controlledStyle = resolveAirspaceOverlayStyle({
-    properties: { accessLevel: "controlled" },
-  });
-  assert.equal(controlledStyle.color, "var(--airspace-controlled-stroke)");
-  assert.equal(controlledStyle.dashArray, "1 6");
-  const restrictedStyle = resolveAirspaceOverlayStyle({
-    properties: { accessLevel: "restricted" },
-  });
-  assert.equal(restrictedStyle.dashArray, "1 5");
+  const classB = style("class-b");
+  assert.equal(classB.color, "var(--airspace-class-b-stroke)");
+  assert.equal(classB.fillColor, "var(--airspace-class-b-fill)");
+  assert.equal(classB.dashArray, undefined);
+  assert.equal(classB.fillOpacity, 0);
+  assert.equal(classB.opacity, 0.44);
 
-  const focusedControlledStyle = resolveAirspaceOverlayFocusStyle({
-    properties: { accessLevel: "controlled" },
+  assert.equal(style("class-c").color, "var(--airspace-class-c-stroke)");
+  assert.equal(style("class-c").dashArray, undefined);
+  assert.equal(style("class-d").color, "var(--airspace-class-d-stroke)");
+  assert.equal(style("class-d").dashArray, "7 5");
+  assert.equal(style("special-use").color, "var(--airspace-special-use-stroke)");
+  assert.equal(style("special-use").dashArray, "3 4");
+  assert.equal(style("other").color, "var(--airspace-other-stroke)");
+  assert.equal(style("other").dashArray, "1 6");
+  assert.equal(style("unexpected").color, "var(--airspace-other-stroke)");
+
+  const focusedClassD = resolveAirspaceOverlayFocusStyle({
+    properties: { chartCategory: "class-d" },
   });
-  assert.equal(focusedControlledStyle.fillColor, "var(--airspace-controlled-focus-fill)");
-  assert.equal(focusedControlledStyle.fillOpacity, 0.5);
-  assert.equal(focusedControlledStyle.opacity, 0.5);
-  assert.equal(focusedControlledStyle.weight, Number(controlledStyle.weight) + 0.8);
+  assert.equal(focusedClassD.fillColor, "var(--airspace-class-d-fill)");
+  assert.equal(focusedClassD.fillOpacity, 0.5);
+  assert.equal(focusedClassD.opacity, 0.5);
+  assert.equal(focusedClassD.weight, Number(style("class-d").weight) + 0.8);
 }
 
 {
@@ -189,28 +191,16 @@ const polygon = {
 }
 
 {
-  const blockedPattern = resolveAirspaceInteriorPattern({
-    properties: { accessLevel: "blocked" },
-  });
-  assert.deepEqual(blockedPattern, {
-    enabled: true,
-    color: "var(--airspace-blocked-stroke)",
-    opacity: 0.7,
-  });
-
-  const restrictedPattern = resolveAirspaceInteriorPattern({
-    properties: { accessLevel: "restricted" },
-  });
-  assert.deepEqual(restrictedPattern, {
-    enabled: true,
-    color: "var(--airspace-restricted-stroke)",
-    opacity: 0.64,
-  });
-
+  assert.deepEqual(
+    resolveAirspaceInteriorPattern({ properties: { chartCategory: "special-use" } }),
+    {
+      enabled: true,
+      color: "var(--airspace-special-use-stroke)",
+      opacity: 0.64,
+    },
+  );
   assert.equal(
-    resolveAirspaceInteriorPattern({
-      properties: { accessLevel: "controlled" },
-    }).enabled,
+    resolveAirspaceInteriorPattern({ properties: { chartCategory: "class-b" } }).enabled,
     false,
   );
 }

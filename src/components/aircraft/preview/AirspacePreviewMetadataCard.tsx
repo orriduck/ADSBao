@@ -2,6 +2,7 @@ import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { Layers3 } from "lucide-react";
 import { resolveAirspacePreviewDisplay } from "@/features/airport/openaip/airspacePreviewDisplayModel";
 import AirspacePreviewPager from "./AirspacePreviewPager";
+import AirspaceStackBar from "./AirspaceStackBar";
 import {
   PreviewCardHeader,
   PreviewMetaRows,
@@ -46,8 +47,13 @@ export default function AirspacePreviewMetadataCard({
           />
         </div>
       </div>
-      <div className="airspace-preview-detail-band">
+      <div className="airspace-preview-detail-band airspace-preview-detail-band--stacked">
         <PreviewMetaRows rows={rows} />
+        <AirspaceStackBar
+          airspaces={airspaces?.length ? airspaces : airspace ? [airspace] : []}
+          selectedAirspaceId={selectedAirspaceId}
+          onSelectAirspace={onSelectAirspace}
+        />
       </div>
       {display.description ? (
         <div className="airspace-preview-description-band">

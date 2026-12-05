@@ -46,6 +46,11 @@ import {
   getMapLabelLevelAtIndex,
   getMapLabelLevelIndex,
 } from "@/features/airport/map/mapLabelLevelModel";
+import {
+  AIRSPACE_LEVEL_OPTIONS,
+  getAirspaceLevelAtIndex,
+  getAirspaceLevelIndex,
+} from "@/features/airport/map/airspaceLevelModel";
 
 const UNIT_GROUPS = [
   {
@@ -98,15 +103,6 @@ const LAYER_CONTROLS = [
     inactiveKey: "mapLayers.hideReportingPoints",
     prop: "showReportingPoints",
     handler: "onToggleReportingPoints",
-  },
-  {
-    layerKey: MAP_LAYER_KEYS.AIRSPACES,
-    iconKey: "shieldAlert",
-    labelKey: "mapLayers.airspaces",
-    activeKey: "mapLayers.showAirspaces",
-    inactiveKey: "mapLayers.hideAirspaces",
-    prop: "showAirspaces",
-    handler: "onToggleAirspaces",
   },
   {
     layerKey: MAP_LAYER_KEYS.CANDIDATE_WATCHING_SPOTS,
@@ -211,31 +207,33 @@ function LayerToggleRow({
   );
 }
 
-function MapLabelLevelRow({ level, onChange, t }: Record<string, any>) {
-  const levelIndex = getMapLabelLevelIndex(level);
-  const levelLabel = t(`mapLayers.mapLabelLevels.${level}`);
+function LevelSliderRow({
+  iconKey,
+  title,
+  levelLabel,
+  controlLabel,
+  levelIndex,
+  levelCount,
+  onIndexChange,
+}: Record<string, any>) {
   return (
     <div className="map-settings-label-level-row">
       <div className="map-settings-row-head">
         <span className="map-settings-row-rail" aria-hidden="true">
-          <MapControlIcon iconKey="type" />
+          <MapControlIcon iconKey={iconKey} />
         </span>
-        <span className="map-settings-row-title">
-          {t("mapLayers.mapLabels")}
-        </span>
+        <span className="map-settings-row-title">{title}</span>
         <span className="map-settings-value-pill">{levelLabel}</span>
       </div>
       <div className="map-settings-slider-slot">
         <Slider
           min={0}
-          max={MAP_LABEL_LEVEL_OPTIONS.length - 1}
+          max={levelCount - 1}
           step={1}
           value={levelIndex}
-          aria-label={t("mapLayers.mapLabelLevelControl")}
+          aria-label={controlLabel}
           aria-valuetext={levelLabel}
-          onValueChange={(nextIndex) =>
-            onChange(getMapLabelLevelAtIndex(nextIndex))
-          }
+          onValueChange={onIndexChange}
         />
       </div>
     </div>
@@ -349,7 +347,7 @@ export default function MapSettingsSheet({
     showBeams: draftLayers.showRunwayBeams,
     showNavaidMarkers: draftLayers.showNavaidMarkers,
     showReportingPoints: draftLayers.showReportingPoints,
-    showAirspaces: draftLayers.showAirspaces,
+    airspaceLevel: draftLayers.airspaceLevel,
     showCandidateWatchingSpots: draftLayers.showCandidateWatchingSpots,
     showCallsigns: draftLayers.showCallsigns,
     showAtmosphericHaze: draftLayers.showAtmosphericHaze,
@@ -359,7 +357,6 @@ export default function MapSettingsSheet({
       [MAP_LAYER_KEYS.APPROACH_BEAMS]: state.showBeams,
       [MAP_LAYER_KEYS.NAVAID_MARKERS]: state.showNavaidMarkers,
       [MAP_LAYER_KEYS.REPORTING_POINTS]: state.showReportingPoints,
-      [MAP_LAYER_KEYS.AIRSPACES]: state.showAirspaces,
       [MAP_LAYER_KEYS.CANDIDATE_WATCHING_SPOTS]:
         state.showCandidateWatchingSpots,
       [MAP_LAYER_KEYS.SHOW_CALLSIGNS]: state.showCallsigns,
@@ -375,13 +372,9 @@ export default function MapSettingsSheet({
       }),
     );
   };
-  const updateMapLabelLevelDraft = (mapLabelLevel: any) => {
+  const updateLevelDraft = (layerKey: string, value: string) => {
     editDraft("map", (current) =>
-      buildCustomMapSettings({
-        settings: current,
-        layerKey: MAP_LAYER_KEYS.MAP_LABELS,
-        value: mapLabelLevel,
-      }),
+      buildCustomMapSettings({ settings: current, layerKey, value }),
     );
   };
   const handleOpenChange = (nextOpen: boolean) => {
@@ -548,10 +541,33 @@ export default function MapSettingsSheet({
                     {t("mapSettings.layersSection")}
                   </h3>
                   <div className={settingsListGroupClassName}>
-                    <MapLabelLevelRow
-                      level={state.mapLabelLevel}
-                      onChange={updateMapLabelLevelDraft}
-                      t={t}
+                    <LevelSliderRow
+                      iconKey="type"
+                      title={t("mapLayers.mapLabels")}
+                      levelLabel={t(`mapLayers.mapLabelLevels.${state.mapLabelLevel}`)}
+                      controlLabel={t("mapLayers.mapLabelLevelControl")}
+                      levelIndex={getMapLabelLevelIndex(state.mapLabelLevel)}
+                      levelCount={MAP_LABEL_LEVEL_OPTIONS.length}
+                      onIndexChange={(index: number) =>
+                        updateLevelDraft(
+                          MAP_LAYER_KEYS.MAP_LABELS,
+                          getMapLabelLevelAtIndex(index),
+                        )
+                      }
+                    />
+                    <LevelSliderRow
+                      iconKey="shieldAlert"
+                      title={t("mapLayers.airspaces")}
+                      levelLabel={t(`mapLayers.airspaceLevels.${state.airspaceLevel}`)}
+                      controlLabel={t("mapLayers.airspaceLevelControl")}
+                      levelIndex={getAirspaceLevelIndex(state.airspaceLevel)}
+                      levelCount={AIRSPACE_LEVEL_OPTIONS.length}
+                      onIndexChange={(index: number) =>
+                        updateLevelDraft(
+                          MAP_LAYER_KEYS.AIRSPACES,
+                          getAirspaceLevelAtIndex(index),
+                        )
+                      }
                     />
                     {LAYER_CONTROLS.map((control) => {
                       const active = Boolean(state[control.prop]);

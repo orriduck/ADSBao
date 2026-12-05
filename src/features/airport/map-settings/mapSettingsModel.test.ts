@@ -67,7 +67,8 @@ import { MAP_LABEL_LEVEL_IDS } from "../map/mapLabelLevelModel";
     showRunwayBeams: false,
     showNavaidMarkers: false,
     showReportingPoints: false,
-    showAirspaces: false,
+    airspaceLevel: "airport",
+    showAirspaces: true,
     showCandidateWatchingSpots: false,
     showCallsigns: true,
     showAtmosphericHaze: true,
@@ -86,13 +87,13 @@ import { MAP_LABEL_LEVEL_IDS } from "../map/mapLabelLevelModel";
   const custom = buildCustomMapSettings({
     settings: base,
     layerKey: MAP_LAYER_KEYS.AIRSPACES,
-    value: true,
+    value: "all",
     now: "2026-06-02T15:01:00.000Z",
   });
 
   assert.equal(custom.selectedMode, MAP_MODE_IDS.CUSTOM);
   assert.equal(custom.baseMode, MAP_MODE_IDS.CUSTOM);
-  assert.equal(custom.layerOverrides[MAP_LAYER_KEYS.AIRSPACES], true);
+  assert.equal(custom.layerOverrides[MAP_LAYER_KEYS.AIRSPACES], "all");
   assert.equal(custom.updatedAt, "2026-06-02T15:01:00.000Z");
 }
 
@@ -108,7 +109,7 @@ import { MAP_LABEL_LEVEL_IDS } from "../map/mapLabelLevelModel";
   const custom = buildCustomMapSettings({
     settings: defaults,
     layerKey: MAP_LAYER_KEYS.AIRSPACES,
-    value: true,
+    value: "all",
     now: "2026-06-02T15:03:00.000Z",
   });
   assert.equal(
@@ -136,7 +137,7 @@ import { MAP_LABEL_LEVEL_IDS } from "../map/mapLabelLevelModel";
       [MAP_LAYER_KEYS.APPROACH_BEAMS]: true,
       [MAP_LAYER_KEYS.NAVAID_MARKERS]: true,
       [MAP_LAYER_KEYS.REPORTING_POINTS]: true,
-      [MAP_LAYER_KEYS.AIRSPACES]: true,
+      [MAP_LAYER_KEYS.AIRSPACES]: "all",
       [MAP_LAYER_KEYS.CANDIDATE_WATCHING_SPOTS]: true,
       [MAP_LAYER_KEYS.USER_LOCATION]: true,
     },
@@ -154,7 +155,7 @@ import { MAP_LABEL_LEVEL_IDS } from "../map/mapLabelLevelModel";
     [MAP_LAYER_KEYS.APPROACH_BEAMS]: true,
     [MAP_LAYER_KEYS.NAVAID_MARKERS]: true,
     [MAP_LAYER_KEYS.REPORTING_POINTS]: true,
-    [MAP_LAYER_KEYS.AIRSPACES]: true,
+    [MAP_LAYER_KEYS.AIRSPACES]: "all",
     [MAP_LAYER_KEYS.CANDIDATE_WATCHING_SPOTS]: true,
     [MAP_LAYER_KEYS.SHOW_CALLSIGNS]: false,
     [MAP_LAYER_KEYS.ATMOSPHERIC_HAZE]: true,
@@ -176,7 +177,8 @@ import { MAP_LABEL_LEVEL_IDS } from "../map/mapLabelLevelModel";
       showRunwayBeams: true,
       showNavaidMarkers: false,
       showReportingPoints: false,
-      showAirspaces: false,
+      airspaceLevel: "airport",
+      showAirspaces: true,
       showCandidateWatchingSpots: true,
       showCallsigns: false,
       showAtmosphericHaze: true,
@@ -188,11 +190,11 @@ import { MAP_LABEL_LEVEL_IDS } from "../map/mapLabelLevelModel";
   const stored = resolveStoredMapSettings({
     selectedMode: MAP_MODE_IDS.CUSTOM,
     layerOverrides: {
-      [MAP_LAYER_KEYS.AIRSPACES]: true,
+      [MAP_LAYER_KEYS.AIRSPACES]: "all",
     },
   });
   assert.equal(stored.source, "local");
-  assert.equal(stored.settings.layerOverrides[MAP_LAYER_KEYS.AIRSPACES], true);
+  assert.equal(stored.settings.layerOverrides[MAP_LAYER_KEYS.AIRSPACES], "all");
 
   const defaults = resolveStoredMapSettings();
   assert.equal(defaults.source, "default");
@@ -201,7 +203,8 @@ import { MAP_LABEL_LEVEL_IDS } from "../map/mapLabelLevelModel";
     showRunwayBeams: true,
     showNavaidMarkers: false,
     showReportingPoints: false,
-    showAirspaces: false,
+    airspaceLevel: "airport",
+    showAirspaces: true,
     showCandidateWatchingSpots: true,
     showCallsigns: false,
     showAtmosphericHaze: true,
@@ -214,7 +217,7 @@ import { MAP_LABEL_LEVEL_IDS } from "../map/mapLabelLevelModel";
       selectedMode: MAP_MODE_IDS.CUSTOM,
       baseMode: MAP_MODE_IDS.CONTROLLER,
       layerOverrides: {
-        [MAP_LAYER_KEYS.AIRSPACES]: true,
+        [MAP_LAYER_KEYS.AIRSPACES]: "all",
         [MAP_LAYER_KEYS.USER_LOCATION]: true,
       },
       hasSelectedMode: true,
@@ -233,7 +236,7 @@ import { MAP_LABEL_LEVEL_IDS } from "../map/mapLabelLevelModel";
   assert.equal(merged.hasSelectedMode, true);
   assert.equal(merged.updatedAt, "2026-06-02T15:07:00.000Z");
   assert.deepEqual(merged.layerOverrides, {
-    [MAP_LAYER_KEYS.AIRSPACES]: true,
+    [MAP_LAYER_KEYS.AIRSPACES]: "all",
     [MAP_LAYER_KEYS.USER_LOCATION]: true,
     [MAP_LAYER_KEYS.MAP_LABELS]: MAP_LABEL_LEVEL_IDS.MAJOR_HIGHWAYS,
   });
@@ -280,6 +283,25 @@ import { MAP_LABEL_LEVEL_IDS } from "../map/mapLabelLevelModel";
     first,
     layerChange,
     "real layer changes should still mark map settings dirty",
+  );
+}
+
+{
+  // Airspace is a three-level setting; the old on/off value is not a level.
+  const legacy = normalizeMapSettings({ layerOverrides: { [MAP_LAYER_KEYS.AIRSPACES]: true } });
+  assert.equal(MAP_LAYER_KEYS.AIRSPACES in legacy.layerOverrides, false);
+  assert.equal(mapSettingsToExplorerLayers(legacy).airspaceLevel, "airport");
+
+  const off = buildCustomMapSettings({
+    settings: legacy,
+    layerKey: MAP_LAYER_KEYS.AIRSPACES,
+    value: "off",
+  });
+  assert.equal(mapSettingsToExplorerLayers(off).showAirspaces, false);
+  assert.equal(
+    buildCustomMapSettings({ settings: off, layerKey: MAP_LAYER_KEYS.AIRSPACES, value: true })
+      .layerOverrides[MAP_LAYER_KEYS.AIRSPACES],
+    "off",
   );
 }
 

@@ -3,6 +3,12 @@ import {
   isKnownMapLabelLevel,
   normalizeMapLabelLevel,
 } from "@/features/airport/map/mapLabelLevelModel";
+import {
+  AIRSPACE_LEVEL_IDS,
+  DEFAULT_AIRSPACE_LEVEL,
+  isKnownAirspaceLevel,
+  normalizeAirspaceLevel,
+} from "@/features/airport/map/airspaceLevelModel";
 
 type MapSettingsRecord = Record<string, any>;
 type MapSettingsOptions = Record<string, any>;
@@ -154,6 +160,12 @@ function getMapSettingsBaseMode(
   return MAP_MODE_IDS.CUSTOM;
 }
 
+function isValidLayerValue(key: string, value: unknown) {
+  if (key === MAP_LAYER_KEYS.MAP_LABELS) return isKnownMapLabelLevel(value);
+  if (key === MAP_LAYER_KEYS.AIRSPACES) return isKnownAirspaceLevel(value);
+  return typeof value === "boolean";
+}
+
 function normalizeMapLayerOverrides(layerOverrides: unknown) {
   if (
     !layerOverrides ||
@@ -165,13 +177,7 @@ function normalizeMapLayerOverrides(layerOverrides: unknown) {
 
   return Object.fromEntries(
     Object.entries(layerOverrides)
-      .filter(
-        ([key, value]) =>
-          LAYER_KEY_SET.has(key) &&
-          (key === MAP_LAYER_KEYS.MAP_LABELS
-            ? isKnownMapLabelLevel(value)
-            : typeof value === "boolean"),
-      )
+      .filter(([key, value]) => LAYER_KEY_SET.has(key) && isValidLayerValue(key, value))
       .map(([key, value]) => [key, value]),
   );
 }
@@ -302,7 +308,7 @@ function resolveMapSettingsLayers(
     [MAP_LAYER_KEYS.APPROACH_BEAMS]: false,
     [MAP_LAYER_KEYS.NAVAID_MARKERS]: false,
     [MAP_LAYER_KEYS.REPORTING_POINTS]: false,
-    [MAP_LAYER_KEYS.AIRSPACES]: false,
+    [MAP_LAYER_KEYS.AIRSPACES]: DEFAULT_AIRSPACE_LEVEL,
     [MAP_LAYER_KEYS.CANDIDATE_WATCHING_SPOTS]: false,
     [MAP_LAYER_KEYS.SHOW_CALLSIGNS]: true,
     [MAP_LAYER_KEYS.ATMOSPHERIC_HAZE]: true,
@@ -318,11 +324,7 @@ export function buildCustomMapSettings({
   now = new Date().toISOString(),
 }: MapSettingsOptions = {}) {
   const normalized = normalizeMapSettings(settings);
-  const validValue =
-    layerKey === MAP_LAYER_KEYS.MAP_LABELS
-      ? isKnownMapLabelLevel(value)
-      : typeof value === "boolean";
-  if (!LAYER_KEY_SET.has(layerKey) || !validValue) {
+  if (!LAYER_KEY_SET.has(layerKey) || !isValidLayerValue(layerKey, value)) {
     return normalized;
   }
 
@@ -363,12 +365,14 @@ export function mapSettingsToExplorerLayers(
   settings: MapSettingsRecord = DEFAULT_MAP_SETTINGS,
 ) {
   const layers = resolveMapSettingsLayers(settings);
+  const airspaceLevel = normalizeAirspaceLevel(layers[MAP_LAYER_KEYS.AIRSPACES]);
   return {
     mapLabelLevel: normalizeMapLabelLevel(layers[MAP_LAYER_KEYS.MAP_LABELS]),
     showRunwayBeams: layers[MAP_LAYER_KEYS.APPROACH_BEAMS],
     showNavaidMarkers: layers[MAP_LAYER_KEYS.NAVAID_MARKERS],
     showReportingPoints: layers[MAP_LAYER_KEYS.REPORTING_POINTS],
-    showAirspaces: layers[MAP_LAYER_KEYS.AIRSPACES],
+    airspaceLevel,
+    showAirspaces: airspaceLevel !== AIRSPACE_LEVEL_IDS.OFF,
     showCandidateWatchingSpots: layers[MAP_LAYER_KEYS.CANDIDATE_WATCHING_SPOTS],
     showCallsigns: layers[MAP_LAYER_KEYS.SHOW_CALLSIGNS],
     showAtmosphericHaze: layers[MAP_LAYER_KEYS.ATMOSPHERIC_HAZE],

@@ -76,6 +76,7 @@ import { resolveAircraftLoadingOverlayState } from "@/features/aircraft/position
 import { useI18n } from "@/features/app-shell/i18n/useI18n";
 import { useUserLocationLayer } from "@/hooks/useUserLocationLayer";
 import { mapSettingsToExplorerLayers } from "@/features/airport/map-settings/mapSettingsModel";
+import { filterAirspacesForLevel } from "@/features/airport/map/airspaceChartModel";
 
 import { lazyWithRetry } from "@/features/app-shell/lazyWithRetry";
 import { useGlassEntrance } from "@/animations/useGlassEntrance";
@@ -465,6 +466,7 @@ function FlightExplorerContent({ callsign }) {
       }) || null,
     [contextTiles.navaids, selectedNavaidKey],
   );
+  const airspaceLevel = mapSettingsToExplorerLayers(mapSettings).airspaceLevel;
   const selectedAirspaces = useMemo(() => {
     const ids = selectedAirspaceIds.length
       ? selectedAirspaceIds
@@ -473,10 +475,10 @@ function FlightExplorerContent({ callsign }) {
         : [];
     const idSet = new Set(ids.map((id) => String(id || "")).filter(Boolean));
     if (idSet.size === 0) return [];
-    return contextTiles.airspaces.filter((airspace) =>
-      idSet.has(String(airspace?.id || "")),
+    return filterAirspacesForLevel(contextTiles.airspaces, airspaceLevel).filter(
+      (airspace) => idSet.has(String(airspace?.id || "")),
     );
-  }, [contextTiles.airspaces, selectedAirspaceId, selectedAirspaceIds]);
+  }, [airspaceLevel, contextTiles.airspaces, selectedAirspaceId, selectedAirspaceIds]);
   const selectedAirspace = useMemo(
     () =>
       selectedAirspaces.find(
@@ -1155,6 +1157,7 @@ function FlightExplorerContent({ callsign }) {
               showRunwayBeams={false}
               showNavaidMarkers={showNavaidMarkers}
               showAirspaces={mapSettingsToExplorerLayers(mapSettings).showAirspaces}
+              airspaceLevel={airspaceLevel}
               showAtmosphericHaze={
                 mapSettingsToExplorerLayers(mapSettings).showAtmosphericHaze
               }

@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import {
   resolveAirspaceClientPoint,
   resolveClickedAirspaceIds,
-  shouldHandleAirspaceSelection,
 } from "./airspaceSelectionModel";
 
 const baseFeature = {
@@ -76,27 +75,5 @@ const innerFeature = {
 
   assert.deepEqual(ids, ["base", "inner"]);
 }
-
-assert.equal(
-  shouldHandleAirspaceSelection({
-    visible: false,
-    onSelectAirspace: () => {},
-  }),
-  false,
-);
-assert.equal(
-  shouldHandleAirspaceSelection({
-    visible: true,
-    onSelectAirspace: null,
-  }),
-  false,
-);
-assert.equal(
-  shouldHandleAirspaceSelection({
-    visible: true,
-    onSelectAirspace: () => {},
-  }),
-  true,
-);
 
 console.log("airspaceSelectionModel.test.ts ok");

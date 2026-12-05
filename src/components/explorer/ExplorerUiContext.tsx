@@ -197,12 +197,6 @@ function airportExplorerUiReducer(state, action) {
         MAP_LAYER_KEYS.REPORTING_POINTS,
         toggleValue(state.showReportingPoints),
       );
-    case "toggleAirspaces":
-      return applyManualLayerToggle(
-        state,
-        MAP_LAYER_KEYS.AIRSPACES,
-        toggleValue(state.showAirspaces),
-      );
     case "toggleCandidateWatchingSpots":
       return applyManualLayerToggle(
         state,
@@ -617,10 +611,6 @@ export function ExplorerUiProvider({ children }) {
     dispatch({ type: "toggleReportingPoints" });
   }, []);
 
-  const toggleAirspaces = useCallback(() => {
-    dispatch({ type: "toggleAirspaces" });
-  }, []);
-
   const toggleCandidateWatchingSpots = useCallback(() => {
     dispatch({ type: "toggleCandidateWatchingSpots" });
   }, []);
@@ -769,7 +759,6 @@ export function ExplorerUiProvider({ children }) {
       toggleRunwayBeams,
       toggleNavaidMarkers,
       toggleReportingPoints,
-      toggleAirspaces,
       toggleCandidateWatchingSpots,
       toggleShowCallsigns,
       setMapBaseLayer,
@@ -836,7 +825,6 @@ export function ExplorerUiProvider({ children }) {
       toggleRunwayBeams,
       toggleNavaidMarkers,
       toggleReportingPoints,
-      toggleAirspaces,
       toggleCandidateWatchingSpots,
       toggleShowCallsigns,
       setMapBaseLayer,

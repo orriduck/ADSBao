@@ -6,6 +6,8 @@ import MapTileLayers from "./MapTileLayers";
 import AirportMarker from "./AirportMarker";
 import MapRangeLegend from "./MapRangeLegend";
 import AirspaceLayer from "./AirspaceLayer";
+import { filterAirspacesForLevel } from "@/features/airport/map/airspaceChartModel";
+import { DEFAULT_AIRSPACE_LEVEL } from "@/features/airport/map/airspaceLevelModel";
 import NearbyAirportLayer from "./NearbyAirportLayer";
 import NavaidLabelLayer from "./NavaidLabelLayer";
 import NavaidCountLayer from "./NavaidCountLayer";
@@ -113,6 +115,7 @@ export default function AirportMap({
   showNavaidMarkers = false,
   showReportingPoints = false,
   showAirspaces = true,
+  airspaceLevel = DEFAULT_AIRSPACE_LEVEL,
   showCandidateWatchingSpots = false,
   showCallsigns = true,
   showAtmosphericHaze = true,
@@ -165,6 +168,7 @@ export default function AirportMap({
   // Set by AircraftCanvasLayer; the map click handler hit-tests aircraft through
   // it (the canvas pane is pointer-events:none, so clicks reach the map).
   const aircraftHitTestRef = useRef<((cp: any) => string | null) | null>(null);
+  const airspaceHitTestRef = useRef<((event: any) => string[]) | null>(null);
   const mapDragRef = useRef(false);
   const floatingSidebarAwareRef = useRef(floatingSidebarAware);
   floatingSidebarAwareRef.current = floatingSidebarAware;
@@ -658,7 +662,22 @@ export default function AirportMap({
         if (typeof onSelectAircraft === "function") onSelectAircraft(hitAircraft);
         return;
       }
-      if (showAirspaces && mapClickTargetsAirspace(event)) return;
+      // Airspace never covers another open card: with one open, the tap
+      // only dismisses it.
+      const otherCardOpen = Boolean(
+        selectedAircraftId ||
+          selectedAirportIcao ||
+          selectedNavaidKey ||
+          selectedReportingPointKey ||
+          selectedCandidateWatchingSpotId,
+      );
+      if (!otherCardOpen && showAirspaces && typeof onSelectAirspace === "function") {
+        const airspaceIds = airspaceHitTestRef.current?.(event) || [];
+        if (airspaceIds.length > 0) {
+          onSelectAirspace(airspaceIds);
+          return;
+        }
+      }
       if (selectedAircraftId && typeof onSelectAircraft === "function") {
         onSelectAircraft("");
       }
@@ -667,6 +686,9 @@ export default function AirportMap({
       }
       if (selectedNavaidKey && typeof onSelectNavaid === "function") {
         onSelectNavaid("");
+      }
+      if (selectedReportingPointKey && typeof onSelectReportingPoint === "function") {
+        onSelectReportingPoint("");
       }
       if (selectedAirspaceId && typeof onSelectAirspace === "function") {
         onSelectAirspace("");
@@ -687,12 +709,14 @@ export default function AirportMap({
     onSelectAircraft,
     onSelectAirport,
     onSelectNavaid,
+    onSelectReportingPoint,
     onSelectAirspace,
     onSelectCandidateWatchingSpot,
     showAirspaces,
     selectedAircraftId,
     selectedAirportIcao,
     selectedNavaidKey,
+    selectedReportingPointKey,
     selectedAirspaceId,
     selectedCandidateWatchingSpotId,
   ]);
@@ -838,7 +862,7 @@ export default function AirportMap({
     navaidCountsEnabled: showNavaidMarkers && useNavaidCountTiles,
     refreshKey: contextTileRefreshKey,
   });
-  const renderedAirspaces = useMemo(() => {
+  const loadedAirspaces = useMemo(() => {
     if (!contextTileOverlays) return airspaces;
     const seen = new Set();
     return [...airspaces, ...contextTiles.airspaces].filter((item) => {
@@ -848,6 +872,15 @@ export default function AirportMap({
       return true;
     });
   }, [airspaces, contextTileOverlays, contextTiles.airspaces]);
+  const airspaceAnchorLat = icao ? lat : null;
+  const airspaceAnchorLon = icao ? lon : null;
+  const renderedAirspaces = useMemo(
+    () =>
+      filterAirspacesForLevel(loadedAirspaces, airspaceLevel, {
+        anchor: { lat: airspaceAnchorLat, lon: airspaceAnchorLon },
+      }),
+    [airspaceAnchorLat, airspaceAnchorLon, airspaceLevel, loadedAirspaces],
+  );
   const selectableAirspaceIds = useMemo(
     () => renderedAirspaces.map((item) => String(item?.id || "")).filter(Boolean),
     [renderedAirspaces],
@@ -1021,7 +1054,7 @@ export default function AirportMap({
             visible={showAirspaces}
             showBoundaryLabels={false}
             selectedAirspaceId={selectedAirspaceId}
-            onSelectAirspace={onSelectAirspace}
+            hitTestRef={airspaceHitTestRef}
           />
           <AirportSurfaceLayer
             runwayMap={runwayMap}
@@ -1148,18 +1181,4 @@ export default function AirportMap({
       />
     </div>
   );
-}
-
-function mapClickTargetsAirspace(event: any) {
-  const originalEvent = event?.originalEvent as MouseEvent | undefined;
-  const target = originalEvent?.target;
-  if (target instanceof Element && target.closest("[data-airspace-feature-id]")) {
-    return true;
-  }
-  const x = Number(originalEvent?.clientX);
-  const y = Number(originalEvent?.clientY);
-  if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
-  return document
-    .elementsFromPoint(x, y)
-    .some((element) => element.getAttribute?.("data-airspace-feature-id"));
 }

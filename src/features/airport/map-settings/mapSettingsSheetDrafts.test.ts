@@ -24,7 +24,7 @@ const defaults = {
 const hydrated = {
   map: normalizeMapSettings({
     layerOverrides: {
-      [MAP_LAYER_KEYS.AIRSPACES]: true,
+      [MAP_LAYER_KEYS.AIRSPACES]: "all",
       [MAP_LAYER_KEYS.ATMOSPHERIC_HAZE]: false,
       [MAP_LAYER_KEYS.SHOW_CALLSIGNS]: true,
     },

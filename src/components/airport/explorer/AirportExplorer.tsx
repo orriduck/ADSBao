@@ -51,6 +51,7 @@ import { useNotificationPermission } from "@/features/notifications/useNotificat
 import { useAirportProximityNotifier } from "@/features/notifications/useAirportProximityNotifier";
 import { useAircraftProximityNotifier } from "@/features/notifications/useAircraftProximityNotifier";
 import { mapSettingsToExplorerLayers } from "@/features/airport/map-settings/mapSettingsModel";
+import { filterAirspacesForLevel } from "@/features/airport/map/airspaceChartModel";
 import { resolveAirportExplorerMountKey } from "@/features/airport/explorer/airportExplorerUiModel";
 
 import { lazyWithRetry } from "@/features/app-shell/lazyWithRetry";
@@ -319,9 +320,10 @@ function AirportExplorerContent({
         : null,
     [candidateWatchingSpots.spots, navigationSpotId],
   );
+  const airspaceLevel = mapSettingsToExplorerLayers(mapSettings).airspaceLevel;
   const contextualAirspaces = useMemo(() => {
     const seen = new Set();
-    return [...(airport?.airspaces || []), ...contextTiles.airspaces].filter(
+    const loaded = [...(airport?.airspaces || []), ...contextTiles.airspaces].filter(
       (airspace) => {
         const key = String(airspace?.id || airspace?.name || "");
         if (!key || seen.has(key)) return false;
@@ -329,7 +331,16 @@ function AirportExplorerContent({
         return true;
       },
     );
-  }, [airport?.airspaces, contextTiles.airspaces]);
+    return filterAirspacesForLevel(loaded, airspaceLevel, {
+      anchor: { lat: airportProfile.lat, lon: airportProfile.lon },
+    });
+  }, [
+    airport?.airspaces,
+    airportProfile.lat,
+    airportProfile.lon,
+    airspaceLevel,
+    contextTiles.airspaces,
+  ]);
   const selection = useMemo(
     () =>
       resolveAirportExplorerSelection({
@@ -814,6 +825,7 @@ function AirportExplorerContent({
               showNavaidMarkers={showNavaidMarkers}
               showReportingPoints={showReportingPoints}
               showAirspaces={mapSettingsToExplorerLayers(mapSettings).showAirspaces}
+              airspaceLevel={airspaceLevel}
               showCandidateWatchingSpots={showCandidateWatchingSpots}
               showCallsigns={showCallsigns}
               showAtmosphericHaze={

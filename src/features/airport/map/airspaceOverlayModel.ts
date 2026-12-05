@@ -1,3 +1,8 @@
+import {
+  resolveAirspaceChartCategory,
+  type AirspaceChartCategory,
+} from "./airspaceChartModel";
+
 type AirspaceOverlayRecord = Record<string, any>;
 type AirspaceOverlayAnimationPhase = "enter" | "exit";
 
@@ -9,6 +14,7 @@ type AirspaceOverlayFeature = {
     name: string;
     typeLabel: string;
     classLabel: string;
+    chartCategory: AirspaceChartCategory;
     accessLevel: string;
     accessLabel: string;
     lowerLimitLabel: string;
@@ -24,28 +30,23 @@ const AIRSPACE_OVERLAY_ANIMATION = {
   maxDelayMs: 420,
 };
 
-const TOKEN_BY_LEVEL: Record<string, string> = {
-  blocked: "blocked",
-  restricted: "restricted",
-  "permission-required": "permission",
-  caution: "destructive",
-  controlled: "controlled",
-  informational: "info",
-  unknown: "unknown",
+// VFR sectional grammar: Class B solid blue, Class C solid magenta, Class D
+// dashed blue, special-use red with a dashed edge, everything else muted.
+const CHART_LINE: Record<AirspaceChartCategory, { weight: number; dashArray?: string }> = {
+  "class-b": { weight: 2.1 },
+  "class-c": { weight: 2.1 },
+  "class-d": { weight: 1.9, dashArray: "7 5" },
+  "special-use": { weight: 1.9, dashArray: "3 4" },
+  other: { weight: 1.5, dashArray: "1 6" },
 };
 
-const tokenForLevel = (level: string) =>
-  TOKEN_BY_LEVEL[level] || TOKEN_BY_LEVEL.unknown;
-
-const DASH_BY_LEVEL: Record<string, string | undefined> = {
-  blocked: undefined,
-  restricted: "1 5",
-  "permission-required": "1 5",
-  caution: undefined,
-  controlled: "1 6",
-  informational: "1 6",
-  unknown: "1 6",
+const chartCategoryOf = (feature: AirspaceOverlayRecord = {}): AirspaceChartCategory => {
+  const category = feature.properties?.chartCategory;
+  return category in CHART_LINE ? category : "other";
 };
+
+export const airspaceChartStrokeColor = (category: AirspaceChartCategory) =>
+  `var(--airspace-${category}-stroke)`;
 
 const isDrawableGeometry = (geometry: AirspaceOverlayRecord | null | undefined) =>
   geometry?.type === "Polygon" || geometry?.type === "MultiPolygon";
@@ -67,6 +68,7 @@ export function buildAirspaceOverlayFeatures(
         name: String(airspace.name || "Unnamed airspace"),
         typeLabel: String(airspace.typeLabel || "Airspace"),
         classLabel: String(airspace.classLabel || ""),
+        chartCategory: resolveAirspaceChartCategory(airspace),
         accessLevel,
         accessLabel: String(airspace.accessTag?.shortLabel || airspace.accessTag?.label || ""),
         lowerLimitLabel: String(airspace.lowerLimitLabel || ""),
@@ -160,15 +162,15 @@ const AIRSPACE_FOCUS_OUTLINE_OPACITY = 0.5;
 const AIRSPACE_FOCUS_FILL_OPACITY = 0.5;
 
 export function resolveAirspaceOverlayStyle(feature: AirspaceOverlayRecord = {}) {
-  const level = String(feature.properties?.accessLevel || "unknown");
-  const token = tokenForLevel(level);
+  const category = chartCategoryOf(feature);
+  const line = CHART_LINE[category];
   return {
-    color: `var(--airspace-${token}-stroke)`,
-    fillColor: `var(--airspace-${token}-focus-fill)`,
+    color: airspaceChartStrokeColor(category),
+    fillColor: `var(--airspace-${category}-fill)`,
     fillOpacity: 0,
     opacity: AIRSPACE_OUTLINE_OPACITY,
-    weight: level === "blocked" || level === "restricted" ? 2.1 : 1.75,
-    dashArray: DASH_BY_LEVEL[level],
+    weight: line.weight,
+    dashArray: line.dashArray,
     lineCap: "round" as const,
     lineJoin: "round" as const,
   };
@@ -211,25 +213,11 @@ export function resolveAirspaceHatchOpacity(patternOpacity: number, focused: boo
 }
 
 export function resolveAirspaceInteriorPattern(feature: AirspaceOverlayRecord = {}) {
-  const level = String(feature.properties?.accessLevel || "unknown");
-  const token = tokenForLevel(level);
-  if (level === "blocked") {
-    return {
-      enabled: true,
-      color: `var(--airspace-${token}-stroke)`,
-      opacity: 0.7,
-    };
-  }
-  if (level === "restricted") {
-    return {
-      enabled: true,
-      color: `var(--airspace-${token}-stroke)`,
-      opacity: 0.64,
-    };
-  }
+  const category = chartCategoryOf(feature);
+  const enabled = category === "special-use";
   return {
-    enabled: false,
-    color: `var(--airspace-${token}-stroke)`,
-    opacity: 0,
+    enabled,
+    color: airspaceChartStrokeColor(category),
+    opacity: enabled ? 0.64 : 0,
   };
 }

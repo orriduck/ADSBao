@@ -68,7 +68,7 @@ try {
       [MAP_LAYER_KEYS.APPROACH_BEAMS]: false,
       [MAP_LAYER_KEYS.NAVAID_MARKERS]: true,
       [MAP_LAYER_KEYS.REPORTING_POINTS]: true,
-      [MAP_LAYER_KEYS.AIRSPACES]: true,
+      [MAP_LAYER_KEYS.AIRSPACES]: "all",
       [MAP_LAYER_KEYS.CANDIDATE_WATCHING_SPOTS]: false,
       [MAP_LAYER_KEYS.SHOW_CALLSIGNS]: true,
       [MAP_LAYER_KEYS.ATMOSPHERIC_HAZE]: false,
@@ -107,7 +107,7 @@ try {
     "an invalid layer value should fall back to its own default",
   );
   const migratedLayers = mapSettingsToExplorerLayers(migrated || {});
-  assert.equal(migratedLayers.showAirspaces, false);
+  assert.equal(migratedLayers.airspaceLevel, "airport");
   assert.equal(
     migratedLayers.showCallsigns,
     true,
@@ -118,10 +118,10 @@ try {
 
   store.set(
     "adsbao:airport-map-settings:v1",
-    JSON.stringify({ layerOverrides: { [MAP_LAYER_KEYS.AIRSPACES]: true } }),
+    JSON.stringify({ layerOverrides: { [MAP_LAYER_KEYS.AIRSPACES]: "off" } }),
   );
   const olderRecord = mapSettingsToExplorerLayers(readStoredMapSettings() || {});
-  assert.equal(olderRecord.showAirspaces, true);
+  assert.equal(olderRecord.showAirspaces, false);
   assert.equal(
     olderRecord.showAtmosphericHaze,
     true,
