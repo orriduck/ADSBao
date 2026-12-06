@@ -6190,6 +6190,63 @@ button.sidebar-telemetry-pill:hover {
 
 .mobile-preview-icon-button:focus-visible { outline: 2px solid var(--soft-accent); outline-offset: -3px; }
 
+/* Active runway threshold pill & distance tick micro-labels */
+.runway-active-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.runway-active-badge__pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 19px;
+    padding: 0 6px;
+    border-radius: 9999px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.runway-active-badge--light .runway-active-badge__pill {
+    background: rgb(15 23 34 / 0.88);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgb(15 23 34 / 0.22), 0 0 0 1px rgb(255 255 255 / 0.72);
+}
+
+.runway-active-badge--dark .runway-active-badge__pill {
+    background: rgb(248 250 252 / 0.92);
+    color: #09090b;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.24);
+}
+
+.runway-distance-tick-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+.runway-distance-tick-label--light {
+    color: rgb(30 41 59 / 0.62);
+    text-shadow: 0 1px 2px rgb(255 255 255 / 0.92), 0 0 4px rgb(255 255 255 / 0.85);
+}
+
+.runway-distance-tick-label--dark {
+    color: rgb(226 232 240 / 0.56);
+    text-shadow: 0 1px 3px rgb(0 0 0 / 0.88);
+}
+
 /* Mobile thumbnail slot: pushes the callsign smoothly right and decelerates to a stop as the photo fades in */
 .mobile-preview-photo-slot {
     flex: none;

@@ -567,7 +567,7 @@ const zhCN = {
       majorHighways: "州 / 省 + 主要城市 + 高速编号",
       all: "全部",
     },
-    approachBeams: "进近光束",
+    approachBeams: "活跃跑道",
     showApproachBeams: "显示进近光束",
     hideApproachBeams: "隐藏进近光束",
     navaidMarkers: "导航台标记",
