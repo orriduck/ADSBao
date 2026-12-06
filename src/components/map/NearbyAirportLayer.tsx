@@ -30,12 +30,8 @@ const airportLabel = (airport: Record<string, any>) => airportDisplayCode(airpor
 
 const markerHtml = (airport: Record<string, any>) => {
   const code = airportLabel(airport);
-  const distance = Number.isFinite(airport.distanceNm)
-    ? Math.round(airport.distanceNm)
-    : null;
   return airportLabelBadgeHtml({
     code,
-    codeSuffix: distance != null ? `${distance}NM` : "",
     badgeType: "nearby-airport",
     className: "airport-overlay-label--map-badge airport-overlay-label--nearby-airport",
   });
