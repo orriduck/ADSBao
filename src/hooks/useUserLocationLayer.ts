@@ -174,12 +174,22 @@ export function useUserLocationLayer({
         setUserLocationNotice("");
         setUserLocationPermissionDenied(false);
       };
-      const handleError = (error: GeolocationPositionError) => {
+      const handleError = (
+        error: GeolocationPositionError,
+        { fromOneShot = false } = {},
+      ) => {
         if (userLocationRequestIdRef.current !== requestId) return;
-        stopUserLocationWatch();
-        stopUserLocationCompassHeading();
-        setUserLocationPending(false);
         const isDenied = error?.code === error?.PERMISSION_DENIED;
+        // Never let a parallel getCurrentPosition timeout kill an active watchPosition.
+        if (fromOneShot && !isDenied && userLocationWatchIdRef.current !== null) {
+          setUserLocationPending(false);
+          return;
+        }
+        if (isDenied || userLocationWatchIdRef.current === null) {
+          stopUserLocationWatch();
+          stopUserLocationCompassHeading();
+        }
+        setUserLocationPending(false);
         setUserLocationNotice(
           isDenied
             ? t("map.locationDenied")
@@ -198,12 +208,12 @@ export function useUserLocationLayer({
       if (typeof navigator.geolocation.watchPosition === "function") {
         userLocationWatchIdRef.current = navigator.geolocation.watchPosition(
           handlePosition,
-          handleError,
+          (err) => handleError(err),
           locationOptions,
         );
         navigator.geolocation.getCurrentPosition(
           handlePosition,
-          handleError,
+          (err) => handleError(err, { fromOneShot: true }),
           locationOptions,
         );
         return;
@@ -211,7 +221,7 @@ export function useUserLocationLayer({
 
       navigator.geolocation.getCurrentPosition(
         handlePosition,
-        handleError,
+        (err) => handleError(err, { fromOneShot: true }),
         locationOptions,
       );
     },

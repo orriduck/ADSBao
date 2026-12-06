@@ -309,6 +309,7 @@ export default function AirportMap({
     // mouse-wheel notch animates one zoom level.
     const container = map.getContainer();
     let lastCtrlWheelAt = 0;
+    let lastTouchPinchAt = 0;
     let lastWheelAt = Number.NEGATIVE_INFINITY;
     let lastWheelKind: WheelZoomKind | null = null;
     let safariGestureStartZoom: number | null = null;
@@ -388,8 +389,25 @@ export default function AirportMap({
       }
     };
 
+    const markTouchPinch = (event: TouchEvent) => {
+      if (event.touches.length >= 2 || (map.touchZoom as any)?._zooming) {
+        lastTouchPinchAt = performance.now();
+        safariGestureStartZoom = null;
+        safariGestureAnchor = null;
+      }
+    };
+
     const handleSafariGestureStart = (event: Event) => {
       event.preventDefault();
+      if (
+        (map.touchZoom as any)?._zooming ||
+        (map as any)._animatingZoom ||
+        performance.now() - lastTouchPinchAt < 300
+      ) {
+        safariGestureStartZoom = null;
+        safariGestureAnchor = null;
+        return;
+      }
       const gestureEvent = event as unknown as {
         clientX?: number;
         clientY?: number;
@@ -409,11 +427,15 @@ export default function AirportMap({
 
     const handleSafariGestureChange = (event: Event) => {
       event.preventDefault();
-      // Skip if touch pinch (Leaflet TouchZoom) or ctrlKey wheel already handled this gesture.
+      // Skip if touch pinch (Leaflet TouchZoom), zoom animation, or ctrlKey wheel handled this gesture.
       if (
         (map.touchZoom as any)?._zooming ||
+        (map as any)._animatingZoom ||
+        performance.now() - lastTouchPinchAt < 300 ||
         performance.now() - lastCtrlWheelAt < 80
       ) {
+        safariGestureStartZoom = null;
+        safariGestureAnchor = null;
         return;
       }
       const scale = Number((event as unknown as { scale?: number }).scale);
@@ -436,6 +458,9 @@ export default function AirportMap({
       safariGestureAnchor = null;
     };
 
+    container.addEventListener("touchstart", markTouchPinch, { passive: true });
+    container.addEventListener("touchmove", markTouchPinch, { passive: true });
+    container.addEventListener("touchend", markTouchPinch, { passive: true });
     container.addEventListener("wheel", handleWheel, {
       passive: false,
       capture: true,
@@ -458,6 +483,9 @@ export default function AirportMap({
     return () => {
       if (wheelRafId) window.cancelAnimationFrame(wheelRafId);
       map.off("zoomend", stepTowardNotchTarget);
+      container.removeEventListener("touchstart", markTouchPinch);
+      container.removeEventListener("touchmove", markTouchPinch);
+      container.removeEventListener("touchend", markTouchPinch);
       container.removeEventListener("wheel", handleWheel, {
         capture: true,
       });
@@ -599,6 +627,9 @@ export default function AirportMap({
         : focalCenter;
     };
     const setOffsetAwareView = () => {
+      if ((map as any)._animatingZoom || (map.touchZoom as any)?._zooming) {
+        return;
+      }
       const { targetCenter, activeZoom } = resolveOffsetAwareView(
         resolveCurrentFocalPosition(),
       );
@@ -627,62 +658,72 @@ export default function AirportMap({
     const handlePageShow = (event: PageTransitionEvent) => {
       if (event.persisted) setOffsetAwareView();
     };
-    let lastVisualPosition: { lat: number; lon: number } | null = null;
-    const unsubscribeMotion = focalVisualPositionRef
-      ? subscribeAircraftMotionFrame((now) => {
-          const keepsAnimating = () =>
-            shouldAnimateAircraftVisualPosition(focalMotionRef?.current, now);
-          const visualPosition = focalVisualPositionRef.current;
-          const lat = Number(visualPosition?.lat);
-          const lon = Number(visualPosition?.lon);
-          if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
-            return keepsAnimating();
-          }
-          if (
-            lastVisualPosition &&
-            Math.abs(lastVisualPosition.lat - lat) < 0.00000001 &&
-            Math.abs(lastVisualPosition.lon - lon) < 0.00000001
-          ) {
-            return keepsAnimating();
-          }
-          if ((map as any)._animatingZoom || (map.touchZoom as any)?._zooming) {
-            return keepsAnimating();
-          }
-          lastVisualPosition = { lat, lon };
-          const { targetCenter } = resolveOffsetAwareView({ lat, lon });
-          const targetPoint = map.latLngToContainerPoint(targetCenter);
-          const centerPoint = map.getSize().divideBy(2);
-          const offset = targetPoint.subtract(centerPoint);
-          if (offset.x || offset.y) {
-            map.panBy(offset, { animate: false, noMoveStart: true });
-          }
-          return keepsAnimating();
-        })
-      : null;
     document.addEventListener("visibilitychange", handleVisibility);
     window.addEventListener("pageshow", handlePageShow);
 
     return () => {
       window.clearTimeout(transitionSettleTimer);
-      unsubscribeMotion?.();
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("pageshow", handlePageShow);
     };
   }, [
-    focalMotionRef,
-    focalMotionKey,
-    focalVisualPositionRef,
     focalVisualPositionRef || glidesFocal ? null : focalCenter,
     glidesFocal,
     followsCenter,
     zoom,
   ]);
 
+  // Keep the camera panning smoothly with the focal aircraft's 60/120fps visual
+  // motion without re-running setView() on every 10s poll (`focalMotionKey`),
+  // which otherwise interrupts active pinch/wheel zoom gestures.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !followsCenter || !focalVisualPositionRef) return undefined;
+    let lastVisualPosition: { lat: number; lon: number } | null = null;
+    return subscribeAircraftMotionFrame((now) => {
+      const keepsAnimating = () =>
+        shouldAnimateAircraftVisualPosition(focalMotionRef?.current, now);
+      const visualPosition = focalVisualPositionRef.current;
+      const lat = Number(visualPosition?.lat);
+      const lon = Number(visualPosition?.lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+        return keepsAnimating();
+      }
+      if (
+        lastVisualPosition &&
+        Math.abs(lastVisualPosition.lat - lat) < 0.00000001 &&
+        Math.abs(lastVisualPosition.lon - lon) < 0.00000001
+      ) {
+        return keepsAnimating();
+      }
+      if ((map as any)._animatingZoom || (map.touchZoom as any)?._zooming) {
+        return keepsAnimating();
+      }
+      lastVisualPosition = { lat, lon };
+      const occlusionWidth = followOcclusionWidthRef.current;
+      const activeZoom = map.getZoom();
+      const targetCenter =
+        occlusionWidth > 0
+          ? getOffsetMapCenter(map, { lat, lon }, activeZoom, occlusionWidth)
+          : ([lat, lon] as any);
+      const targetPoint = map.latLngToContainerPoint(targetCenter);
+      const centerPoint = map.getSize().divideBy(2);
+      const offset = targetPoint.subtract(centerPoint);
+      if (offset.x || offset.y) {
+        map.panBy(offset, { animate: false, noMoveStart: true });
+      }
+      return keepsAnimating();
+    });
+  }, [focalMotionRef, focalMotionKey, focalVisualPositionRef, followsCenter, mapInstance]);
+
   useEffect(() => {
     const map = mapRef.current;
     const glide = focalGlideRef.current;
     if (!map || !followsCenter || !focalGlideKey || !glide) return undefined;
     const panToGlideTarget = () => {
+      if ((map as any)._animatingZoom || (map.touchZoom as any)?._zooming) {
+        return;
+      }
       const remainingMs = glide.startedAt + glide.durationMs - Date.now();
       const occlusionWidth = followOcclusionWidthRef.current;
       const targetCenter =

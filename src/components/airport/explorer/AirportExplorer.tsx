@@ -207,7 +207,12 @@ function AirportExplorerContent({
     if (!airportMapInstance || airportProfile.lat == null || airportProfile.lon == null) {
       return;
     }
-    airportMapInstance.setView([airportProfile.lat, airportProfile.lon], mapZoom, {
+    const activeZoom =
+      typeof airportMapInstance.getZoom === "function" &&
+      Number.isFinite(airportMapInstance.getZoom())
+        ? airportMapInstance.getZoom()
+        : mapZoom;
+    airportMapInstance.setView([airportProfile.lat, airportProfile.lon], activeZoom, {
       animate: true,
     });
   }, [airportMapInstance, airportProfile.lat, airportProfile.lon, mapZoom]);
