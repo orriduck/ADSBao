@@ -6,6 +6,7 @@ import { TabBar, Toolbar, type TabBarItem } from "glisse";
 import Dropdown, { type DropdownEntry } from "@/components/ui/dropdown/Dropdown";
 import LanguageSwitch from "@/components/app-shell/LanguageSwitch";
 import ThemeToggle from "@/components/app-shell/ThemeToggle";
+import { useAppRefreshToolbarItem } from "@/components/app-shell/AppRefreshButton";
 import { buildPageNavigationHref } from "@/models/app/navigationModel";
 import { getLocaleMenuItems } from "@/models/app/i18nModel";
 import { useClientDeviceProfile } from "@/hooks/useClientDeviceProfile";
@@ -49,6 +50,7 @@ function PageNavigationDock() {
 
   const dockRef = useRef<HTMLDivElement>(null);
   const [displayOpen, setDisplayOpen] = useState(false);
+  const refreshItem = useAppRefreshToolbarItem();
 
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
   useEffect(() => {
@@ -70,6 +72,7 @@ function PageNavigationDock() {
             navigate(buildPageNavigationHref(item.href, locale)),
         };
       }),
+      ...(refreshItem.hasUpdate ? [[refreshItem]] : []),
       <LanguageSwitch key="language" menuAlign="right" />,
       <ThemeToggle
         key="theme"
@@ -80,7 +83,7 @@ function PageNavigationDock() {
         menuAlign="right"
       />,
     ],
-    [activeHref, locale, navigate, selectTheme, t, themeIconKey, themePreference, themeTitle],
+    [activeHref, locale, navigate, refreshItem, selectTheme, t, themeIconKey, themePreference, themeTitle],
   );
 
   const displayMenuEntries = useMemo<DropdownEntry[]>(() => {
@@ -102,19 +105,26 @@ function PageNavigationDock() {
         };
       },
     );
-    return [...localeEntries, "separator", ...themeEntries];
-  }, [locale, t, themePreference]);
+    const refreshEntry: DropdownEntry = {
+      id: "refresh",
+      label: refreshItem.label,
+      textValue: refreshItem.label,
+      icon: refreshItem.icon,
+    };
+    return [refreshEntry, "separator", ...localeEntries, "separator", ...themeEntries];
+  }, [locale, refreshItem.icon, refreshItem.label, t, themePreference]);
 
   const handleDisplayMenuSelect = useCallback(
     (id: string) => {
-      if (id.startsWith("locale:")) setLocale(id.slice("locale:".length));
+      if (id === "refresh") refreshItem.onSelect();
+      else if (id.startsWith("locale:")) setLocale(id.slice("locale:".length));
       else if (id.startsWith("theme:")) selectTheme(id.slice("theme:".length));
     },
-    [selectTheme, setLocale],
+    [refreshItem, selectTheme, setLocale],
   );
 
-  const mobileTabItems = useMemo<TabBarItem[]>(
-    () => [
+  const mobileTabItems = useMemo<TabBarItem[]>(() => {
+    const items: TabBarItem[] = [
       ...PAGE_ITEMS.map((item) => {
         const Icon = item.Icon;
         return {
@@ -128,9 +138,16 @@ function PageNavigationDock() {
         label: <span className="sr-only">{t("map.settings")}</span>,
         icon: <SlidersHorizontal strokeWidth={1.8} aria-hidden />,
       },
-    ],
-    [t],
-  );
+    ];
+    if (refreshItem.hasUpdate) {
+      items.push({
+        value: "refresh",
+        label: <span className="sr-only">{refreshItem.label}</span>,
+        icon: refreshItem.icon,
+      });
+    }
+    return items;
+  }, [refreshItem.hasUpdate, refreshItem.icon, refreshItem.label, t]);
 
   const activeMobileTab = displayOpen ? "display" : activeHref;
 
@@ -143,6 +160,11 @@ function PageNavigationDock() {
 
   const handleMobileTabChange = useCallback(
     (value: string) => {
+      if (value === "refresh") {
+        setDisplayOpen(false);
+        refreshItem.onSelect();
+        return;
+      }
       if (value === "display") {
         setDisplayOpen((open) => !open);
         return;
@@ -150,7 +172,7 @@ function PageNavigationDock() {
       setDisplayOpen(false);
       navigate(buildPageNavigationHref(value, locale));
     },
-    [locale, navigate],
+    [locale, navigate, refreshItem],
   );
 
   const dock = (
