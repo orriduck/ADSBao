@@ -1,27 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  normalizeAdsbAircraft,
-} from "@/models/aircraft/aircraftPositionsModel";
+import { AIRCRAFT_TRAFFIC_CONFIG, AVIATION_PROXY_BASES } from "@/config/aviation";
+import { normalizeAdsbAircraft } from "@/models/aircraft/aircraftPositionsModel";
 import { shouldShowAircraftLoadingOverlay } from "@/models/aircraft/aircraftLoadingOverlayModel";
 import { resolveTrackedAircraftStatusUpdatedDate } from "@/models/aircraft/trackedAircraftStatusModel";
 import { shouldAcceptTrackedPositionFrame } from "@/models/aircraft/freshTrackedFrameModel";
 import { fetchFreshTrackedAircraftPayload } from "@/api/freshTrackedAircraftRequest";
+import { createAircraftPositionClient } from "@/api/aircraftPositionClient";
+import { airportApiClient } from "@/api";
 import { normalizeRealtimeAircraftPayload } from "@/mechanisms/realtime/normalizeRealtimePayload";
 import { resolveRealtimeStatusLabel } from "@/mechanisms/realtime/realtimeStatusModel";
 import {
-  buildNearbyCallsignRequest,
-  buildNearbyCoordinateRequest,
-} from "@/mechanisms/realtime/nearbySseRequests";
-import {
-  hasNearbyAircraftPayload,
-  hasNearbyFocusPayload,
-  readNearbyAirportsUpdate,
-} from "@/mechanisms/realtime/nearbySsePayloadModel";
-import { useNearbySseChannel } from "./useNearbySseChannel";
+  getTrafficPoller,
+  type TrafficPollState,
+} from "@/mechanisms/realtime/TrafficPoller";
 
-// Callsign streams use a dedicated focus payload but the service may return
-// either the legacy `{ ac: [] }` shape or one aircraft record. Keep the UI
-// adapter deliberately tolerant while making the SSE envelope strict.
 function normalizeTrackedPayload(payload: unknown) {
   const normalized = normalizeRealtimeAircraftPayload(payload);
   if (
@@ -48,6 +40,21 @@ function normalizeNearbyAircraft(payload: unknown, receiveTime: number) {
   );
 }
 
+function roundGridCoordinate(value: number) {
+  const scaled = value / 0.01;
+  const rounded = scaled < 0 ? Math.ceil(scaled - 0.5) : Math.floor(scaled + 0.5);
+  const result = rounded * 0.01;
+  return Object.is(result, -0) ? 0 : result;
+}
+
+async function fetchTrackedCallsignPayload(callsign: string) {
+  const response = await fetch(
+    `${AVIATION_PROXY_BASES.aircraftCallsign}/${encodeURIComponent(callsign)}`,
+  );
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}
+
 export function useTrackedAircraft(
   callsign: unknown,
   {
@@ -62,21 +69,8 @@ export function useTrackedAircraft(
 ) {
   const hasActiveQuery = Boolean(callsign);
   const normalizedCallsign = String(callsign || "").trim().toUpperCase();
-  const nearbyRequest = useMemo(
-    () => buildNearbyCallsignRequest(normalizedCallsign),
-    [normalizedCallsign],
-  );
-  const bootstrapRequest = useMemo(
-    () => buildNearbyCoordinateRequest({
-      lat: bootstrapAircraft?.lat,
-      lon: bootstrapAircraft?.lon,
-    }),
-    [bootstrapAircraft?.lat, bootstrapAircraft?.lon],
-  );
-  const realtime = useNearbySseChannel({
-    request: nearbyRequest,
-    enabled: hasActiveQuery,
-  });
+  const callsignPollKey = normalizedCallsign ? `callsign:${normalizedCallsign}` : "";
+
   const [aircraft, setAircraft] = useState<any>(null);
   const [feedSource, setFeedSource] = useState("");
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
@@ -85,6 +79,7 @@ export function useTrackedAircraft(
   const [freshStartSettled, setFreshStartSettled] = useState(false);
   const [freshPositionBoundaryMs, setFreshPositionBoundaryMs] = useState<number | null>(null);
   const [pollVersion, setPollVersion] = useState(0);
+  const [pollState, setPollState] = useState<TrafficPollState>("loading");
   const [nearbyAircraft, setNearbyAircraft] = useState<any[]>(
     () => bootstrapNearbyAircraft || [],
   );
@@ -92,14 +87,12 @@ export function useTrackedAircraft(
   const [nearbyContextSettled, setNearbyContextSettled] = useState(
     () => Boolean(bootstrapNearbyAircraft?.length),
   );
-  const bootstrapRealtime = useNearbySseChannel({
-    request: bootstrapRequest,
-    enabled: hasActiveQuery && !nearbyContextSettled,
-  });
+
   const activeCallsignRef = useRef(normalizedCallsign);
   const acceptedPositionTimeRef = useRef<number | null>(null);
   const freshPositionBoundaryRef = useRef<number | null>(null);
-  const retry = realtime.retry;
+  const loadedAirportGridRef = useRef("");
+
   const applyTrackedPayload = useCallback(
     (
       payloadInput: unknown,
@@ -192,6 +185,7 @@ export function useTrackedAircraft(
       setFreshStartSettled(false);
       acceptedPositionTimeRef.current = null;
       freshPositionBoundaryRef.current = null;
+      loadedAirportGridRef.current = "";
       setFreshPositionBoundaryMs(null);
       activeCallsignRef.current = "";
       return;
@@ -211,13 +205,12 @@ export function useTrackedAircraft(
       setFreshStartSettled(false);
       acceptedPositionTimeRef.current = null;
       freshPositionBoundaryRef.current = null;
+      loadedAirportGridRef.current = "";
       setFreshPositionBoundaryMs(null);
     }
   }, [bootstrapNearbyAircraft, callsign, normalizedCallsign]);
 
-  // A tracked flight never adopts the airport list item's coordinate as its
-  // current position. It begins with one no-store, paid-first callsign query;
-  // only then may the ongoing SSE stream supply later fresh fixes.
+  // Initial fresh lookup on mount
   useEffect(() => {
     if (!normalizedCallsign) return undefined;
     let active = true;
@@ -242,66 +235,107 @@ export function useTrackedAircraft(
     };
   }, [applyTrackedPayload, normalizedCallsign]);
 
+  // Ongoing foreground callsign polling (pauses automatically when tab is hidden)
   useEffect(() => {
-    const event = bootstrapRealtime.event;
-    if (!callsign || !event || !hasNearbyAircraftPayload(event.data)) return;
-    const fetchedAt = Date.parse(event.fetchedAt);
-    const receiveTime = Number.isFinite(fetchedAt) ? fetchedAt : Date.now();
-    setNearbyAircraft(normalizeNearbyAircraft(
-      (event.data as Record<string, any>)?.aircraft,
-      receiveTime,
-    ));
-    setNearbyContextSettled(true);
-  }, [bootstrapRealtime.event, callsign]);
-
-  useEffect(() => {
-    const event = realtime.event;
-    if (
-      !callsign ||
-      !event ||
-      (event.type !== "nearby:snapshot" &&
-        event.type !== "nearby:traffic" &&
-        event.type !== "nearby:status")
-    ) {
-      return;
-    }
-
-    const context = event.data as Record<string, any>;
-    const fetchedAt = Date.parse(event.fetchedAt);
-    const receiveTime = Number.isFinite(fetchedAt) ? fetchedAt : Date.now();
-    const airportUpdate = readNearbyAirportsUpdate(context);
-    if (airportUpdate) setNearbyAirports(airportUpdate);
-    const hasAircraft = hasNearbyAircraftPayload(context);
-    const nearbyPayload = normalizeRealtimeAircraftPayload(context?.aircraft);
-    if (hasAircraft) {
-      setNearbyAircraft(normalizeNearbyAircraft(context?.aircraft, receiveTime));
-      setNearbyContextSettled(true);
-    }
-    if (!freshStartSettled || !hasNearbyFocusPayload(context)) return;
-
-    applyTrackedPayload(context?.focus, {
-      source:
-        typeof context?.focus?.source === "string"
-          ? context.focus.source
-          : typeof nearbyPayload.source === "string"
-            ? nearbyPayload.source
-            : "",
-      fetchedAt: event.fetchedAt,
-      stale: event.stale === true,
+    if (!hasActiveQuery || !freshStartSettled || !callsignPollKey) return undefined;
+    const poller = getTrafficPoller();
+    return poller.subscribe({
+      key: callsignPollKey,
+      pollMs: AIRCRAFT_TRAFFIC_CONFIG.trackedPollMs,
+      backoffMaxMs: AIRCRAFT_TRAFFIC_CONFIG.pollBackoffMaxMs,
+      fetcher: () => fetchTrackedCallsignPayload(normalizedCallsign),
+      onFrame: ({ payload }) => {
+        if (activeCallsignRef.current !== normalizedCallsign) return;
+        applyTrackedPayload(payload, {
+          source: typeof payload?.source === "string" ? payload.source : "",
+          fetchedAt: typeof payload?.fetchedAt === "string" ? payload.fetchedAt : "",
+          stale: payload?.stale === true,
+        });
+      },
+      onError: (nextError) => {
+        if (activeCallsignRef.current !== normalizedCallsign) return;
+        setError(nextError);
+      },
+      onState: setPollState,
     });
-  }, [
-    applyTrackedPayload,
-    callsign,
-    freshStartSettled,
-    realtime.event,
-  ]);
+  }, [applyTrackedPayload, callsignPollKey, freshStartSettled, hasActiveQuery, normalizedCallsign]);
 
+  // Anchor coordinates for surrounding traffic & nearby airports
+  const anchorLat = Number.isFinite(Number(aircraft?.lat))
+    ? Number(aircraft.lat)
+    : Number.isFinite(Number(bootstrapAircraft?.lat))
+      ? Number(bootstrapAircraft?.lat)
+      : null;
+  const anchorLon = Number.isFinite(Number(aircraft?.lon))
+    ? Number(aircraft.lon)
+    : Number.isFinite(Number(bootstrapAircraft?.lon))
+      ? Number(bootstrapAircraft?.lon)
+      : null;
 
-  const waitingForRealtime =
-    hasActiveQuery && (!settled || (!freshStartSettled && realtime.fallbackActive));
+  const anchorGrid = useMemo(() => {
+    if (anchorLat == null || anchorLon == null) return null;
+    const gridLat = roundGridCoordinate(anchorLat);
+    const gridLon = roundGridCoordinate(anchorLon);
+    return {
+      lat: gridLat,
+      lon: gridLon,
+      key: `nearby:${gridLat.toFixed(2)}:${gridLon.toFixed(2)}`,
+    };
+  }, [anchorLat, anchorLon]);
+
+  // Poll surrounding 80nm traffic via stateless HTTP poller (shared across tabs, pauses when hidden)
+  useEffect(() => {
+    if (!hasActiveQuery || !anchorGrid) return undefined;
+    const client = createAircraftPositionClient();
+    const poller = getTrafficPoller();
+    const pollKey = `positions:${anchorGrid.key}:${AIRCRAFT_TRAFFIC_CONFIG.rangeNm}`;
+    return poller.subscribe({
+      key: pollKey,
+      pollMs: AIRCRAFT_TRAFFIC_CONFIG.trackedPollMs,
+      backoffMaxMs: AIRCRAFT_TRAFFIC_CONFIG.pollBackoffMaxMs,
+      fetcher: () =>
+        client.fetchNearbyAircraft({
+          lat: anchorGrid.lat,
+          lon: anchorGrid.lon,
+          distNm: AIRCRAFT_TRAFFIC_CONFIG.rangeNm,
+        }),
+      onFrame: ({ payload, receivedAt }) => {
+        setNearbyAircraft(normalizeNearbyAircraft(payload, receivedAt));
+        setNearbyContextSettled(true);
+      },
+    });
+  }, [anchorGrid, hasActiveQuery]);
+
+  // Load nearby airports from D1 once per grid cell change
+  useEffect(() => {
+    if (!hasActiveQuery || !anchorGrid) return undefined;
+    if (loadedAirportGridRef.current === anchorGrid.key) return undefined;
+    loadedAirportGridRef.current = anchorGrid.key;
+    let active = true;
+    void airportApiClient
+      .fetchNearby({
+        lat: anchorGrid.lat,
+        lon: anchorGrid.lon,
+        radiusNm: AIRCRAFT_TRAFFIC_CONFIG.rangeNm,
+        limit: 100,
+      })
+      .then((airports) => {
+        if (active && Array.isArray(airports)) setNearbyAirports(airports);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [anchorGrid, hasActiveQuery]);
+
+  const retry = useCallback(() => {
+    if (callsignPollKey) getTrafficPoller().retry(callsignPollKey);
+  }, [callsignPollKey]);
+
+  const waitingForRealtime = hasActiveQuery && !settled;
   const realtimeStatus = resolveRealtimeStatusLabel({
-    available: realtime.available,
-    connectionState: realtime.state,
+    available: hasActiveQuery,
+    connectionState: pollState === "paused" ? "live" : pollState,
     settled,
   });
 
@@ -323,7 +357,7 @@ export function useTrackedAircraft(
     nearbyAircraft,
     nearbyAirports,
     nearbyContextSettled,
-    nearbyChannel: nearbyRequest?.channel || "",
+    nearbyChannel: normalizedCallsign ? `nearby:${normalizedCallsign}` : "",
     freshPositionBoundaryMs,
   };
 }

@@ -7,7 +7,7 @@ import {
 } from "./worker";
 
 assert.equal(isProxiedPath("/api/airport/KBOS"), true);
-assert.equal(isProxiedPath("/events/nearby/callsign/DAL1576"), true);
+assert.equal(isProxiedPath("/events/nearby/callsign/DAL1576"), false);
 assert.equal(isProxiedPath("/health"), true);
 assert.equal(isProxiedPath("/airport/KBOS"), false);
 
@@ -45,15 +45,12 @@ assert.equal(assetResponse.headers.get("x-robots-tag"), "noindex, nofollow");
 assert.ok(assetRequest instanceof Request);
 
 let proxiedRequest: Request | null = null;
-const upstreamResponse = new Response("stream", {
-  headers: { "Content-Type": "text/event-stream" },
-});
-const sseRequest = new Request(
-  "https://preview.example/events/nearby/callsign/DAL1576?locale=en",
-  { headers: { Accept: "text/event-stream" } },
+const upstreamResponse = Response.json({ ac: [] });
+const apiRequest = new Request(
+  "https://preview.example/api/proxy/aircraft/positions/42.37/-71.01/80",
 );
 const proxiedResponse = await handleRequest(
-  sseRequest,
+  apiRequest,
   {
     ...env,
     ADSBAO_BACKEND: {
@@ -65,15 +62,19 @@ const proxiedResponse = await handleRequest(
     },
   },
 );
-assert.equal(proxiedRequest, sseRequest);
+assert.equal(proxiedRequest, apiRequest);
 assert.equal(
   proxiedRequest?.url,
-  "https://preview.example/events/nearby/callsign/DAL1576?locale=en",
+  "https://preview.example/api/proxy/aircraft/positions/42.37/-71.01/80",
 );
-assert.equal(proxiedRequest?.headers.get("accept"), "text/event-stream");
-assert.equal(proxiedResponse.headers.get("content-type"), "text/event-stream");
 assert.equal(proxiedResponse.headers.get("x-robots-tag"), "noindex, nofollow");
-assert.equal(await proxiedResponse.text(), "stream");
+assert.deepEqual(await proxiedResponse.json(), { ac: [] });
+
+const retiredEventsResponse = await handleRequest(
+  new Request("https://preview.example/events/nearby/coordinates/42.37/-71.01"),
+  env,
+);
+assert.equal(retiredEventsResponse.status, 404);
 
 const unavailableResponse = await handleRequest(
   new Request("https://preview.example/health"),

@@ -21,7 +21,8 @@ export const AIRPORT_EXPLORER_UI_CONFIG = {
 };
 
 export const AIRCRAFT_TRAFFIC_CONFIG = {
-  pollMs: 3_000,
+  pollMs: 4_000,
+  trackedPollMs: 10_000,
   pollBackoffMaxMs: 30_000,
   // The airport explorer keeps one stable, airport-centred traffic circle.
   // Panning the map stays inside this retained data radius rather than

@@ -1,9 +1,10 @@
 export type Env = CloudflareWorkerEnv;
 
-const PROXIED_PREFIXES = ["/api/", "/events/"] as const;
-const PROXIED_EXACT_PATHS = new Set(["/api", "/events", "/health"]);
+const PROXIED_PREFIXES = ["/api/"] as const;
+const PROXIED_EXACT_PATHS = new Set(["/api", "/health"]);
 const RETIRED_NOT_FOUND_PATHS = new Set([
   "/ws",
+  "/events",
   "/sitemap.xml",
   "/sitemap_index.xml",
 ]);
@@ -14,6 +15,10 @@ export function isProxiedPath(pathname: string) {
     PROXIED_EXACT_PATHS.has(pathname) ||
     PROXIED_PREFIXES.some((prefix) => pathname.startsWith(prefix))
   );
+}
+
+function isRetiredPath(pathname: string) {
+  return RETIRED_NOT_FOUND_PATHS.has(pathname) || pathname.startsWith("/events/");
 }
 
 export function buildRuntimeEnvScript(env: Env) {
@@ -49,7 +54,7 @@ function withNoIndexHeader(response: Response) {
 export async function handleRequest(request: Request, env: Env) {
   const { pathname } = new URL(request.url);
 
-  if (RETIRED_NOT_FOUND_PATHS.has(pathname)) {
+  if (isRetiredPath(pathname)) {
     return new Response(null, {
       status: 404,
       headers: {

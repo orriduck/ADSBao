@@ -13,16 +13,12 @@ import {
 } from "@/models/aircraft/flightTrackingContextModel";
 import { createAircraftPositionClient } from "@/api/aircraftPositionClient";
 import { normalizeRealtimeAircraftPayload } from "@/mechanisms/realtime/normalizeRealtimePayload";
-import { resolveNextPollDelayMs } from "@/mechanisms/realtime/pollBackoffModel";
 import { shouldResetNearMeRefreshContent } from "@/models/airport/nearMeRefreshModel";
-import { buildNearbyCoordinateRequest } from "@/mechanisms/realtime/nearbySseRequests";
 import {
-  hasAircraftPayload,
-  hasNearbyAircraftPayload,
-  readNearbyAirportsUpdate,
-} from "@/mechanisms/realtime/nearbySsePayloadModel";
+  getTrafficPoller,
+  type TrafficPollState,
+} from "@/mechanisms/realtime/TrafficPoller";
 import { resolveRealtimeStatusLabel } from "@/mechanisms/realtime/realtimeStatusModel";
-import { useNearbySseChannel } from "./useNearbySseChannel";
 
 const MAX_AIRCRAFT_RANGE_NM = 250;
 
@@ -31,6 +27,13 @@ const normalizeAircraftRangeNm = (value: unknown) => {
   if (!Number.isFinite(number)) return AIRCRAFT_TRAFFIC_CONFIG.rangeNm;
   return Math.max(1, Math.min(MAX_AIRCRAFT_RANGE_NM, number));
 };
+
+function roundGridCoordinate(value: number) {
+  const scaled = value / 0.01;
+  const rounded = scaled < 0 ? Math.ceil(scaled - 0.5) : Math.floor(scaled + 0.5);
+  const result = rounded * 0.01;
+  return Object.is(result, -0) ? 0 : result;
+}
 
 function sourceFromAircraftPayload(payload: Record<string, any>) {
   if (typeof payload.source === "string" && payload.source.trim()) {
@@ -41,6 +44,12 @@ function sourceFromAircraftPayload(payload: Record<string, any>) {
 
 function statusFromAircraftPayload(payload: Record<string, any>) {
   return payload.stale === true ? "infer" : "live";
+}
+
+function hasAircraftPayload(payload: unknown): payload is Record<string, any> {
+  if (!payload || typeof payload !== "object") return false;
+  const record = payload as Record<string, unknown>;
+  return Array.isArray(record.ac) || Array.isArray(record.aircraft);
 }
 
 export function useAircraftPositions(
@@ -61,50 +70,35 @@ export function useAircraftPositions(
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [feedStatus, setFeedStatus] = useState("live");
   const [feedSource, setFeedSource] = useState("");
-  const [nearbyAirports, setNearbyAirports] = useState<any[]>([]);
+  const [pollState, setPollState] = useState<TrafficPollState>("loading");
   const [channelRefreshPending, setChannelRefreshPending] = useState(false);
   const traceTrackerRef = useRef(createAircraftTraceTracker());
   const channelKeyRef = useRef("");
   const settledRef = useRef(false);
-  const realtimeFrameRef = useRef({
-    channel: "",
-    sequence: 0,
-    revision: 0,
-  });
 
   useEffect(() => {
     settledRef.current = settled;
   }, [settled]);
 
-  const nearbyRequest = useMemo(() => {
-    if (!hasActiveQuery) return null;
-    return buildNearbyCoordinateRequest({
-      lat: queryLat,
-      lon: queryLon,
-    });
+  const channel = useMemo(() => {
+    if (!hasActiveQuery || queryLat == null || queryLon == null) return "";
+    const gridLat = roundGridCoordinate(queryLat);
+    const gridLon = roundGridCoordinate(queryLon);
+    return `nearby:${gridLat.toFixed(2)}:${gridLon.toFixed(2)}`;
   }, [hasActiveQuery, queryLat, queryLon]);
 
-  const realtime = useNearbySseChannel({
-    request: nearbyRequest,
-    enabled: hasActiveQuery && realtimeEnabled,
-  });
-  const channelKey = nearbyRequest?.key || "";
+  const channelKey = channel ? `positions:${channel}:${distNm}` : "";
 
   useEffect(() => {
     if (!hasActiveQuery) {
       channelKeyRef.current = "";
-      realtimeFrameRef.current = {
-        channel: "",
-        sequence: 0,
-        revision: realtimeFrameRef.current.revision + 1,
-      };
       traceTrackerRef.current.clear();
       setAircraft([]);
       setSettled(false);
       setLastUpdated(null);
       setFeedStatus("live");
       setFeedSource("");
-      setNearbyAirports([]);
+      setPollState("loading");
       setChannelRefreshPending(false);
       return;
     }
@@ -115,11 +109,6 @@ export function useAircraftPositions(
         hasSettledContent: settledRef.current,
       });
       channelKeyRef.current = channelKey;
-      realtimeFrameRef.current = {
-        channel: nearbyRequest?.channel || "",
-        sequence: 0,
-        revision: realtimeFrameRef.current.revision + 1,
-      };
       setChannelRefreshPending(true);
       if (resetContent) {
         traceTrackerRef.current.clear();
@@ -128,99 +117,33 @@ export function useAircraftPositions(
         setLastUpdated(null);
         setFeedStatus("live");
         setFeedSource("");
-        setNearbyAirports([]);
       }
     }
-  }, [channelKey, hasActiveQuery]);
+  }, [channelKey, hasActiveQuery, retainPreviousOnChannelChange]);
 
   useEffect(() => {
-    const event = realtime.event;
-    if (
-      !hasActiveQuery ||
-      !event ||
-      (event.type !== "nearby:snapshot" &&
-        event.type !== "nearby:traffic" &&
-        event.type !== "nearby:status")
-    ) {
-      return;
-    }
+    if (!hasActiveQuery || !realtimeEnabled || !channelKey) return undefined;
 
-    const expectedChannel = nearbyRequest?.channel || "";
-    if (!expectedChannel || event.channel !== expectedChannel) return;
-
-    const previousFrame = realtimeFrameRef.current;
-    const sequence = Number(event.sequence) || 0;
-    if (
-      previousFrame.channel === expectedChannel &&
-      sequence > 0 &&
-      previousFrame.sequence > 0 &&
-      sequence <= previousFrame.sequence
-    ) {
-      return;
-    }
-    realtimeFrameRef.current = {
-      channel: expectedChannel,
-      sequence: sequence > 0 ? sequence : previousFrame.sequence,
-      revision: previousFrame.revision,
-    };
-
-    const context = event.data as Record<string, any>;
-    const airportUpdate = readNearbyAirportsUpdate(context);
-    if (airportUpdate) setNearbyAirports(airportUpdate);
-    if (!hasNearbyAircraftPayload(context)) return;
-    realtimeFrameRef.current = {
-      ...realtimeFrameRef.current,
-      revision: realtimeFrameRef.current.revision + 1,
-    };
-    const payload = normalizeRealtimeAircraftPayload(context?.aircraft);
-    const fetchedAt = Date.parse(event.fetchedAt);
-    const receiveTime = Number.isFinite(fetchedAt) ? fetchedAt : Date.now();
-    const snapshot = normalizeAircraftSnapshot({ json: payload, receiveTime });
-    const nextAircraft = traceTrackerRef.current.update(snapshot, receiveTime);
-    setAircraft(nextAircraft);
-    setFeedStatus(event.stale ? "infer" : "live");
-    setFeedSource(typeof payload.source === "string" ? payload.source : "");
-    const statusUpdatedDate = resolveLastSuccessfulPositionDate(snapshot);
-    if (statusUpdatedDate) {
-      setLastUpdated((prev) =>
-        prev && prev.getTime() === statusUpdatedDate.getTime()
-          ? prev
-          : statusUpdatedDate,
-      );
-    }
-    setChannelRefreshPending(false);
-    setSettled(true);
-  }, [hasActiveQuery, nearbyRequest?.channel, realtime.event]);
-
-  useEffect(() => {
-    if (!hasActiveQuery || !realtime.fallbackActive) return undefined;
-
-    let cancelled = false;
-    let timer: number | null = null;
-    let consecutiveFailures = 0;
     const client = createAircraftPositionClient();
+    const poller = getTrafficPoller();
+    const requestChannel = channelKey;
 
-    const load = async () => {
-      try {
-        const requestChannel = channelKey;
-        const realtimeRevisionAtStart = realtimeFrameRef.current.revision;
-        const rawPayload = await client.fetchNearbyAircraft({
+    return poller.subscribe({
+      key: requestChannel,
+      pollMs: AIRCRAFT_TRAFFIC_CONFIG.pollMs,
+      backoffMaxMs: AIRCRAFT_TRAFFIC_CONFIG.pollBackoffMaxMs,
+      fetcher: () =>
+        client.fetchNearbyAircraft({
           lat: queryLat,
           lon: queryLon,
           distNm,
-        });
-        if (
-          cancelled ||
-          channelKeyRef.current !== requestChannel ||
-          realtimeFrameRef.current.revision !== realtimeRevisionAtStart
-        ) {
-          return;
-        }
+        }),
+      onFrame: ({ payload: rawPayload, receivedAt }) => {
+        if (channelKeyRef.current !== requestChannel) return;
         if (!hasAircraftPayload(rawPayload)) return;
         const payload = normalizeRealtimeAircraftPayload(rawPayload);
-        const receiveTime = Date.now();
-        const snapshot = normalizeAircraftSnapshot({ json: payload, receiveTime });
-        const nextAircraft = traceTrackerRef.current.update(snapshot, receiveTime);
+        const snapshot = normalizeAircraftSnapshot({ json: payload, receiveTime: receivedAt });
+        const nextAircraft = traceTrackerRef.current.update(snapshot, receivedAt);
         setAircraft(nextAircraft);
         setFeedStatus(statusFromAircraftPayload(payload));
         setFeedSource(sourceFromAircraftPayload(payload));
@@ -232,46 +155,19 @@ export function useAircraftPositions(
               : statusUpdatedDate,
           );
         }
+        setChannelRefreshPending(false);
         setSettled(true);
-        consecutiveFailures = 0;
-      } catch (error) {
-        if (!cancelled) {
-          consecutiveFailures += 1;
-          setFeedStatus("error");
-          setChannelRefreshPending(false);
-          setSettled(true);
-          console.warn("[aircraft-positions] realtime fallback failed", error);
-        }
-      } finally {
-        if (!cancelled) {
-          // Exponential backoff on repeated failures so an unavailable or
-          // rate-limited upstream is not hammered at the live cadence.
-          timer = window.setTimeout(
-            load,
-            resolveNextPollDelayMs({
-              baseMs: AIRCRAFT_TRAFFIC_CONFIG.pollMs,
-              maxMs: AIRCRAFT_TRAFFIC_CONFIG.pollBackoffMaxMs,
-              consecutiveFailures,
-            }),
-          );
-        }
-      }
-    };
-
-    void load();
-
-    return () => {
-      cancelled = true;
-      if (timer != null) window.clearTimeout(timer);
-    };
-  }, [
-    channelKey,
-    distNm,
-    hasActiveQuery,
-    queryLat,
-    queryLon,
-    realtime.fallbackActive,
-  ]);
+      },
+      onError: (error) => {
+        if (channelKeyRef.current !== requestChannel) return;
+        setFeedStatus("error");
+        setChannelRefreshPending(false);
+        setSettled(true);
+        console.warn("[aircraft-positions] traffic poll failed", error);
+      },
+      onState: setPollState,
+    });
+  }, [channelKey, distNm, hasActiveQuery, queryLat, queryLon, realtimeEnabled]);
 
   const waitingForRealtime = hasActiveQuery && channelRefreshPending;
   const initialLoading =
@@ -281,8 +177,8 @@ export function useAircraftPositions(
       hasSettledContent: settled,
     });
   const realtimeStatus = resolveRealtimeStatusLabel({
-    available: realtime.available,
-    connectionState: realtime.state,
+    available: hasActiveQuery && realtimeEnabled,
+    connectionState: pollState === "paused" ? "live" : pollState,
     settled,
   });
 
@@ -297,9 +193,9 @@ export function useAircraftPositions(
     lastUpdated,
     feedStatus,
     feedSource,
-    realtimeActive: realtime.connected && !realtime.fallbackActive,
+    realtimeActive: pollState === "live" || pollState === "stale",
     realtimeStatus,
-    nearbyAirports,
-    nearbyChannel: nearbyRequest?.channel || "",
+    nearbyAirports: [] as any[],
+    nearbyChannel: channel,
   };
 }

@@ -5,6 +5,7 @@ import {
   type TrackingObservation,
   type TrackingRun,
 } from "@/api";
+import { AIRCRAFT_TRAFFIC_CONFIG } from "@/config/aviation";
 import { flightTrackingService } from "@/services";
 
 const TRACKING_REFRESH_MS = 10_000;
@@ -19,6 +20,8 @@ export function useTrackingRun(callsign: string) {
   useEffect(() => {
     let disposed = false;
     let timer = 0;
+    let hiddenTimer = 0;
+    let paused = typeof document !== "undefined" ? document.hidden : false;
     let inFlight: Promise<void> | null = null;
     let currentRun: TrackingRun | null = null;
     let currentCursor = "";
@@ -56,15 +59,57 @@ export function useTrackingRun(callsign: string) {
       return inFlight;
     };
     refreshRef.current = load;
-    const tick = async () => {
-      await load();
-      if (!disposed) timer = window.setTimeout(tick, TRACKING_REFRESH_MS);
+
+    const scheduleNext = () => {
+      if (disposed || paused) return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(tick, TRACKING_REFRESH_MS);
     };
-    void tick();
+
+    const tick = async () => {
+      if (disposed || paused) return;
+      await load();
+      scheduleNext();
+    };
+
+    const onVisibilityChange = () => {
+      if (typeof document === "undefined") return;
+      if (document.hidden) {
+        if (hiddenTimer || paused) return;
+        hiddenTimer = window.setTimeout(() => {
+          hiddenTimer = 0;
+          if (!document.hidden) return;
+          paused = true;
+          window.clearTimeout(timer);
+          timer = 0;
+        }, AIRCRAFT_TRAFFIC_CONFIG.hiddenPollGraceMs);
+        return;
+      }
+      if (hiddenTimer) {
+        window.clearTimeout(hiddenTimer);
+        hiddenTimer = 0;
+      }
+      if (paused) {
+        paused = false;
+        void tick();
+      }
+    };
+
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", onVisibilityChange);
+    }
+    if (!paused) {
+      void tick();
+    }
+
     return () => {
       disposed = true;
       controller.abort();
       window.clearTimeout(timer);
+      window.clearTimeout(hiddenTimer);
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+      }
       refreshRef.current = async () => undefined;
     };
   }, [callsign]);
