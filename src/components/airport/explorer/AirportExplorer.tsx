@@ -689,8 +689,7 @@ function AirportExplorerContent({
             {...toolbarContextProps}
           />
 
-          {!sidebarOpen &&
-          !mapMainContentLoading ? (
+          {!mapMainContentLoading ? (
             <MobilePrimaryContextPill
               mode={nearMe ? "nearMe" : "airport"}
               open={sidebarOpen}
