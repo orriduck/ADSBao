@@ -155,7 +155,7 @@ const createTextResponse = (
 }
 
 {
-  assert.equal(AIRCRAFT_TRAFFIC_CONFIG.pollMs, 3_000);
+  assert.equal(AIRCRAFT_TRAFFIC_CONFIG.pollMs, 4_000);
 }
 
 {

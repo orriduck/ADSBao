@@ -10,7 +10,6 @@ import {
   type TrackingRunSnapshot,
 } from "./trackingRunClient";
 import { fetchReverseGeocode, type ReverseGeocodeResult } from "./reverseGeocodeClient";
-import { getNearbySseClient, NearbySseClient } from "./nearbySseClient";
 
 export class AirportApiClient extends BaseApiClient {
   private readonly directory = airportDirectoryClient;
@@ -80,8 +79,6 @@ export const reverseGeocodeApiClient = new ReverseGeocodeApiClient();
 
 export {
   BaseApiClient,
-  NearbySseClient,
-  getNearbySseClient,
   createAirportDirectoryClient,
   type TrackingRun,
   type TrackingObservation,
