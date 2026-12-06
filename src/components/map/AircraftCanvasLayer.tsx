@@ -194,6 +194,22 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
   // No path layers ride on this renderer.
   _updatePaths() {},
 
+  // During continuous pinch / live zoom (before finger release), Leaflet's
+  // default L.Renderer._onZoom() CSS-scales this._container by
+  // 2^(currentZoom - startZoom), which blows aircraft glyphs and callsigns up
+  // to huge sizes until zoomend. Redrawing at 1:1 scale on every live zoom
+  // frame keeps every aircraft at its zoom-appropriate pixel size throughout
+  // the gesture.
+  _onZoom() {
+    const map = this._map;
+    if (!map || !map._loaded || !map._mapPane) return;
+    if (map._animatingZoom) {
+      (L as any).Renderer.prototype._onZoom.call(this);
+      return;
+    }
+    this._update();
+  },
+
   _onZoomEnd() {
     this._update();
   },
@@ -224,21 +240,25 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
     const canvas2d = this._canvas2d;
     const glCanvas = this._glCanvas;
     (L as any).DomUtil.setPosition(wrap, b.min);
-    wrap.style.width = `${size.x}px`;
-    wrap.style.height = `${size.y}px`;
+    const widthCss = `${size.x}px`;
+    const heightCss = `${size.y}px`;
+    if (wrap.style.width !== widthCss) wrap.style.width = widthCss;
+    if (wrap.style.height !== heightCss) wrap.style.height = heightCss;
 
     const pxW = Math.round(dpr * size.x);
     const pxH = Math.round(dpr * size.y);
-    canvas2d.width = pxW;
-    canvas2d.height = pxH;
-    canvas2d.style.width = `${size.x}px`;
-    canvas2d.style.height = `${size.y}px`;
+    if (canvas2d.width !== pxW || canvas2d.height !== pxH) {
+      canvas2d.width = pxW;
+      canvas2d.height = pxH;
+      canvas2d.style.width = widthCss;
+      canvas2d.style.height = heightCss;
+    }
 
-    if (glCanvas) {
+    if (glCanvas && (glCanvas.width !== pxW || glCanvas.height !== pxH)) {
       glCanvas.width = pxW;
       glCanvas.height = pxH;
-      glCanvas.style.width = `${size.x}px`;
-      glCanvas.style.height = `${size.y}px`;
+      glCanvas.style.width = widthCss;
+      glCanvas.style.height = heightCss;
     }
 
     const ctx = this._ctx;
@@ -328,14 +348,14 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
   _render(now: number) {
     const ctx = this._ctx;
     const b = this._bounds;
-    if (!ctx || !b) return;
+    const map = this._map;
+    if (!ctx || !b || !map || map._animatingZoom) return;
     const t0 =
       typeof performance !== "undefined" ? performance.now() : Date.now();
     const size = b.getSize();
     ctx.clearRect(b.min.x, b.min.y, size.x, size.y);
 
-    const map = this._map;
-    const zoom = typeof map?.getZoom === "function" ? map.getZoom() : undefined;
+    const zoom = typeof map.getZoom === "function" ? map.getZoom() : undefined;
     const palette: AircraftCanvasPalette = this._palette;
     const sun: SunPosition | null = this._sun ?? null;
     const look: AircraftModelLook = resolveAircraftModelLook(
