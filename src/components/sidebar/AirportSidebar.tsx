@@ -93,12 +93,16 @@ export default function AirportSidebar({
   // empty React element as a footer: SidebarViewSwitch uses footer presence to
   // select its joined-card layout, which would otherwise add an unnecessary
   // clipping wrapper around Here's metrics.
+  const airportAdsbFiHref =
+    Number.isFinite(Number(lat)) && Number.isFinite(Number(lon))
+      ? `https://globe.adsb.fi/?lat=${encodeURIComponent(String(lat))}&lon=${encodeURIComponent(String(lon))}&zoom=11`
+      : "https://globe.adsb.fi/";
   const flightRadarFooter = flightRadarIcao ? (
     <FlightRadar24Link
       identifier={flightRadarIcao.toUpperCase()}
       subject="airport"
-      flightAwareHref={`https://www.flightaware.com/live/airport/${encodeURIComponent(flightRadarIcao.toUpperCase())}`}
       flightRadarHref={`https://www.flightradar24.com/airport/${encodeURIComponent(flightRadarIcao)}`}
+      adsbFiHref={airportAdsbFiHref}
     />
   ) : null;
 

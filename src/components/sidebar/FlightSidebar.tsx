@@ -110,8 +110,12 @@ export default function FlightSidebar({
           <FlightRadar24Link
             identifier={flightRadarCallsign}
             subject="aircraft"
-            flightAwareHref={`https://www.flightaware.com/live/flight/${encodeURIComponent(flightRadarCallsign)}`}
             flightRadarHref={`https://www.flightradar24.com/${encodeURIComponent(flightRadarCallsign)}`}
+            adsbFiHref={
+              String(aircraft?.icao24 || "").trim()
+                ? `https://globe.adsb.fi/?icao=${encodeURIComponent(String(aircraft.icao24).trim().toLowerCase())}`
+                : "https://globe.adsb.fi/"
+            }
           />
         ) : null
       }

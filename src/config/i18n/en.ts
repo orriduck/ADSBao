@@ -209,6 +209,7 @@ const en = {
     typesCount: "{count} types",
     all: "All",
     openOnFlightAware: "Open {identifier} on FlightAware",
+    openOnAdsbFi: "Open {identifier} on adsb.fi",
     openOnFlightRadar24: "Open {identifier} on FlightRadar24",
     unknownAirport: "Unknown airport",
     nearMeBadge: "HERE",

@@ -1871,14 +1871,14 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
         border-color 150ms ease,
         color 150ms ease;
     border-color: transparent;
-    background: var(--glass-sheen), var(--glass-chip-fill);
-    box-shadow: var(--glass-chip-edge);
+    background: var(--soft-icon-surface);
+    box-shadow: none;
 }
 
 :root[data-theme="dark"] .sidebar-telemetry-pill {
     border-color: transparent;
-    background: var(--glass-sheen), var(--glass-chip-fill);
-    box-shadow: var(--glass-chip-edge);
+    background: var(--soft-icon-surface);
+    box-shadow: none;
 }
 
 .sidebar-telemetry-pill[data-span="full"] {
@@ -1908,27 +1908,27 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
 button.sidebar-telemetry-pill:hover {
     color: var(--soft-reading-ink);
     border-color: transparent;
-    background: var(--glass-sheen), var(--glass-hover-fill);
-    box-shadow: var(--glass-chip-edge);
+    background: var(--soft-row-selected);
+    box-shadow: none;
 }
 
 :root[data-theme="dark"] button.sidebar-telemetry-pill:hover {
     border-color: transparent;
-    background: var(--glass-sheen), var(--glass-hover-fill);
-    box-shadow: var(--glass-chip-edge);
+    background: var(--soft-row-selected);
+    box-shadow: none;
 }
 
 .sidebar-telemetry-pill[data-active="true"] {
     border-color: transparent;
-    background: var(--glass-sheen), var(--glass-hover-fill);
-    box-shadow: var(--glass-chip-edge);
+    background: var(--soft-row-selected);
+    box-shadow: none;
     color: var(--soft-reading-ink);
 }
 
 :root[data-theme="dark"] .sidebar-telemetry-pill[data-active="true"] {
     border-color: transparent;
-    background: var(--glass-sheen), var(--glass-hover-fill);
-    box-shadow: var(--glass-chip-edge);
+    background: var(--soft-row-selected);
+    box-shadow: none;
     color: var(--soft-reading-ink);
 }
 
@@ -1963,9 +1963,9 @@ button.sidebar-telemetry-pill:hover {
     min-width: 0;
     min-height: 32px;
     padding: 0 10px !important;
-    border: 1px solid rgba(15, 23, 42, 0.06);
+    border: 0;
     border-radius: 10px !important;
-    background: rgba(15, 23, 42, 0.035);
+    background: var(--soft-icon-surface);
     color: var(--soft-reading-ink);
     font-size: 11.5px;
     font-weight: 500;
@@ -1974,24 +1974,20 @@ button.sidebar-telemetry-pill:hover {
     white-space: nowrap;
     transition:
         background-color 150ms ease,
-        border-color 150ms ease,
         color 150ms ease;
 }
 
 :root[data-theme="dark"] .sidebar-telemetry-link {
-    border-color: rgba(255, 255, 255, 0.07);
-    background: rgba(255, 255, 255, 0.05);
+    background: var(--soft-icon-surface);
 }
 
 .sidebar-telemetry-link:hover {
-    background: rgba(15, 23, 42, 0.07);
-    border-color: rgba(15, 23, 42, 0.12);
+    background: var(--soft-row-selected);
     color: var(--soft-reading-ink);
 }
 
 :root[data-theme="dark"] .sidebar-telemetry-link:hover {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.15);
+    background: var(--soft-row-selected);
 }
 
 .sidebar-telemetry-link__brand {
@@ -2051,6 +2047,16 @@ button.sidebar-telemetry-pill:hover {
 }
 
 /* ACT I — Full-Viewport Cinema Stage Hero */
+:root {
+    --cinema-hero-top-pad: clamp(64px, 7.5vh, 92px);
+}
+
+@media (max-width: 768px) {
+    :root {
+        --cinema-hero-top-pad: max(48px, calc(36px + env(safe-area-inset-top)));
+    }
+}
+
 .cinema-hero {
     position: relative;
     display: flex;
@@ -2060,7 +2066,7 @@ button.sidebar-telemetry-pill:hover {
     gap: clamp(18px, 2.4vh, 28px);
     min-height: 100svh;
     width: 100%;
-    padding: clamp(64px, 7.5vh, 92px) 24px clamp(26px, 3.6vh, 42px);
+    padding: var(--cinema-hero-top-pad) 24px clamp(26px, 3.6vh, 42px);
     overflow: hidden;
 }
 
@@ -2074,10 +2080,10 @@ button.sidebar-telemetry-pill:hover {
 @media (max-width: 768px) {
 .cinema-hero {
         min-height: 100dvh;
-        justify-content: center;
+        justify-content: flex-start;
         gap: 20px;
         padding:
-            max(28px, calc(16px + env(safe-area-inset-top)))
+            var(--cinema-hero-top-pad)
             max(16px, env(safe-area-inset-right))
             calc(98px + env(safe-area-inset-bottom))
             max(16px, env(safe-area-inset-left));
@@ -2104,7 +2110,7 @@ button.sidebar-telemetry-pill:hover {
     display: inline-flex;
     align-items: center;
     gap: 9px;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
 }
 
 .cinema-brand-lockup__logo {
@@ -2750,12 +2756,12 @@ button.sidebar-telemetry-pill:hover {
 .subpage-cinema-hero {
     position: relative;
     width: 100%;
-    padding: clamp(72px, 8.5vh, 108px) 0 clamp(36px, 5vh, 56px);
+    padding: var(--cinema-hero-top-pad) 0 clamp(36px, 5vh, 56px);
 }
 
 @media (max-width: 768px) {
 .subpage-cinema-hero {
-        padding: max(68px, calc(56px + env(safe-area-inset-top))) 0 32px;
+        padding: var(--cinema-hero-top-pad) 0 32px;
     }
 }
 
@@ -5201,15 +5207,7 @@ button.sidebar-telemetry-pill:hover {
     border-radius: 9999px;
     corner-shape: round;
     --adsbao-segment-height: 34px;
-    background: linear-gradient(
-            180deg,
-            rgba(255, 255, 255, 0.44) 0%,
-            rgba(255, 255, 255, 0.2) 100%
-        ),
-        rgba(118, 118, 128, 0.12);
-    box-shadow:
-        inset 0 1px 2px rgba(15, 23, 34, 0.06),
-        0 0 0 0.5px rgba(15, 23, 34, 0.08);
+    background: var(--soft-icon-surface);
 }
 
 .adsbao-segmented[data-size="sm"] {
@@ -5221,15 +5219,7 @@ button.sidebar-telemetry-pill:hover {
 }
 
 :root[data-theme="dark"] .adsbao-segmented {
-    background: linear-gradient(
-            180deg,
-            rgba(255, 255, 255, 0.1) 0%,
-            rgba(255, 255, 255, 0.03) 100%
-        ),
-        rgba(255, 255, 255, 0.06);
-    box-shadow:
-        inset 0 1px 2px rgba(0, 0, 0, 0.34),
-        0 0 0 0.5px rgba(255, 255, 255, 0.12);
+    background: var(--soft-icon-surface);
 }
 
 .adsbao-segmented__option {
@@ -5248,8 +5238,15 @@ button.sidebar-telemetry-pill:hover {
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     transition:
+        background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
         color 220ms cubic-bezier(0.22, 1, 0.36, 1),
         transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.adsbao-segmented__option[aria-checked="true"] {
+    background: var(--soft-row-selected);
+    color: var(--soft-reading-ink);
+    font-weight: 600;
 }
 
 .adsbao-segmented__option:active {

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { ChevronRight, Navigation, Pause, Play } from "lucide-react";
 import { Button, SearchField } from "glisse";
 import BrandLogo from "@/components/brand/BrandLogo";
+import { ADSBAO_SITE_VERSION } from "@/config/siteMeta";
 import {
   createAirportSelection,
   resolveHomeSearchDestination,
@@ -177,6 +178,7 @@ export default function AirportSearchPanel({
           <div className="cinema-brand-lockup">
             <BrandLogo size={24} className="cinema-brand-lockup__logo" />
             <span className="cinema-brand-lockup__name">ADSBao</span>
+            <span className="subpage-version-pill">{ADSBAO_SITE_VERSION}</span>
           </div>
 
           <h1 className="cinema-hero__headline">
