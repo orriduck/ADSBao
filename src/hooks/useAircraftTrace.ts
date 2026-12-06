@@ -1,18 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createAircraftTraceClient } from "../features/aircraft/trace/aircraftTraceClient";
+import { createAircraftTraceClient } from "@/api/aircraftTraceClient";
 import {
   composeAircraftTrace,
   isAircraftTraceUnavailable,
   mergeRecentTracePoints,
   normalizeAdsbTracePayload,
-} from "../features/aircraft/trace/aircraftTraceModel";
+} from "@/models/aircraft/aircraftTraceModel";
 import {
   resolveAircraftTraceRefreshSources,
-} from "../features/aircraft/trace/aircraftTraceRefreshModel";
+} from "@/models/aircraft/aircraftTraceRefreshModel";
 import {
   readErrorStatus,
   readResponseStatus,
-} from "../features/aviation/httpClient";
+} from "@/api/httpClient";
 import {
   beginAircraftMotionState,
   calculateAircraftVisualPosition,

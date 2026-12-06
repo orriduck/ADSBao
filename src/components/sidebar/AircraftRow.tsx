@@ -1,11 +1,11 @@
 import { memo } from "react";
 import { Plane } from "lucide-react";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
-import { useUnitPreferences } from "@/features/app-shell/unitPreferences/UnitPreferencesProvider";
-import { formatFlightTelemetryMetric } from "@/features/aircraft/tracking/flightTelemetryDisplayModel";
-import { formatNearbyDistanceDisplay } from "@/features/aviation/distanceDisplayModel";
+import { useI18n } from "@/hooks/useI18n";
+import { useUnitPreferences } from "@/providers/UnitPreferencesProvider";
+import { formatFlightTelemetryMetric } from "@/models/aircraft/flightTelemetryDisplayModel";
+import { formatNearbyDistanceDisplay } from "@/models/aviation/distanceDisplayModel";
 import { formatAltitude } from "@/utils/units";
-import { useCardInteraction } from "@/animations/useCardInteraction";
+import { useCardInteraction } from "@/hooks/useCardInteraction";
 import { rowPropsEqual } from "./rowPropsEqual";
 
 // Vertical-rate deadband: below this the aircraft reads as level and gets no

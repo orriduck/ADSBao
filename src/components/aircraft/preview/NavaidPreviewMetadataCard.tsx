@@ -1,6 +1,6 @@
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
 import { RadioTower } from "lucide-react";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
+import { useI18n } from "@/hooks/useI18n";
 import { toFiniteNumber } from "@/utils/math";
 import {
   formatNavaidFrequency,

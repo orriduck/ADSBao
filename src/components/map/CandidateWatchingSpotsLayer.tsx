@@ -6,13 +6,13 @@ import { AIRPORT_MAP_PANES } from "@/config/airportMap";
 import {
   shouldShowCandidateWatchingSpotDetailsForZoom,
   shouldUseCandidateWatchingSpotBadgesForZoom,
-} from "@/features/airport/map/airportMapZoomFeatures";
-import { ensureAirportMapPane } from "@/features/airport/map/mapPane";
+} from "@/models/airport/airportMapZoomFeatures";
+import { ensureAirportMapPane } from "@/mechanisms/map/mapPane";
 import {
   safeAddToMap,
   safeRemoveFromMap,
-} from "@/features/airport/map/leafletLayerSafety";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
+} from "@/mechanisms/map/leafletLayerSafety";
+import { useI18n } from "@/hooks/useI18n";
 import { cn } from "@/lib/utils";
 import { useMapInstance } from "./MapContext";
 

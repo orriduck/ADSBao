@@ -6,25 +6,25 @@ import AirportExplorer from "@/components/airport/explorer/AirportExplorer";
 import HereDebugPanel from "@/components/airport/nearby/HereDebugPanel";
 import MatrixLoader from "@/components/loading/MatrixLoader";
 import PageNavigationDock from "@/components/navigation/PageNavigationDock";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
-import { useClientDeviceProfile } from "@/features/app-shell/device/useClientDeviceProfile";
-import { setLocaleSearchParam } from "@/features/app-shell/i18n/i18nModel";
+import { useI18n } from "@/hooks/useI18n";
+import { useClientDeviceProfile } from "@/hooks/useClientDeviceProfile";
+import { setLocaleSearchParam } from "@/models/app/i18nModel";
 import {
   requestMotionPermission,
   useMotionPermissionStatus,
-} from "@/features/app-shell/device/motionPermissionStore";
+} from "@/dao/motionPermissionStore";
 import {
   queryGeolocationPermission,
   shouldShowMotionEnableButton,
   shouldStartLocationWithoutAsking,
-} from "@/features/app-shell/device/sensorPermissionModel";
+} from "@/models/app/sensorPermissionModel";
 import {
   buildNearMeLocationFromCoords,
   resolveNearMeDeviceHeading,
   shouldRefreshNearMeSidebarLocation,
   shouldUpdateNearMeLocation,
   type NearMeLocation,
-} from "@/features/airport/nearby/nearMeLocationModel";
+} from "@/models/airport/nearMeLocationModel";
 
 const HERE_DEBUG_START: NearMeLocation = {
   lat: 42.3656,

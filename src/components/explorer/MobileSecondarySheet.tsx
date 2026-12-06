@@ -13,7 +13,7 @@ import {
   MOBILE_SECONDARY_SHEET_EXPANDED_SNAP,
   MOBILE_SECONDARY_SHEET_SNAP_POINTS,
   resolveMobileSecondarySheetViewportMetrics,
-} from "@/features/airport/explorer/mobileSecondaryViewModel";
+} from "@/models/airport/mobileSecondaryViewModel";
 
 type MobileSecondarySheetProps = {
   open: boolean;

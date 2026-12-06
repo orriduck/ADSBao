@@ -43,8 +43,8 @@ const env = { ...dotenvEnv, ...process.env };
 const localApiOrigin =
   env.VITE_ADSBAO_LOCAL_API_ORIGIN ||
   env.ADSBAO_LOCAL_API_ORIGIN ||
-  "http://localhost:8082";
-const localApiPort = parsePort(localApiOrigin, 8082);
+  "http://localhost:8788";
+const localApiPort = parsePort(localApiOrigin, 8788);
 const viteOrigin = env.ADSBAO_LOCAL_DEV_ORIGIN || `http://localhost:${vitePort}`;
 
 function printUsage() {
@@ -406,15 +406,15 @@ function startVite() {
 
 function startService() {
   mkdirSync(tmpDir, { recursive: true });
-  const go = commandPath("go", ["/opt/homebrew/bin/go", "/usr/local/bin/go"]);
-  const serviceDir = join(rootDir, "..", "ADSBao-Secret-Service", "services", "adsbao-service");
+  const pnpm = commandPath("pnpm", ["/opt/homebrew/bin/pnpm", "/usr/local/bin/pnpm"]);
+  const serviceDir = join(rootDir, "..", "ADSBao-Secret-Service");
   const logFile = join(tmpDir, "adsbao-service.log");
   const envValues = localServiceEnv(localApiPort);
 
   if (tmuxAvailable()) {
     killTmuxSession(serviceSession);
     startWithTmux({
-      command: `${shellQuote(go)} run ./cmd/adsbao-service`,
+      command: `${shellQuote(pnpm)} run cloudflare:dev`,
       cwd: serviceDir,
       envValues,
       logFile,
@@ -425,8 +425,8 @@ function startService() {
 
   const pidFile = join(tmpDir, "adsbao-service.pid");
   startDetached({
-    command: go,
-    args: ["run", "./cmd/adsbao-service"],
+    command: pnpm,
+    args: ["run", "cloudflare:dev"],
     cwd: serviceDir,
     envValues,
     logFile,

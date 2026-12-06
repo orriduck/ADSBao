@@ -5,8 +5,8 @@ import Dropdown from "@/components/ui/dropdown/Dropdown";
 import {
   SUPPORTED_LOCALES,
   getLocaleMenuItems,
-} from "@/features/app-shell/i18n/i18nModel";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
+} from "@/models/app/i18nModel";
+import { useI18n } from "@/hooks/useI18n";
 
 type LanguageSwitchProps = {
   className?: string;

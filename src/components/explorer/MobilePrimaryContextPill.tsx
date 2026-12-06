@@ -21,8 +21,8 @@ import {
 import { Glass } from "glisse";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
 import { HEADING_DIGITS, headingTrend } from "@/components/ui/numberText";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
-import { useUnitPreferences } from "@/features/app-shell/unitPreferences/UnitPreferencesProvider";
+import { useI18n } from "@/hooks/useI18n";
+import { useUnitPreferences } from "@/providers/UnitPreferencesProvider";
 import { useReverseGeocode } from "@/hooks/useReverseGeocode";
 import { useLocalWeather } from "@/hooks/useLocalWeather";
 import { useStablePlaceWeatherCoords } from "@/hooks/useStablePlaceWeatherCoords";
@@ -32,13 +32,13 @@ import {
   resolveNearMePillMotion,
   unwrapHeadingRotation,
   type MobilePrimaryPillMode,
-} from "@/features/airport/explorer/mobileSecondaryViewModel";
+} from "@/models/airport/mobileSecondaryViewModel";
 import {
   convertTemperatureFromC,
   defaultGroundSpeedUnit,
   temperatureUnitLabel,
 } from "@/utils/units";
-import { weatherGlyphKey } from "@/features/weather/weatherDisplayModel";
+import { weatherGlyphKey } from "@/models/weather/weatherDisplayModel";
 import { airportDisplayName } from "@/utils/airport";
 import { useStatusIslandMorph } from "./useStatusIslandMorph";
 

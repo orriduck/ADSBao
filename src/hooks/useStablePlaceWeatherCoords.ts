@@ -5,7 +5,7 @@ import {
   nextPlaceCoordState,
   type PlaceCoordGateState,
   type PlaceCoords,
-} from "@/features/weather/placeWeatherGate";
+} from "@/models/weather/placeWeatherGate";
 
 // Returns coordinates that only advance when the reverse-geocoded place name
 // changes. In here-mode the device position updates continuously, but local

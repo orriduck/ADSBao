@@ -2,7 +2,7 @@ import MatrixLoader from "@/components/loading/MatrixLoader";
 import { ChevronRight, Radar, SearchX } from "lucide-react";
 import AirportRow from "./AirportRow";
 import { AirportListRow } from "./AirportListRow";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
+import { useI18n } from "@/hooks/useI18n";
 
 function SearchState({ icon, title, detail = null }) {
   return (

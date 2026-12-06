@@ -15,7 +15,7 @@ only adds repository-level guardrails.
   Reuse `src/soft-surfaces.css` rather than inventing another treatment.
 - For ADSBao local development, follow `CLAUDE.md`'s dev-server lifecycle:
   Vite runs on port 3000 and proxies same-origin API and SSE requests to the
-  private Go service on port 8082. `pnpm debug:local:service` adopts or starts
+  private TypeScript Cloudflare Worker service on port 8788. `pnpm debug:local:service` adopts or starts
   both when a contract check is needed.
 - For deployed validation, use the Cloudflare deployment and verify `/health`,
   a SPA deep link, an affected `/api` contract when applicable, `/events` in

@@ -3,12 +3,12 @@ import L from "leaflet";
 import { AIRPORT_MAP_ZOOM } from "../../config/aviation";
 import { AIRPORT_MAP_PANES } from "../../config/airportMap";
 import { ZOOM_DETAIL } from "../../utils/airportMapDisplay";
-import { ensureAirportMapPane } from "../../features/airport/map/mapPane";
-import { buildRenderableAirportSurfaceFeatureCollection } from "../../features/airport/map/runwayAnnotationModel";
+import { ensureAirportMapPane } from "@/mechanisms/map/mapPane";
+import { buildRenderableAirportSurfaceFeatureCollection } from "@/models/airport/runwayAnnotationModel";
 import {
   safeAddToMap,
   safeRemoveFromMap,
-} from "../../features/airport/map/leafletLayerSafety";
+} from "@/mechanisms/map/leafletLayerSafety";
 import { useMapInstance } from "./MapContext";
 
 const airportSurfaceClassName = (kind: string) =>

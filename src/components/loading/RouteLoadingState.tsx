@@ -8,7 +8,7 @@ import {
 } from "@/components/sidebar/SidebarLoadingSkeleton";
 import { AviationLoadingState } from "@/components/loading/AviationLoadingState";
 import { useLocation } from "react-router-dom";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
+import { useI18n } from "@/hooks/useI18n";
 
 const ignoreRouteLoadingNavigation = () => undefined;
 

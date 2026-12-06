@@ -14,7 +14,7 @@ import {
 } from "./SidebarLoadingSkeleton";
 import WeatherBriefingStack from "./WeatherBriefingStack";
 import AirportTimeStatusBar from "./AirportTimePanel";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
+import { useI18n } from "@/hooks/useI18n";
 import { useHorizontalScrollFade } from "@/hooks/useHorizontalScrollFade";
 import { useLocalWeather } from "@/hooks/useLocalWeather";
 import { useStablePlaceWeatherCoords } from "@/hooks/useStablePlaceWeatherCoords";

@@ -5,9 +5,9 @@ import { GitBranch, Home, Info } from "lucide-react";
 import { Toolbar } from "glisse";
 import LanguageSwitch from "@/components/app-shell/LanguageSwitch";
 import ThemeToggle from "@/components/app-shell/ThemeToggle";
-import { buildPageNavigationHref } from "@/features/app-shell/navigationModel";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
-import { useThemePreference } from "@/features/app-shell/useThemePreference";
+import { buildPageNavigationHref } from "@/models/app/navigationModel";
+import { useI18n } from "@/hooks/useI18n";
+import { useThemePreference } from "@/hooks/useThemePreference";
 
 const PAGE_ITEMS = [
   { href: "/", labelKey: "nav.homePage", Icon: Home },

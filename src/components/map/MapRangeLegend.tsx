@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMapInstance } from "./MapContext";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
-import { useUnitPreferences } from "@/features/app-shell/unitPreferences/UnitPreferencesProvider";
+import { useI18n } from "@/hooks/useI18n";
+import { useUnitPreferences } from "@/providers/UnitPreferencesProvider";
 import { convertDistanceFromNm, distanceUnitLabel } from "@/utils/units";
 
 const METERS_PER_NM = 1852;

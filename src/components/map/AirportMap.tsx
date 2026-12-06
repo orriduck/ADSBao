@@ -6,8 +6,8 @@ import MapTileLayers from "./MapTileLayers";
 import AirportMarker from "./AirportMarker";
 import MapRangeLegend from "./MapRangeLegend";
 import AirspaceLayer from "./AirspaceLayer";
-import { filterAirspacesForLevel } from "@/features/airport/map/airspaceChartModel";
-import { DEFAULT_AIRSPACE_LEVEL } from "@/features/airport/map/airspaceLevelModel";
+import { filterAirspacesForLevel } from "@/models/airport/airspaceChartModel";
+import { DEFAULT_AIRSPACE_LEVEL } from "@/models/airport/airspaceLevelModel";
 import NearbyAirportLayer from "./NearbyAirportLayer";
 import NavaidLabelLayer from "./NavaidLabelLayer";
 import NavaidCountLayer from "./NavaidCountLayer";
@@ -20,14 +20,14 @@ import {
   wheelDeltaYPx,
   wheelNotchZoomDelta,
   type WheelZoomKind,
-} from "../../features/airport/map/wheelZoomModel";
+} from "@/models/airport/wheelZoomModel";
 import CandidateWatchingSpotsLayer from "./CandidateWatchingSpotsLayer";
 import AircraftCanvasLayer from "./AircraftCanvasLayer";
 import UserLocationMarker from "./UserLocationMarker";
 import RunwayAnnotationLayer from "./RunwayAnnotationLayer";
 import AirportSurfaceLayer from "./AirportSurfaceLayer";
 import AirportGroundLightingLayer from "./AirportGroundLightingLayer";
-import { resolveRunwayAnnotationVisibility } from "../../features/airport/map/runwayAnnotationModel";
+import { resolveRunwayAnnotationVisibility } from "@/models/airport/runwayAnnotationModel";
 import { AIRPORT_MAP_FALLBACK_CENTER } from "../../config/airportMap";
 import {
   AIRPORT_MAP_ZOOM,
@@ -39,12 +39,12 @@ import MapLoadingOverlay, {
   useMapLoadingOverlayText,
   useResolvedMapLoadingOverlay,
 } from "./MapLoadingOverlay";
-import { getAircraftIdentity } from "../../features/airport/context/airportContextUiModel";
-import { useI18n } from "../../features/app-shell/i18n/useI18n";
+import { getAircraftIdentity } from "@/models/airport/airportContextUiModel";
+import { useI18n } from "@/hooks/useI18n";
 import {
   DEFAULT_ALTITUDE_LEVELS,
   aircraftMatchesFilters,
-} from "../../features/aircraft/filters/aircraftFilters";
+} from "@/models/aircraft/aircraftFilters";
 import {
   getMapOverlayTheme,
   resolveAirportMapInitialCenter,
@@ -52,7 +52,7 @@ import {
   resolveNearbyAirportLayerDisplay,
   resolveAirportMapFocalCenter,
   resolveDocumentTheme,
-} from "../../features/airport/map/airportMapModel";
+} from "@/models/airport/airportMapModel";
 import {
   MAP_DEFERRED_FOCAL_CENTER_CUTOFF_MS,
   MAP_VISUAL_CONTENT_POLL_MS,
@@ -61,13 +61,13 @@ import {
   resolveMapVisualGateKey,
   resolveMapVisualReady,
   resolveMapVisualRequirements,
-} from "@/features/airport/map/mapVisualReadinessModel";
+} from "@/models/airport/mapVisualReadinessModel";
 import {
   resolveMapLoadingPresentation,
   resolveMapSurfaceVisibility,
-} from "../../features/aircraft/positions/aircraftLoadingOverlayModel";
-import { useAviationContextTiles } from "../../features/airport/context/useAviationContextTiles";
-import { shouldUseNavaidCountTiles } from "../../features/airport/context/aviationContextDisplayModel";
+} from "@/models/aircraft/aircraftLoadingOverlayModel";
+import { useAviationContextTiles } from "@/hooks/useAviationContextTiles";
+import { shouldUseNavaidCountTiles } from "@/models/airport/aviationContextDisplayModel";
 import {
   getFloatingSidebarOcclusionWidth,
   getOffsetMapCenter,
@@ -76,24 +76,24 @@ import {
   clampMapCenterToNearbySquare,
   NEARBY_EXPLORER_DRAG_HALF_SIDE_NM,
   NEARBY_EXPLORER_RADIUS_NM,
-} from "@/features/airport/map/nearbyExplorerRadiusModel";
+} from "@/models/airport/nearbyExplorerRadiusModel";
 import {
   AirportMapInteractionMode,
   resolveAirportMapInteraction,
-} from "@/features/airport/map/mapInteractionMode";
+} from "@/models/airport/mapInteractionMode";
 import { subscribeAircraftMotionFrame } from "./aircraftMotionFrameLoop";
 import { useSunLight } from "@/hooks/useSunLight";
-import { resolveSunLightTint } from "@/features/airport/map/sunLightModel";
+import { resolveSunLightTint } from "@/models/airport/sunLightModel";
 import {
   resolveWeatherHazeDensity,
   type HazeWeather,
-} from "@/features/airport/map/atmosphericHazeModel";
+} from "@/models/airport/atmosphericHazeModel";
 import { shouldAnimateAircraftVisualPosition } from "@/utils/aircraftMotion";
 import {
   beginUserLocationGlide,
   userLocationGlidePosition,
   type UserLocationGlide,
-} from "@/features/airport/map/userLocationGlideModel";
+} from "@/hooks/userLocationGlideModel";
 
 const resolveCurrentTheme = () =>
   typeof document !== "undefined"

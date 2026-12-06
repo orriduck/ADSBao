@@ -27,8 +27,8 @@ browser-local storage, not account or database state.
 ## Local development
 
 Adopt existing servers instead of restarting them. The frontend runs on port
-3000 and proxies the same-origin API/SSE paths to the private service on
-port 8082.
+3000 and proxies the same-origin API/SSE paths to the private TypeScript
+Cloudflare Worker service on port 8788.
 
 ```bash
 pnpm debug:local:status
@@ -41,7 +41,7 @@ Choose the smallest applicable path:
 | UI-only | `pnpm debug:local` | Inspect the affected route in a real browser; check the relevant theme, responsive state, and `DESIGN.md` checklist. |
 | Client logic or model | `pnpm debug:local` | Focused active tests plus browser review when user-visible. |
 | API, SSE, proxy, or service contract | `pnpm debug:local:service` | `pnpm debug:local:status`, direct service health, focused contract test, and browser Network inspection when a stream is affected. |
-| Private Go service | From `../ADSBao-Secret-Service/services/adsbao-service`: `go test ./...` and `PORT=8082 ./run-local.sh` | Verify its documented endpoint contract through Vite as well as directly. |
+| Private Worker service | From `../ADSBao-Secret-Service`: `pnpm cloudflare:check` and `pnpm dev` (port 8788) | Verify its documented endpoint contract through Vite as well as directly. |
 
 `debug:local` adopts healthy processes. Use `debug:local:restart` only for an
 unhealthy or stale frontend; use `debug:local:service:restart` only when the

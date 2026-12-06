@@ -9,8 +9,8 @@ import {
   getLoadingOverlayExitDelay,
   resolveAircraftLoadingOverlayState,
   shouldReplayLoadingOverlayOnPageVisible,
-} from "@/features/aircraft/positions/aircraftLoadingOverlayModel";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
+} from "@/models/aircraft/aircraftLoadingOverlayModel";
+import { useI18n } from "@/hooks/useI18n";
 
 // reason → i18n key stem for the terminal (no live position) card.
 const TERMINAL_COPY_KEY: Record<string, string> = {

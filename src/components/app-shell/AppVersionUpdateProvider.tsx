@@ -11,7 +11,7 @@ import {
   resolveAppVersionUpdate,
   versionManifestUrl,
   type AppVersionUpdate,
-} from "@/features/app-shell/appVersionModel";
+} from "@/models/app/appVersionModel";
 
 const APP_VERSION_CHECK_INTERVAL_MS = 5 * 60_000;
 

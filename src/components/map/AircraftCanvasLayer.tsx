@@ -21,57 +21,57 @@ import {
   shouldAnimateAircraftVisualPosition,
   type AircraftAttitude,
 } from "../../utils/aircraftMotion";
-import { getAircraftIdentity } from "../../features/airport/context/airportContextUiModel";
-import { ensureAirportMapPane } from "../../features/airport/map/mapPane";
+import { getAircraftIdentity } from "@/models/airport/airportContextUiModel";
+import { ensureAirportMapPane } from "@/mechanisms/map/mapPane";
 import { AIRPORT_MAP_PANES } from "../../config/airportMap";
 import {
   buildDrawList,
   pickAircraftAtPoint,
   type AircraftDrawDescriptor,
   type HitTestPoint,
-} from "../../features/aircraft/canvas/aircraftCanvasModel";
+} from "@/models/aircraft/aircraftCanvasModel";
 import {
   aircraftLabelBox,
   drawAircraftGlyph,
   drawAircraftLabel,
   modelToneFor,
   type AircraftCanvasPalette,
-} from "../../features/aircraft/canvas/aircraftCanvasDraw";
+} from "@/mechanisms/canvas/aircraftCanvasDraw";
 import {
   resolveAircraftModelLook,
   type AircraftModelLook,
-} from "../../features/aircraft/canvas/aircraftModelLook";
-import { resolveRotorSpinRad } from "../../features/aircraft/canvas/aircraftRotorSpin";
-import type { SunPosition } from "../../features/airport/map/sunPositionModel";
+} from "@/models/aircraft/aircraftModelLook";
+import { resolveRotorSpinRad } from "@/mechanisms/canvas/aircraftRotorSpin";
+import type { SunPosition } from "@/models/airport/sunPositionModel";
 import {
   pickVisibleMapLabels,
   shouldShowMapLabelsForZoom,
   type MapLabelBox,
-} from "../../features/airport/map/mapLabelVisibility";
+} from "@/models/airport/mapLabelVisibility";
 import {
   setSpriteRedrawCallback,
   aircraftSpriteCacheSize,
-} from "../../features/aircraft/canvas/aircraftSpriteCache";
-import { recordAircraftCanvasFrame } from "../../features/aircraft/canvas/aircraftCanvasPerfMonitor";
-import { resolveAircraftCanvasDpr } from "../../features/aircraft/canvas/aircraftCanvasResolution";
+} from "@/mechanisms/canvas/aircraftSpriteCache";
+import { recordAircraftCanvasFrame } from "@/mechanisms/canvas/aircraftCanvasPerfMonitor";
+import { resolveAircraftCanvasDpr } from "@/mechanisms/canvas/aircraftCanvasResolution";
 import {
   createAircraftSizer,
   resolveAircraftHitRadiusPx,
-} from "../../features/aircraft/canvas/aircraftZoomSizeModel";
+} from "@/models/aircraft/aircraftZoomSizeModel";
 import {
   getAircraft3DMesh,
   getHelicopterRotorMounts,
   setAircraft3DMeshReadyCallback,
-} from "../../features/aircraft/webgl/aircraft3DMeshStore";
+} from "@/mechanisms/webgl/aircraft3DMeshStore";
 import {
   Aircraft3DRenderer,
   drawAircraft3DLights,
   type Aircraft3DRenderItem,
-} from "../../features/aircraft/webgl/aircraft3DRenderer";
+} from "@/mechanisms/webgl/aircraft3DRenderer";
 import {
   drawFlatHeadlight,
   resolveHeadlightMode,
-} from "../../features/aircraft/canvas/aircraftHeadlight";
+} from "@/mechanisms/canvas/aircraftHeadlight";
 
 const ATTITUDE_TAU_S = 0.2; // frame-rate-independent attitude damping constant
 const MOUSEMOVE_THROTTLE_MS = 60;

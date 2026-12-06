@@ -11,17 +11,17 @@ import { AIRPORT_EXPLORER_UI_CONFIG } from "@/config/aviation";
 import {
   resolveClientDeviceLayoutProfile,
   type ClientLayoutMode,
-} from "@/features/app-shell/device/clientDeviceModel";
-import { resetViewportScroll } from "@/features/app-shell/viewportScroll";
+} from "@/models/app/clientDeviceModel";
+import { resetViewportScroll } from "@/mechanisms/pwa/viewportScroll";
 import {
   useClientDeviceProfile,
-} from "@/features/app-shell/device/useClientDeviceProfile";
+} from "@/hooks/useClientDeviceProfile";
 import {
   DEFAULT_AIRPORT_EXPLORER_UI_STATE,
   normalizeAirspaceSelectionIds,
   resolveAirspaceSelectionForLayerVisibility,
-} from "@/features/airport/explorer/airportExplorerUiModel";
-import { normalizeAltitudeLevelSelection } from "@/features/aircraft/filters/aircraftFilters";
+} from "@/models/airport/airportExplorerUiModel";
+import { normalizeAltitudeLevelSelection } from "@/models/aircraft/aircraftFilters";
 import {
   DEFAULT_MAP_SETTINGS,
   MAP_LAYER_KEYS,
@@ -34,11 +34,11 @@ import {
   resolveMapSettingsDeviceForClientDeviceProfile,
   serializeMapSettingsPersistenceSignature,
   resolveStoredMapSettings,
-} from "@/features/airport/map-settings/mapSettingsModel";
+} from "@/models/airport/mapSettingsModel";
 import {
   readStoredMapSettings,
   writeStoredMapSettings,
-} from "@/features/airport/map-settings/mapSettingsStorage";
+} from "@/dao/mapSettingsStorage";
 const ExplorerUiContext = createContext(null);
 // 按变更频率/关注点拆出的聚焦切片 context。只读某一组状态的消费者(如 AircraftTable
 // 只读 filters、MapFitToTraceController 只读 selection)订阅对应切片,即可在无关字段

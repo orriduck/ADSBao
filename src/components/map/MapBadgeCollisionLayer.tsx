@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { AIRPORT_MAP_PANES } from "@/config/airportMap";
-import { pickVisibleMapLabels } from "@/features/airport/map/mapLabelVisibility";
+import { pickVisibleMapLabels } from "@/models/airport/mapLabelVisibility";
 import { useMapInstance } from "./MapContext";
 
 const BADGE_SELECTOR = '[data-map-badge="true"]';

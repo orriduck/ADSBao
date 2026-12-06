@@ -2,19 +2,19 @@ import { useEffect, useRef } from "react";
 import L from "leaflet";
 import { useMapInstance } from "./MapContext";
 import { AIRPORT_MAP_PANES } from "../../config/airportMap";
-import { ensureAirportMapPane } from "../../features/airport/map/mapPane";
+import { ensureAirportMapPane } from "@/mechanisms/map/mapPane";
 import {
   safeAddToMap,
   safeRemoveFromMap,
-} from "../../features/airport/map/leafletLayerSafety";
+} from "@/mechanisms/map/leafletLayerSafety";
 import {
   buildRunwayCenterlineCollection,
   buildRunwayEndLabels,
-} from "../../features/airport/map/runwayAnnotationModel";
+} from "@/models/airport/runwayAnnotationModel";
 import {
   shouldShowNearbyAirportRunwaysForZoom,
   shouldShowRunwayEndLabelsForZoom,
-} from "../../features/airport/map/airportMapZoomFeatures";
+} from "@/models/airport/airportMapZoomFeatures";
 import { airportLabelBadgeHtml } from "@/components/ui/AirportLabelBadge";
 import { airportDisplayCode } from "@/utils/airport";
 

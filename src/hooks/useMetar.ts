@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { createMetarClient } from "../features/weather/metar/metarClient";
-import { normalizeMetarPayload } from "../features/weather/metar/metarModel";
-import { shouldResetNearMeRefreshContent } from "../features/airport/nearby/nearMeRefreshModel";
+import { createMetarClient } from "@/api/metarClient";
+import { normalizeMetarPayload } from "@/models/weather/metarModel";
+import { shouldResetNearMeRefreshContent } from "@/models/airport/nearMeRefreshModel";
 import {
   readErrorStatus,
   readResponseStatus,
-} from "../features/aviation/httpClient";
+} from "@/api/httpClient";
 
 const metarClient = createMetarClient();
 

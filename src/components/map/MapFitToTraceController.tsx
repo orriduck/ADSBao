@@ -6,7 +6,7 @@ import { useSelectedAircraftTrace } from "@/components/aircraft/trace/SelectedAi
 import {
   buildTraceFitPoints,
   resolveTraceFitCenterAnchor,
-} from "@/features/airport/map/mapFitTraceModel";
+} from "@/models/airport/mapFitTraceModel";
 import {
   getOffsetMapCenter,
   withFloatingSidebarFitPadding,

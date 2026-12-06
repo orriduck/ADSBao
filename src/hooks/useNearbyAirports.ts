@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { nearbyAirportClient } from "../features/airport/nearby/nearbyAirportClient";
-import { shouldResetNearMeRefreshContent } from "../features/airport/nearby/nearMeRefreshModel";
+import { nearbyAirportClient } from "@/api/nearbyAirportClient";
+import { shouldResetNearMeRefreshContent } from "@/models/airport/nearMeRefreshModel";
 import {
   NEARBY_AIRPORT_DEFAULTS,
   NEARBY_AIRPORT_LIMITS,
-} from "../features/airport/nearby/nearbyAirports.models";
+} from "@/models/airport/nearbyAirports.models";
 import {
   normalizeLatitude,
   normalizeLongitude,
-} from "../features/aircraft/tracking/flightTrackingContextModel";
+} from "@/models/aircraft/flightTrackingContextModel";
 
 export function useNearbyAirports({
   icao = "",

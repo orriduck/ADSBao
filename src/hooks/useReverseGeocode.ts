@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import {
   fetchReverseGeocode,
   type ReverseGeocodeResult,
-} from "@/features/location/reverseGeocodeClient";
+} from "@/api/reverseGeocodeClient";
 
 // Resolve a lat/lon to a localized place (city / county / state /
 // country). Cancels out when the coords change so a stale response

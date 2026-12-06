@@ -24,8 +24,8 @@ import {
   ABOUT_DATA_SOURCES,
   ABOUT_REPOSITORY,
 } from "../../config/about";
-import { getExternalLinkOpenTarget } from "@/features/about/aboutModel";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
+import { getExternalLinkOpenTarget } from "@/models/app/aboutModel";
+import { useI18n } from "@/hooks/useI18n";
 
 const resolveCopy = (entry, t) => {
   if (!entry || typeof entry === "string") return entry;

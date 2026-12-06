@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   advanceNearMeDebugLocation,
   type NearMeLocation,
-} from "@/features/airport/nearby/nearMeLocationModel";
+} from "@/models/airport/nearMeLocationModel";
 
 const DEBUG_DEFAULTS = {
   headingDeg: 90,

@@ -12,9 +12,9 @@ import FlightSidebar from "@/components/sidebar/FlightSidebar";
 import ExplorerMapMenu from "@/components/explorer/ExplorerMapMenu";
 import MobilePrimaryContextPill from "@/components/explorer/MobilePrimaryContextPill";
 import MobileSecondarySheet from "@/components/explorer/MobileSecondarySheet";
-import { resolveMobileSheetSelectionTransition } from "@/features/airport/explorer/mobileSecondaryViewModel";
-import { resolveAircraftDisplayModel } from "@/features/aircraft/aircraftTypeDisplayModel";
-import { formatFlightTelemetryMetric } from "@/features/aircraft/tracking/flightTelemetryDisplayModel";
+import { resolveMobileSheetSelectionTransition } from "@/models/airport/mobileSecondaryViewModel";
+import { resolveAircraftDisplayModel } from "@/models/aircraft/aircraftTypeDisplayModel";
+import { formatFlightTelemetryMetric } from "@/models/aircraft/flightTelemetryDisplayModel";
 import {
   MapLoadingFallback,
   useMapLoadingOverlayText,
@@ -24,28 +24,28 @@ import {
   getFlightTrackingContextPosition,
   resolveFlightFocalLifecycle,
   resolveFlightTerminalReason,
-} from "@/features/aircraft/tracking/flightTrackingContextModel";
-import { logFlightMapLifecycle } from "@/features/aircraft/tracking/flightMapLifecycleLog";
+} from "@/models/aircraft/flightTrackingContextModel";
+import { logFlightMapLifecycle } from "@/mechanisms/observability/flightMapLifecycleLog";
 import {
   resolveFlightRouteCandidateCallsigns,
   resolveTrackedAircraftSelectionSync,
   resolveFlightTrackingDisplayContext,
-} from "@/features/aircraft/tracking/flightTrackingDisplayModel";
+} from "@/models/aircraft/flightTrackingDisplayModel";
 import {
   resolveFocusedFlightFullRoutePath,
   resolveFocusedFlightRouteArcPath,
-} from "@/features/aviation/flight-routes/flightRouteArcModel";
-import { mergeTrackedAircraftIntoNearby } from "@/features/airport/explorer/airportExplorerModel";
-import { AirportMapInteractionMode } from "@/features/airport/map/mapInteractionMode";
+} from "@/models/aviation/flightRouteArcModel";
+import { mergeTrackedAircraftIntoNearby } from "@/models/airport/airportExplorerModel";
+import { AirportMapInteractionMode } from "@/models/airport/mapInteractionMode";
 import {
   mergeTrackedFlightMetadata,
   readTrackedFlightMetadata,
   writeTrackedFlightMetadata,
-} from "@/features/aircraft/tracking/trackedFlightMetadataStorage";
+} from "@/dao/trackedFlightMetadataStorage";
 import {
   resolveTrackedFlightBootstrapAircraft,
   resolveTrackedFlightBootstrapNearbyAircraft,
-} from "@/features/aircraft/tracking/flightTrackingBootstrapModel";
+} from "@/models/aircraft/flightTrackingBootstrapModel";
 
 import {
   ExplorerUiProvider,
@@ -56,7 +56,7 @@ import { useTrackedAircraft } from "@/hooks/useTrackedAircraft";
 import { useTrackingRun } from "@/hooks/useTrackingRun";
 import { useTrackedFlightTraceRefreshKey } from "@/hooks/useTrackedFlightTraceRefreshKey";
 import { useWakeLock } from "@/hooks/useWakeLock";
-import { getAircraftIdentity } from "@/features/airport/context/airportContextUiModel";
+import { getAircraftIdentity } from "@/models/airport/airportContextUiModel";
 import { normalizeCallsign } from "@/utils/callsign";
 import {
   formatFlightRouteLabel,
@@ -71,14 +71,14 @@ import {
 import { subscribeAircraftMotionFrame } from "@/components/map/aircraftMotionFrameLoop";
 import { SelectedAircraftTraceProvider } from "@/components/aircraft/trace/SelectedAircraftTraceContext";
 import AircraftPreviewCard from "@/components/aircraft/preview/AircraftPreviewCard";
-import { resolveAircraftLoadingOverlayState } from "@/features/aircraft/positions/aircraftLoadingOverlayModel";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
+import { resolveAircraftLoadingOverlayState } from "@/models/aircraft/aircraftLoadingOverlayModel";
+import { useI18n } from "@/hooks/useI18n";
 import { useUserLocationLayer } from "@/hooks/useUserLocationLayer";
-import { mapSettingsToExplorerLayers } from "@/features/airport/map-settings/mapSettingsModel";
-import { filterAirspacesForLevel } from "@/features/airport/map/airspaceChartModel";
+import { mapSettingsToExplorerLayers } from "@/models/airport/mapSettingsModel";
+import { filterAirspacesForLevel } from "@/models/airport/airspaceChartModel";
 
-import { lazyWithRetry } from "@/features/app-shell/lazyWithRetry";
-import { useGlassEntrance } from "@/animations/useGlassEntrance";
+import { lazyWithRetry } from "@/mechanisms/pwa/lazyWithRetry";
+import { useGlassEntrance } from "@/hooks/useGlassEntrance";
 
 const FlightRouteArc = lazyWithRetry(() => import("@/components/map/FlightRouteArc"));
 const MapFitToTraceController = lazyWithRetry(() => import("@/components/map/MapFitToTraceController"));

@@ -11,17 +11,17 @@ import {
   resolveAirspaceInitialOpacity,
   resolveAirspaceInteriorPattern,
   resolveAirspaceSelectionStyle,
-} from "@/features/airport/map/airspaceOverlayModel";
+} from "@/models/airport/airspaceOverlayModel";
 import {
   airspaceFeatureIdsAtClientPoint,
   resolveAirspaceClientPoint,
   resolveClickedAirspaceIds,
-} from "@/features/airport/map/airspaceSelectionModel";
-import { ensureAirportMapPane } from "@/features/airport/map/mapPane";
+} from "@/models/airport/airspaceSelectionModel";
+import { ensureAirportMapPane } from "@/mechanisms/map/mapPane";
 import {
   safeAddToMap,
   safeRemoveFromMap,
-} from "@/features/airport/map/leafletLayerSafety";
+} from "@/mechanisms/map/leafletLayerSafety";
 import { useMapInstance } from "./MapContext";
 
 const SVG_NS = "http://www.w3.org/2000/svg";

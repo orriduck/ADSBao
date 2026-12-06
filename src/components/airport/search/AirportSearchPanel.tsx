@@ -7,15 +7,15 @@ import {
   createAirportSelection,
   resolveHomeSearchDestination,
   resolveTrackableCallsign,
-} from "@/features/airport/search/airportSearchModel";
+} from "@/models/airport/airportSearchModel";
 import { AirportSearchResults } from "./AirportSearchResults";
 import AirportDiscoveryPanel from "./AirportDiscoveryPanel";
 import HomeCinemaHighlights from "./HomeCinemaHighlights";
-import { useAirportSearch } from "@/features/airport/search/useAirportSearch";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
+import { useAirportSearch } from "@/hooks/useAirportSearch";
+import { useI18n } from "@/hooks/useI18n";
 import { useHorizontalScrollFade } from "@/hooks/useHorizontalScrollFade";
-import { setLocaleSearchParam } from "@/features/app-shell/i18n/i18nModel";
-import { requestMotionPermission } from "@/features/app-shell/device/motionPermissionStore";
+import { setLocaleSearchParam } from "@/models/app/i18nModel";
+import { requestMotionPermission } from "@/dao/motionPermissionStore";
 import { airportDirectoryCode } from "@/utils/airport";
 
 export default function AirportSearchPanel({

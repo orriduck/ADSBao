@@ -3,25 +3,25 @@ import { AIRCRAFT_TRAFFIC_CONFIG } from "../config/aviation";
 import {
   normalizeAircraftSnapshot,
   resolveLastSuccessfulPositionDate,
-} from "../features/aircraft/positions/aircraftPositionsModel";
-import { shouldShowAircraftLoadingOverlay } from "../features/aircraft/positions/aircraftLoadingOverlayModel";
-import { createAircraftTraceTracker } from "../features/aircraft/trace/aircraftTraceModel";
+} from "@/models/aircraft/aircraftPositionsModel";
+import { shouldShowAircraftLoadingOverlay } from "@/models/aircraft/aircraftLoadingOverlayModel";
+import { createAircraftTraceTracker } from "@/models/aircraft/aircraftTraceModel";
 import {
   hasFiniteFlightPosition,
   normalizeLatitude,
   normalizeLongitude,
-} from "../features/aircraft/tracking/flightTrackingContextModel";
-import { createAircraftPositionClient } from "../features/aircraft/positions/aircraftPositionClient";
-import { normalizeRealtimeAircraftPayload } from "../features/aircraft/positions/normalizeRealtimePayload";
-import { resolveNextPollDelayMs } from "../features/aircraft/positions/pollBackoffModel";
-import { shouldResetNearMeRefreshContent } from "../features/airport/nearby/nearMeRefreshModel";
-import { buildNearbyCoordinateRequest } from "../lib/realtime/nearbySseRequests";
+} from "@/models/aircraft/flightTrackingContextModel";
+import { createAircraftPositionClient } from "@/api/aircraftPositionClient";
+import { normalizeRealtimeAircraftPayload } from "@/mechanisms/realtime/normalizeRealtimePayload";
+import { resolveNextPollDelayMs } from "@/mechanisms/realtime/pollBackoffModel";
+import { shouldResetNearMeRefreshContent } from "@/models/airport/nearMeRefreshModel";
+import { buildNearbyCoordinateRequest } from "@/mechanisms/realtime/nearbySseRequests";
 import {
   hasAircraftPayload,
   hasNearbyAircraftPayload,
   readNearbyAirportsUpdate,
-} from "../lib/realtime/nearbySsePayloadModel";
-import { resolveRealtimeStatusLabel } from "../lib/realtime/realtimeStatusModel";
+} from "@/mechanisms/realtime/nearbySsePayloadModel";
+import { resolveRealtimeStatusLabel } from "@/mechanisms/realtime/realtimeStatusModel";
 import { useNearbySseChannel } from "./useNearbySseChannel";
 
 const MAX_AIRCRAFT_RANGE_NM = 250;

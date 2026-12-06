@@ -6,10 +6,10 @@ import {
   prefetchAirportProfile,
   resolveAirportProfileSeed,
   useAirportProfileQueries,
-} from "@/features/airport/directory/airportProfileQueries";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
-import { setLocaleSearchParam } from "@/features/app-shell/i18n/i18nModel";
-import { lazyWithRetry } from "@/features/app-shell/lazyWithRetry";
+} from "@/api/airportProfileQueries";
+import { useI18n } from "@/hooks/useI18n";
+import { setLocaleSearchParam } from "@/models/app/i18nModel";
+import { lazyWithRetry } from "@/mechanisms/pwa/lazyWithRetry";
 
 const loadAirportExplorer = () =>
   import("@/components/airport/explorer/AirportExplorer");

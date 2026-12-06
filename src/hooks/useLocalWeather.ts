@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { createLocalWeatherClient } from "../features/weather/localWeatherClient";
-import { normalizeLocalWeather } from "../features/weather/localWeatherNormalizer";
+import { createLocalWeatherClient } from "@/api/localWeatherClient";
+import { normalizeLocalWeather } from "@/api/localWeatherNormalizer";
 import {
   readErrorStatus,
   readResponseStatus,
-} from "../features/aviation/httpClient";
+} from "@/api/httpClient";
 
 const localWeatherClient = createLocalWeatherClient();
 
