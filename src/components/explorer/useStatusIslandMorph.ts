@@ -25,16 +25,6 @@ function prefersReducedMotion() {
   );
 }
 
-function pillClipPath(card: DOMRect, pill: DOMRect) {
-  const top = Math.max(0, pill.top - card.top);
-  const right = Math.max(0, card.right - pill.right);
-  const bottom = Math.max(0, card.bottom - pill.bottom);
-  const left = Math.max(0, pill.left - card.left);
-  return `inset(${top}px ${right}px ${bottom}px ${left}px round ${pill.height / 2}px)`;
-}
-
-const OPEN_CLIP_PATH = "inset(-36px round 62px)";
-
 function buildAnimations(
   phase: Exclude<IslandPhase, "closed">,
   card: HTMLElement,
@@ -50,20 +40,18 @@ function buildAnimations(
     return [
       card.animate(fade, { duration: 160, easing: "ease-out", fill: "both" }),
       ...(backdrop ? [backdrop.animate(fade, { duration: 160, fill: "both" })] : []),
-      pill.animate(ordered([{ opacity: 1 }, { opacity: 0 }]), { duration: 160, fill: "both" }),
     ];
   }
 
   const cardRect = card.getBoundingClientRect();
   const pillRect = pill.getBoundingClientRect();
-  card.style.transformOrigin = `${pillRect.left + pillRect.width / 2 - cardRect.left}px ${
-    pillRect.top + pillRect.height / 2 - cardRect.top
-  }px`;
+  const originX = Math.max(24, Math.min(cardRect.width - 24, pillRect.left + pillRect.width / 2 - cardRect.left));
+  card.style.transformOrigin = `${originX}px 0px`;
 
   const shape = card.animate(
     ordered([
-      { clipPath: pillClipPath(cardRect, pillRect), transform: "scale(0.97)" },
-      { clipPath: OPEN_CLIP_PATH, transform: "none" },
+      { opacity: 0, transform: "translate3d(0, -12px, 0) scale(0.95)" },
+      { opacity: 1, transform: "none" },
     ]),
     expanding
       ? { duration: EXPAND_MS, easing: springEasing(), fill: "both" }
@@ -75,18 +63,12 @@ function buildAnimations(
     { opacity: 1, transform: "none" },
   ]);
   const contentTiming: KeyframeAnimationOptions = expanding
-    ? { duration: 300, delay: 90, easing: SETTLE_EASING, fill: "both" }
+    ? { duration: 280, delay: 70, easing: SETTLE_EASING, fill: "both" }
     : { duration: 100, easing: "ease-in", fill: "both" };
 
   return [
     shape,
     ...content.map((node) => node.animate(contentFrames, contentTiming)),
-    pill.animate(
-      ordered([{ opacity: 1 }, { opacity: 0 }]),
-      expanding
-        ? { duration: 160, easing: "ease-out", fill: "both" }
-        : { duration: 200, delay: COLLAPSE_MS - 200, easing: "ease-out", fill: "both" },
-    ),
     ...(backdrop
       ? [
           backdrop.animate(ordered([{ opacity: 0 }, { opacity: 1 }]), {

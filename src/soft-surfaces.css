@@ -380,7 +380,7 @@
 
 /* Outer-only ambient lift + hairline meniscus outside Glisse's painted --lg-rim
    (zero inset shadow so Glisse's bright inner specular bevel stays 100% uncovered). */
-:is( .floating-island, .mobile-primary-pill, .apple-loading-pill, .map-settings-sheet, [data-ui="mobile-preview-card"], .aircraft-preview-card, .adsbao-dropdown__surface, .soft-modal, .app-status-card, .map-context-notice ).lg-glass[data-rim] {
+:is( .floating-island, .mobile-primary-pill, .mobile-status-card, .apple-loading-pill, .map-settings-sheet, [data-ui="mobile-preview-card"], .aircraft-preview-card, .adsbao-dropdown__surface, .soft-modal, .app-status-card, .map-context-notice ).lg-glass[data-rim] {
     box-shadow:
         0 0 0 0.5px var(--lg-field-outline),
         0 10px 26px var(--lg-shadow),
@@ -710,30 +710,36 @@
 }
 
 .mobile-primary-pill-anchor--expanded {
+    top: calc(max(12px, calc(12px + env(safe-area-inset-top))) + 60px + 10px);
     z-index: calc(var(--z-index-map-ui-floating) + 2);
+}
+
+.airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"] .mobile-primary-pill-anchor--expanded,
+.airport-map-kit:not(.app-detail-shell) .mobile-primary-pill-anchor--expanded {
+    top: 84px;
 }
 
 .mobile-primary-pill-anchor[data-island="open"] {
     z-index: calc(var(--z-index-map-ui-floating) + 3);
 }
 
-.mobile-primary-pill-anchor[data-island="open"] .mobile-primary-pill {
-    pointer-events: none;
-}
-
 .mobile-status-card {
-    --lg-blur: 14px;
     pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
     width: min(412px, 100%);
-    padding: 13px 14px 12px;
-    border-radius: 26px;
+    min-height: 176px;
+    padding: 18px 18px 20px;
+    border-radius: 30px;
     corner-shape: round;
     color: var(--soft-reading-ink);
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
     contain: layout style;
-    will-change: transform, clip-path;
+    will-change: transform, opacity;
 }
 
 .mobile-status-card__header {
@@ -812,17 +818,20 @@
 .mobile-status-card__strip {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
-    margin-top: 10px;
+    gap: 8px;
 }
 
 .mobile-status-card__stat {
     display: flex;
     flex-direction: column;
-    gap: 3px;
-    padding: 8px 9px;
-    border-radius: 14px;
-    background: var(--soft-icon-surface);
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 76px;
+    padding: 12px 10px;
+    border-radius: 16px;
+    corner-shape: round;
+    background: var(--glass-chip-fill);
+    box-shadow: var(--glass-chip-edge);
     min-width: 0;
 }
 
