@@ -2,6 +2,12 @@
 
 **Live:** [adsbao.dev](https://adsbao.dev)
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.jpg" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-light.jpg" />
+  <img alt="ADSBao — Airport weather, airspace, and live ADS-B traffic on desktop and mobile" src="docs/assets/hero-light.jpg" width="100%" />
+</picture>
+
 ADSBao is an open-source React + TypeScript web application for **airport context, live nearby ADS-B aircraft visualization, and persistent flight tracking**. It pairs an interactive vector/aviation map with real-time weather, runway lighting, airspace layers, 3D aircraft models, and a mobile-friendly PWA experience.
 
 > **Repository boundary:** This public repository contains the browser application, its neutral same-origin API contract, and the thin Cloudflare Worker frontend shell (`cloudflare/worker.ts`). Backend data ingestion, upstream routing, database storage, and operational configuration live in the private `adsbao-service` repository.
@@ -12,7 +18,7 @@ ADSBao is an open-source React + TypeScript web application for **airport contex
 
 - **Live Airport Traffic & Smooth Motion** — Displays aircraft within an 80 NM radius around any searched airport or your current location, with kinematic interpolation, heading/altitude filtering, proximity alerts, and automatic background tab pausing + cross-tab sharing (`BroadcastChannel`).
 - **3D Aircraft & Runway Lighting** — Renders interactive 3D aircraft models (with wingtip navigation lights and landing/taxi light beams), runway geometry, and sun-driven aircraft shadows with time-of-day lighting and METAR haze.
-- **Aviation & Airport Context** — Surfaces live METAR and local weather, nearby spotter locations, airspaces with altitude bands and sectional styling, navaids, and reporting points.
+- **Aviation & Airport Context** — Surfaces live METAR and local weather, ATC frequencies, airspaces with altitude bands and sectional styling, navaids, and reporting points.
 - **Persistent Flight Tracking** — Dedicated `/flight/:callsign` view with live focus telemetry, great-circle route arcs, surrounding traffic, nearby airports, and backend-persisted tracking runs that keep recording even after you close the browser.
 - **Responsive & Installable PWA** — Desktop glass-surface panels and mobile bottom sheets, bilingual UI (English / 中文), configurable aviation units, and offline-ready static shell.
 
