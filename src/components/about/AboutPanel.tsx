@@ -100,7 +100,7 @@ export default function AboutPanel() {
       <CinemaHeroBanner
         eyebrow={
           <span className="cinema-brand-lockup" style={{ marginBottom: 0 }}>
-            <BrandLogo size={22} className="cinema-brand-lockup__logo" />
+            <BrandLogo size={24} className="cinema-brand-lockup__logo" />
             <span className="cinema-brand-lockup__name">ADSBao</span>
             {versionText ? (
               <span className="subpage-version-pill">{versionText}</span>

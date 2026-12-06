@@ -200,6 +200,7 @@ const zhCN = {
     typesCount: "{count} 种机型",
     all: "全部",
     openOnFlightAware: "在 FlightAware 查看 {identifier}",
+    openOnAdsbFi: "在 adsb.fi 查看 {identifier}",
     openOnFlightRadar24: "在 FlightRadar24 查看 {identifier}",
     unknownAirport: "未知机场",
     nearMeBadge: "HERE",

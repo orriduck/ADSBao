@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { ChevronRight, Plus } from "lucide-react";
+import BrandLogo from "@/components/brand/BrandLogo";
 import CinemaHeroBanner from "@/components/app-shell/CinemaHeroBanner";
 import GlassLens from "@/components/ui/glass-lens/GlassLens";
 import { MECHANISM_ITEMS } from "@/config/mechanism";
+import { ADSBAO_SITE_VERSION } from "@/config/siteMeta";
 import { useI18n } from "@/hooks/useI18n";
 import { cn } from "@/lib/utils";
 
@@ -49,8 +51,10 @@ export default function MechanismPanel() {
     <div className="cinema-showcase mechanism-cinema-page">
       <CinemaHeroBanner
         eyebrow={
-          <span className="subpage-cinema-kicker">
-            BACKROOM · ARCHITECTURE
+          <span className="cinema-brand-lockup" style={{ marginBottom: 0 }}>
+            <BrandLogo size={24} className="cinema-brand-lockup__logo" />
+            <span className="cinema-brand-lockup__name">ADSBao</span>
+            <span className="subpage-version-pill">{ADSBAO_SITE_VERSION}</span>
           </span>
         }
         title={t("app.mechanismTitle")}
