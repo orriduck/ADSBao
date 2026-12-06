@@ -1722,10 +1722,16 @@ body:has(.dither-page-shell:not(.plane-hunter-shell)) {
     }
 }
 
-.adsbao-toolbar-icon-wrap {
+.adsbao-toolbar-icon-wrap,
+.adsbao-toolbar-badge-wrap {
     position: relative;
     display: inline-grid;
     place-items: center;
+}
+
+.lg-tab-icon .adsbao-toolbar-badge-wrap > svg {
+    width: 26px;
+    height: 26px;
 }
 
 .adsbao-toolbar-update-dot {

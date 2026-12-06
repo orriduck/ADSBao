@@ -250,10 +250,20 @@ function MapControlRail({
         icon: <MapControlIcon iconKey={SETTINGS_ICON_KEY} />,
       });
     }
+    if (refreshItem.hasUpdate) {
+      items.push({
+        value: "refresh",
+        label: <span className="sr-only">{refreshItem.label}</span>,
+        icon: refreshItem.icon,
+      });
+    }
     return items;
   }, [
     hasMapMenuItems,
     onMap,
+    refreshItem.hasUpdate,
+    refreshItem.icon,
+    refreshItem.label,
     showMapButton,
     showSettings,
     showSidebarToggle,
@@ -293,6 +303,11 @@ function MapControlRail({
         handleOpenSettings();
         return;
       }
+      if (value === "refresh") {
+        setZoomOpen(false);
+        refreshItem.onSelect();
+        return;
+      }
       if (value === "map") {
         if (sidebarOpen && showSidebarToggle) {
           onToggleSidebar?.();
@@ -314,6 +329,7 @@ function MapControlRail({
       hasMapMenuItems,
       onMap,
       onToggleSidebar,
+      refreshItem,
       showMapButton,
       showSidebarToggle,
       showZoom,
