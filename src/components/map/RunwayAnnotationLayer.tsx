@@ -57,13 +57,27 @@ const runwayLabelIcon = (ident: string, theme: string) =>
     iconAnchor: [17, 22],
   });
 
-const activeRunwayBadgeIcon = (ident: string, theme: string) =>
-  L.divIcon({
-    className: `runway-active-badge runway-active-badge--${theme} runway-guide-fade`,
-    html: `<span class="runway-active-badge__pill notranslate" translate="no">${escapeHtml(ident)}</span>`,
-    iconSize: [44, 20],
-    iconAnchor: [22, 10],
+const LANDING_ICON_SVG =
+  '<svg class="runway-active-badge__icon" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 22h20"/><path d="M3.77 10.77 2 9l2-4.5 1.1.55c.55.28.9.84.9 1.45s.35 1.17.9 1.45L8 8.5l3-6 1.05.53a2 2 0 0 1 1.09 1.52l.72 5.4a2 2 0 0 0 1.09 1.52l4.4 2.2c.42.22.78.55 1.01.96l.6 1.03c.49.88-.06 1.98-1.06 2.1l-1.18.15c-.47.06-.95-.02-1.37-.24L4.29 11.15a2 2 0 0 1-.52-.38Z"/></svg>';
+
+const TAKEOFF_ICON_SVG =
+  '<svg class="runway-active-badge__icon" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 22h20"/><path d="M6.36 17.4 4 17l-2-4 1.1-.55a2 2 0 0 1 1.8 0l.17.1a2 2 0 0 0 1.8 0L8 12 5 6l.9-.45a2 2 0 0 1 2.09.2l4.02 3a2 2 0 0 0 2.1.2l4.19-2.06a2.41 2.41 0 0 1 1.73-.17L21 7a1.4 1.4 0 0 1 .87 1.99l-.38.76c-.23.46-.6.84-1.07 1.08L7.58 17.2a2 2 0 0 1-1.22.18Z"/></svg>';
+
+const activeRunwayBadgeIcon = (ident: string, role: string, theme: string) => {
+  const iconHtml =
+    role === "arrival"
+      ? LANDING_ICON_SVG
+      : role === "departure"
+        ? TAKEOFF_ICON_SVG
+        : "";
+  const width = iconHtml ? 54 : 40;
+  return L.divIcon({
+    className: `runway-active-badge runway-active-badge--${theme} runway-active-badge--${role} runway-guide-fade`,
+    html: `<span class="runway-active-badge__pill notranslate" translate="no">${iconHtml}<span>${escapeHtml(ident)}</span></span>`,
+    iconSize: [width, 20],
+    iconAnchor: [width / 2, 10],
   });
+};
 
 const distanceTickLabelIcon = (label: string, theme: string) =>
   L.divIcon({
@@ -385,7 +399,7 @@ export default function RunwayAnnotationLayer({
                 interactive: false,
                 autoPanOnFocus: false,
                 keyboard: false,
-                icon: activeRunwayBadgeIcon(badge.ident, theme),
+                icon: activeRunwayBadgeIcon(badge.ident, badge.role, theme),
                 pane: ensureAirportMapPane(map, AIRPORT_MAP_PANES.badge),
               }),
             ),

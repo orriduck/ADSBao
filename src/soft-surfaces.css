@@ -6220,8 +6220,9 @@ button.sidebar-telemetry-pill:hover {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: 19px;
-    padding: 0 6px;
+    gap: 3.5px;
+    height: 20px;
+    padding: 0 7px;
     border-radius: 9999px;
     font-family: var(--font-mono);
     font-size: 10.5px;
@@ -6229,6 +6230,11 @@ button.sidebar-telemetry-pill:hover {
     letter-spacing: 0.03em;
     line-height: 1;
     white-space: nowrap;
+}
+
+.runway-active-badge__icon {
+    flex: none;
+    display: block;
 }
 
 .runway-active-badge--light .runway-active-badge__pill {
