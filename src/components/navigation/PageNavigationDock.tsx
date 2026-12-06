@@ -167,7 +167,8 @@ function PageNavigationDock() {
             getAnchor={getDisplayTabAnchor}
             align="end"
             prefer="top"
-            minWidth={184}
+            minWidth={248}
+            maxHeight={420}
           />
           <TabBar
             aria-label={t("nav.homePage")}
