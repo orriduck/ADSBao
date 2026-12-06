@@ -6191,11 +6191,29 @@ button.sidebar-telemetry-pill:hover {
 .mobile-preview-icon-button:focus-visible { outline: 2px solid var(--soft-accent); outline-offset: -3px; }
 
 /* Active runway threshold pill & distance tick micro-labels */
+@keyframes runwayGuideFadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+.runway-guide-fade {
+    animation: runwayGuideFadeIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .runway-active-badge {
     display: flex;
     align-items: center;
     justify-content: center;
     pointer-events: none;
+    transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.runway-guides--hide-badges .runway-active-badge {
+    opacity: 0 !important;
 }
 
 .runway-active-badge__pill {
@@ -6235,6 +6253,21 @@ button.sidebar-telemetry-pill:hover {
     font-weight: 600;
     letter-spacing: 0.02em;
     white-space: nowrap;
+    transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.runway-guides--hide-ticks .runway-distance-tick-label {
+    opacity: 0 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .runway-guide-fade {
+        animation: none;
+    }
+    .runway-active-badge,
+    .runway-distance-tick-label {
+        transition: none;
+    }
 }
 
 .runway-distance-tick-label--light {

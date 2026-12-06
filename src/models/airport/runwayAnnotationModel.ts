@@ -824,18 +824,12 @@ export function buildRunwayApproachVisualization(
 }
 
 const NM_TO_METERS = 1852;
-
-function guideReachNmForZoom(zoom: unknown): number {
-  const z = Number(zoom);
-  if (!Number.isFinite(z) || z <= 11) return 14;
-  if (z <= 12) return 10;
-  return 6;
-}
+const APPROACH_GUIDE_MAX_NM = 14;
+const DEPARTURE_GUIDE_MAX_NM = 8;
 
 export function buildActiveRunwayApproachGuides(
   runwayMap: RunwayAnnotationRecord,
   {
-    zoom,
     activeRunways = null,
   }: {
     zoom?: unknown;
@@ -843,7 +837,7 @@ export function buildActiveRunwayApproachGuides(
   } = {},
 ) {
   const features: Record<string, any>[] = [];
-  const tickLabels: { key: string; label: string; lat: number; lon: number }[] = [];
+  const tickLabels: { key: string; label: string; lat: number; lon: number; kind: "approach" | "departure" }[] = [];
   const activeBadges: {
     key: string;
     ident: string;
@@ -860,11 +854,6 @@ export function buildActiveRunwayApproachGuides(
     };
   }
 
-  const maxReachNm = guideReachNmForZoom(zoom);
-  const numericZoom = Number(zoom);
-  const showTickLabels = Number.isFinite(numericZoom) && numericZoom <= 12.5;
-  const showBadges = !Number.isFinite(numericZoom) || numericZoom >= 10;
-
   for (const runway of runwayMap?.runways || []) {
     const ends = (runway.ends || []).filter(
       (end: any) => Number.isFinite(end.lat) && Number.isFinite(end.lon),
@@ -878,111 +867,191 @@ export function buildActiveRunwayApproachGuides(
       if (!activeRunways.activeEndKeys.has(key)) continue;
 
       const activity = activeRunways.endsByKey[key];
-      const vector = runwayEndVector(end, opp);
-      if (!vector) continue;
+      const role = activity?.role || "wind";
+      const showApproachSide = role === "arrival" || role === "both" || role === "wind";
+      const showDepartureSide = role === "departure" || role === "both" || role === "wind";
 
-      const atDistance = (distMeters: number, lateralMeters = 0) =>
-        coordinateFromVectorMeters({
-          end,
-          vector,
-          distance: distMeters,
-          lateral: lateralMeters,
-        });
+      // Vector extending OUTWARD behind the landing threshold (approach side)
+      const approachVector = runwayEndVector(end, opp);
+      // Vector extending OUTWARD past the far end (departure climb-out side)
+      const departureVector = runwayEndVector(opp, end);
 
-      // 1. Subtle 3°-half-angle localizer feather near the threshold (0 -> 2.6 NM)
-      const featherDist = Math.min(2.6, maxReachNm) * NM_TO_METERS;
-      const featherHalfWidth = Math.tan((2.8 * Math.PI) / 180) * featherDist;
-      features.push({
-        type: "Feature",
-        geometry: {
-          type: "Polygon",
-          coordinates: [
-            [
-              atDistance(0, 0),
-              atDistance(featherDist, featherHalfWidth),
-              atDistance(featherDist, -featherHalfWidth),
-              atDistance(0, 0),
-            ],
-          ],
-        },
-        properties: {
-          guideRole: "feather",
-          runwayId: runway.id,
-          runwayEnd: end.ident,
-        },
-      });
+      if (showApproachSide && approachVector) {
+        const atApproach = (distMeters: number, lateralMeters = 0) =>
+          coordinateFromVectorMeters({
+            end,
+            vector: approachVector,
+            distance: distMeters,
+            lateral: lateralMeters,
+          });
 
-      // 2. Three-stage tapered extended centerline (0-4 NM, 4-9 NM, 9-maxReach NM)
-      const bands: Array<[number, number, string]> = [
-        [0, Math.min(4, maxReachNm), "guide-near"],
-        [4, Math.min(9, maxReachNm), "guide-mid"],
-        [9, maxReachNm, "guide-far"],
-      ];
-      for (const [startNm, endNm, guideRole] of bands) {
-        if (endNm <= startNm) continue;
+        // 1. Subtle 2.8°-half-angle localizer feather near the threshold (0 -> 2.6 NM)
+        const featherDist = 2.6 * NM_TO_METERS;
+        const featherHalfWidth = Math.tan((2.8 * Math.PI) / 180) * featherDist;
         features.push({
           type: "Feature",
           geometry: {
-            type: "LineString",
+            type: "Polygon",
             coordinates: [
-              atDistance(startNm * NM_TO_METERS),
-              atDistance(endNm * NM_TO_METERS),
+              [
+                atApproach(0, 0),
+                atApproach(featherDist, featherHalfWidth),
+                atApproach(featherDist, -featherHalfWidth),
+                atApproach(0, 0),
+              ],
             ],
           },
           properties: {
-            guideRole,
+            guideRole: "feather",
             runwayId: runway.id,
             runwayEnd: end.ident,
           },
         });
-      }
 
-      // 3. Precision distance cross-ticks at 3 NM, 5 NM, 10 NM
-      const tickSpecs: Array<[number, number, boolean]> = [
-        [3, 360, false],
-        [5, 520, true],
-        [10, 720, true],
-      ];
-      for (const [nm, halfWidthMeters, labeled] of tickSpecs) {
-        if (nm > maxReachNm) continue;
-        const distMeters = nm * NM_TO_METERS;
-        features.push({
-          type: "Feature",
-          geometry: {
-            type: "LineString",
-            coordinates: [
-              atDistance(distMeters, -halfWidthMeters),
-              atDistance(distMeters, halfWidthMeters),
-            ],
-          },
-          properties: {
-            guideRole: "tick",
-            distanceNm: nm,
-            runwayId: runway.id,
-            runwayEnd: end.ident,
-          },
-        });
-        if (labeled && showTickLabels) {
-          const labelCoord = atDistance(distMeters, halfWidthMeters + 340);
-          tickLabels.push({
-            key: `${key}-tick-${nm}`,
-            label: `${nm} NM`,
-            lat: labelCoord[1],
-            lon: labelCoord[0],
+        // 2. Continuous three-stage tapered extended centerline (0-4, 4-9, 9-14 NM)
+        const approachBands: Array<[number, number, string]> = [
+          [0, 4, "guide-near"],
+          [4, 9, "guide-mid"],
+          [9, APPROACH_GUIDE_MAX_NM, "guide-far"],
+        ];
+        for (const [startNm, endNm, guideRole] of approachBands) {
+          features.push({
+            type: "Feature",
+            geometry: {
+              type: "LineString",
+              coordinates: [
+                atApproach(startNm * NM_TO_METERS),
+                atApproach(endNm * NM_TO_METERS),
+              ],
+            },
+            properties: {
+              guideRole,
+              runwayId: runway.id,
+              runwayEnd: end.ident,
+            },
           });
         }
-      }
 
-      // 4. Active runway threshold badge slightly outboard of threshold
-      if (showBadges) {
-        const badgeCoord = atDistance(280, 0);
+        // 3. Precision distance cross-ticks at 3 NM, 5 NM, 10 NM
+        const tickSpecs: Array<[number, number, boolean]> = [
+          [3, 360, false],
+          [5, 520, true],
+          [10, 720, true],
+        ];
+        for (const [nm, halfWidthMeters, labeled] of tickSpecs) {
+          const distMeters = nm * NM_TO_METERS;
+          features.push({
+            type: "Feature",
+            geometry: {
+              type: "LineString",
+              coordinates: [
+                atApproach(distMeters, -halfWidthMeters),
+                atApproach(distMeters, halfWidthMeters),
+              ],
+            },
+            properties: {
+              guideRole: "tick",
+              distanceNm: nm,
+              runwayId: runway.id,
+              runwayEnd: end.ident,
+            },
+          });
+          if (labeled) {
+            const labelCoord = atApproach(distMeters, halfWidthMeters + 340);
+            tickLabels.push({
+              key: `${key}-tick-${nm}`,
+              label: `${nm} NM`,
+              lat: labelCoord[1],
+              lon: labelCoord[0],
+              kind: "approach",
+            });
+          }
+        }
+
+        // 4. Active threshold pill badge slightly outboard of threshold
+        const badgeCoord = atApproach(280, 0);
         activeBadges.push({
           key: `${key}-badge`,
           ident: String(end.ident || "").toUpperCase(),
-          role: activity?.role || "wind",
+          role,
           lat: badgeCoord[1],
           lon: badgeCoord[0],
         });
+      }
+
+      if (showDepartureSide && departureVector) {
+        const atDeparture = (distMeters: number, lateralMeters = 0) =>
+          coordinateFromVectorMeters({
+            end: opp,
+            vector: departureVector,
+            distance: distMeters,
+            lateral: lateralMeters,
+          });
+
+        // Lighter two-stage departure climb-out guide (0-4 NM, 4-8 NM)
+        const depBands: Array<[number, number, string]> = [
+          [0, 4, "departure-near"],
+          [4, DEPARTURE_GUIDE_MAX_NM, "departure-far"],
+        ];
+        for (const [startNm, endNm, guideRole] of depBands) {
+          features.push({
+            type: "Feature",
+            geometry: {
+              type: "LineString",
+              coordinates: [
+                atDeparture(startNm * NM_TO_METERS),
+                atDeparture(endNm * NM_TO_METERS),
+              ],
+            },
+            properties: {
+              guideRole,
+              runwayId: runway.id,
+              runwayEnd: end.ident,
+            },
+          });
+        }
+
+        // Subtle departure chevron/tick at 3 NM & 5 NM
+        for (const [nm, halfWidthMeters] of [
+          [3, 280],
+          [5, 380],
+        ] as const) {
+          const distMeters = nm * NM_TO_METERS;
+          // Small forward-pointing chevron indicating outbound climb direction
+          features.push({
+            type: "Feature",
+            geometry: {
+              type: "LineString",
+              coordinates: [
+                atDeparture(distMeters - 220, -halfWidthMeters),
+                atDeparture(distMeters + 120, 0),
+                atDeparture(distMeters - 220, halfWidthMeters),
+              ],
+            },
+            properties: {
+              guideRole: "departure-chevron",
+              distanceNm: nm,
+              runwayId: runway.id,
+              runwayEnd: end.ident,
+            },
+          });
+        }
+
+        // If this end is departure-only, still show its active runway badge at takeoff end
+        if (!showApproachSide && approachVector) {
+          const badgeCoord = coordinateFromVectorMeters({
+            end,
+            vector: approachVector,
+            distance: 280,
+          });
+          activeBadges.push({
+            key: `${key}-dep-badge`,
+            ident: `${String(end.ident || "").toUpperCase()} ↑`,
+            role,
+            lat: badgeCoord[1],
+            lon: badgeCoord[0],
+          });
+        }
       }
     }
   }
