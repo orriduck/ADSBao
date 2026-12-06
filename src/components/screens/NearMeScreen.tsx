@@ -59,6 +59,9 @@ export default function NearMeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [lastTime, setLastTime] = useState<string | null>(null);
   const watchIdRef = useRef<number | null>(null);
+  const watchRetryTimerRef = useRef<number | null>(null);
+  const requestLocationRef = useRef<(() => void) | null>(null);
+  const hasGrantedFixRef = useRef(false);
   const initialRequestRef = useRef(true);
   const compassHeadingRef = useRef<number | null>(null);
   const compassCleanupRef = useRef<(() => void) | null>(null);
@@ -105,6 +108,7 @@ export default function NearMeScreen() {
 
   const applyNearMeLocation = useCallback(
     (nextLocation: NearMeLocation, { updateLastTime = false } = {}) => {
+      hasGrantedFixRef.current = true;
       setStatus("granted");
       setRefreshing(false);
       if (updateLastTime && useOneShotLocation) {
@@ -136,6 +140,11 @@ export default function NearMeScreen() {
       setStatus("unavailable");
       setErrorMessage(t("nearMe.unsupported"));
       return;
+    }
+
+    if (watchRetryTimerRef.current != null) {
+      window.clearTimeout(watchRetryTimerRef.current);
+      watchRetryTimerRef.current = null;
     }
 
     if (watchIdRef.current != null && typeof navigator.geolocation.clearWatch === "function") {
@@ -170,19 +179,34 @@ export default function NearMeScreen() {
 
     const handleError = (error: GeolocationPositionError) => {
       if (error?.code === error?.PERMISSION_DENIED) {
+        hasGrantedFixRef.current = false;
         setStatus("denied");
         setErrorMessage(t("nearMe.denied"));
-      } else {
-        setStatus("unavailable");
-        setErrorMessage(error?.message || t("nearMe.unsupported"));
+        setRefreshing(false);
+        return;
       }
+      // On mobile continuous watch, transient TIMEOUT / POSITION_UNAVAILABLE
+      // errors (e.g. tunnel, indoor signal dip, or iOS resume) must not drop an
+      // already-live session; keep the map running and re-arm watchPosition.
+      if (!useOneShotLocation && hasGrantedFixRef.current) {
+        setRefreshing(false);
+        if (watchRetryTimerRef.current == null) {
+          watchRetryTimerRef.current = window.setTimeout(() => {
+            watchRetryTimerRef.current = null;
+            requestLocationRef.current?.();
+          }, 3_000);
+        }
+        return;
+      }
+      setStatus("unavailable");
+      setErrorMessage(error?.message || t("nearMe.unsupported"));
       setRefreshing(false);
     };
 
     const options: PositionOptions = {
       enableHighAccuracy: true,
       timeout: 12_000,
-      maximumAge: useOneShotLocation ? 0 : 30_000,
+      maximumAge: 0,
     };
 
     if (useOneShotLocation) {
@@ -195,6 +219,10 @@ export default function NearMeScreen() {
       );
     }
   }, [applyNearMeLocation, hereDebugEnabled, t, useOneShotLocation]);
+
+  useEffect(() => {
+    requestLocationRef.current = requestLocation;
+  }, [requestLocation]);
 
   const handleRequestLocation = useCallback(() => {
     void requestMotionPermission();
@@ -222,15 +250,36 @@ export default function NearMeScreen() {
         else setStatus("idle");
       });
     }
+    // Mobile browsers (especially iOS Safari) can silently suspend an active
+    // watchPosition across app switches or screen locks without firing an
+    // error, leaving speed/position frozen until reload. Re-arm on resume.
+    const handleResume = () => {
+      if (
+        !useOneShotLocation &&
+        hasGrantedFixRef.current &&
+        document.visibilityState === "visible"
+      ) {
+        requestLocation();
+      }
+    };
+    document.addEventListener("visibilitychange", handleResume);
+    window.addEventListener("pageshow", handleResume);
+
     return () => {
       cancelled = true;
+      document.removeEventListener("visibilitychange", handleResume);
+      window.removeEventListener("pageshow", handleResume);
+      if (watchRetryTimerRef.current != null) {
+        window.clearTimeout(watchRetryTimerRef.current);
+        watchRetryTimerRef.current = null;
+      }
       if (watchIdRef.current != null && typeof navigator !== "undefined" && typeof navigator.geolocation?.clearWatch === "function") {
         navigator.geolocation.clearWatch(watchIdRef.current);
         watchIdRef.current = null;
       }
       compassCleanupRef.current?.();
     };
-  }, [applyNearMeLocation, hereDebugEnabled, openedByTap, requestLocation, startCompassHeading]);
+  }, [applyNearMeLocation, hereDebugEnabled, openedByTap, requestLocation, startCompassHeading, useOneShotLocation]);
 
   const handleBack = useCallback(() => {
     navigate(setLocaleSearchParam("/", "", locale));
