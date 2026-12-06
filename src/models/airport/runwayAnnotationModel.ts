@@ -869,7 +869,8 @@ export function buildActiveRunwayApproachGuides(
       const activity = activeRunways.endsByKey[key];
       const role = activity?.role || "wind";
       const showApproachSide = role === "arrival" || role === "both" || role === "wind";
-      const showDepartureSide = role === "departure" || role === "both" || role === "wind";
+      // Only draw departure climb-out guide when live departing traffic confirms it.
+      const showDepartureSide = role === "departure" || role === "both";
 
       // Vector extending OUTWARD behind the landing threshold (approach side)
       const approachVector = runwayEndVector(end, opp);
@@ -968,12 +969,12 @@ export function buildActiveRunwayApproachGuides(
           }
         }
 
-        // 4. Active threshold pill badge slightly outboard of threshold
+        // 4. Active threshold pill badge slightly outboard of landing threshold
         const badgeCoord = atApproach(280, 0);
         activeBadges.push({
-          key: `${key}-badge`,
+          key: `${key}-arr-badge`,
           ident: String(end.ident || "").toUpperCase(),
-          role,
+          role: role === "wind" ? "wind" : "arrival",
           lat: badgeCoord[1],
           lon: badgeCoord[0],
         });
@@ -1037,21 +1038,16 @@ export function buildActiveRunwayApproachGuides(
           });
         }
 
-        // If this end is departure-only, still show its active runway badge at takeoff end
-        if (!showApproachSide && approachVector) {
-          const badgeCoord = coordinateFromVectorMeters({
-            end,
-            vector: approachVector,
-            distance: 280,
-          });
-          activeBadges.push({
-            key: `${key}-dep-badge`,
-            ident: `${String(end.ident || "").toUpperCase()} ↑`,
-            role,
-            lat: badgeCoord[1],
-            lon: badgeCoord[0],
-          });
-        }
+        // Separate departure badge on the climb-out end so arrival and takeoff
+        // badges never collide even on mixed-use runways.
+        const depBadgeCoord = atDeparture(280, 0);
+        activeBadges.push({
+          key: `${key}-dep-badge`,
+          ident: String(end.ident || "").toUpperCase(),
+          role: "departure",
+          lat: depBadgeCoord[1],
+          lon: depBadgeCoord[0],
+        });
       }
     }
   }
