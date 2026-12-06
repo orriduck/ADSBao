@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import L from "leaflet";
 import { useMapInstance } from "./MapContext";
@@ -8,10 +8,6 @@ import {
   safeAddToMap,
   safeRemoveFromMap,
 } from "@/mechanisms/map/leafletLayerSafety";
-import {
-  shouldShowAirportAreaCountForZoom,
-} from "@/models/airport/airportMapZoomFeatures";
-import { getDistanceNm } from "../../utils/aircraftTrafficIntent";
 import { AirportLabelBadge } from "@/components/ui/AirportLabelBadge";
 import { airportDisplayCode } from "@/utils/airport";
 
@@ -20,26 +16,17 @@ export default function AirportMarker({
   lon,
   icao = "",
   airport = null,
-  aircraft = [],
-  zoom = null,
-  groundRadiusNm = 3,
+}: {
+  lat?: number | null;
+  lon?: number | null;
+  icao?: string;
+  airport?: Record<string, any> | null;
 }) {
   const map = useMapInstance();
   const markerRef = useRef(null);
   const [container] = useState(() =>
     typeof document !== "undefined" ? document.createElement("div") : null,
   );
-
-  // Count aircraft within `groundRadiusNm` of the focal airport when
-  // zoom-feature config enables the "NEAR n" badge detail.
-  const showAreaCount = shouldShowAirportAreaCountForZoom(zoom);
-  const areaCount = useMemo(() => {
-    if (!showAreaCount || !lat || !lon) return 0;
-    return aircraft.filter((item) => {
-      const distNm = getDistanceNm(lat, lon, item.lat, item.lon);
-      return distNm != null && distNm <= groundRadiusNm;
-    }).length;
-  }, [aircraft, showAreaCount, lat, lon, groundRadiusNm]);
 
   useEffect(() => {
     if (!map || !map.getContainer || !lat || !lon || !container)
@@ -72,14 +59,6 @@ export default function AirportMarker({
 
   const code = airportDisplayCode({ ...airport, icao });
   const details = [];
-  if (showAreaCount) {
-    details.push({
-      key: "near",
-      variant: "near",
-      label: "NEAR",
-      value: areaCount,
-    });
-  }
   const approachCount = Number(airport?.approachCount);
   if (Number.isFinite(approachCount) && approachCount > 0) {
     details.push({ key: "app", label: "APP", value: approachCount });

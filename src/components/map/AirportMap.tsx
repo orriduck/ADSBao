@@ -176,8 +176,6 @@ export default function AirportMap({
   children = null,
 }: Record<string, any>) {
   const { locale, t } = useI18n();
-  const groundRadiusNm =
-    focalRangeRings === false ? null : (focalRangeRings?.intervalNm || 3);
   const mapEl = useRef(null);
   const mapRef = useRef(null);
   const sizeObs = useRef(null);
@@ -1209,9 +1207,6 @@ export default function AirportMap({
               lon={lon}
               icao={icao}
               airport={airport}
-              aircraft={aircraft}
-              zoom={leafletZoom}
-              groundRadiusNm={groundRadiusNm}
             />
           )}
           <NearbyAirportLayer
