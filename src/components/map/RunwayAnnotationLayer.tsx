@@ -9,6 +9,7 @@ import {
 import { ensureAirportMapPane } from "@/mechanisms/map/mapPane";
 import { createRunwayBeamGradientController } from "@/mechanisms/map/runwayBeamGradientController";
 import {
+  buildActiveRunwayApproachGuides,
   buildRunwayApproachVisualization,
   buildRunwayCenterlineCollection,
   buildRunwayEndLabels,
@@ -55,6 +56,89 @@ const runwayLabelIcon = (ident: string, theme: string) =>
     iconSize: [34, 18],
     iconAnchor: [17, 22],
   });
+
+const activeRunwayBadgeIcon = (ident: string, theme: string) =>
+  L.divIcon({
+    className: `runway-active-badge runway-active-badge--${theme}`,
+    html: `<span class="runway-active-badge__pill notranslate" translate="no">${escapeHtml(ident)}</span>`,
+    iconSize: [40, 20],
+    iconAnchor: [20, 10],
+  });
+
+const distanceTickLabelIcon = (label: string, theme: string) =>
+  L.divIcon({
+    className: `runway-distance-tick-label runway-distance-tick-label--${theme}`,
+    html: `<span class="notranslate" translate="no">${escapeHtml(label)}</span>`,
+    iconSize: [44, 14],
+    iconAnchor: [22, 7],
+  });
+
+const activeGuideFeatureStyle = (feature: any, theme: string) => {
+  const role = String(feature?.properties?.guideRole || "");
+  const isLight = theme === "light";
+
+  if (role === "feather") {
+    return isLight
+      ? {
+          fill: true,
+          fillColor: "#0f172a",
+          fillOpacity: 0.065,
+          color: "#0f172a",
+          weight: 0.75,
+          opacity: 0.22,
+        }
+      : {
+          fill: true,
+          fillColor: "#e2e8f0",
+          fillOpacity: 0.06,
+          color: "#f8fafc",
+          weight: 0.7,
+          opacity: 0.16,
+        };
+  }
+
+  if (role === "tick") {
+    const nm = Number(feature?.properties?.distanceNm || 5);
+    const opacity = nm >= 10 ? (isLight ? 0.32 : 0.28) : isLight ? 0.56 : 0.46;
+    return {
+      fill: false,
+      color: isLight ? "#1e293b" : "#e2e8f0",
+      weight: nm === 5 ? 1.4 : 1.15,
+      opacity,
+      lineCap: "round" as const,
+    };
+  }
+
+  // Three-stage tapered extended centerline
+  if (role === "guide-near") {
+    return {
+      fill: false,
+      color: isLight ? "#0f172a" : "#f1f5f9",
+      weight: isLight ? 1.65 : 1.5,
+      opacity: isLight ? 0.78 : 0.72,
+      dashArray: isLight ? "7 5" : "5 6",
+      lineCap: "round" as const,
+    };
+  }
+  if (role === "guide-mid") {
+    return {
+      fill: false,
+      color: isLight ? "#1e293b" : "#e2e8f0",
+      weight: isLight ? 1.35 : 1.25,
+      opacity: isLight ? 0.46 : 0.42,
+      dashArray: isLight ? "7 7" : "5 7",
+      lineCap: "round" as const,
+    };
+  }
+  return {
+    fill: false,
+    color: isLight ? "#334155" : "#cbd5e1",
+    weight: isLight ? 1.15 : 1.05,
+    opacity: isLight ? 0.22 : 0.18,
+    dashArray: "5 9",
+    lineCap: "round" as const,
+  };
+};
 
 const isLeafletLayer = (layer: unknown): layer is L.Layer =>
   Boolean(
@@ -119,6 +203,7 @@ export default function RunwayAnnotationLayer({
   showBeams = true,
   showBadges = true,
   showCenterlines = true,
+  activeRunways = null,
 }: Record<string, any>) {
   const map = useMapInstance();
   const layerRef = useRef(null);
@@ -130,19 +215,55 @@ export default function RunwayAnnotationLayer({
     () => surfaceRunwayMap || runwayMap,
     [surfaceRunwayMap, runwayMap],
   );
+  const activeRunwaySignature = activeRunways?.signature || "none";
 
   useEffect(() => {
     if (!map || !annotationRunwayMap?.runways?.length) return undefined;
 
     const compactZoom = Boolean(compact) || isWideAirportZoom(zoom);
+    const hasActiveRunways = Boolean(
+      showBeams && activeRunways && activeRunways.activeEndKeys?.size > 0,
+    );
     const sublayers: L.Layer[] = [];
-    if (showCenterlines) {
-      const centerlines = buildRunwayCenterlineCollection(annotationRunwayMap);
+
+    // Draw runway centerlines when requested OR when active-runways mode is on
+    // (gives crisp active vs dimmed-standby runway distinction in daylight and
+    // at wide zoom in dark mode).
+    if (showCenterlines || hasActiveRunways) {
+      const centerlines = buildRunwayCenterlineCollection(
+        annotationRunwayMap,
+        showBeams ? activeRunways : null,
+      );
       const lineLayer = L.geoJSON(centerlines as any, {
         interactive: false,
-        style() {
+        style(feature) {
+          const base = runwayLineStyle(theme, compactZoom);
+          const hasFilter = Boolean(feature?.properties?.hasActiveFilter);
+          const isActive = feature?.properties?.active !== false;
+          if (hasFilter) {
+            if (isActive) {
+              return {
+                ...base,
+                color: theme === "light" ? "#0f172a" : "#f8fafc",
+                weight: compactZoom ? 2.6 : 2.8,
+                opacity: theme === "light" ? 0.86 : 0.9,
+                className: "runway-centerline runway-centerline--active",
+                lineCap: "butt",
+                lineJoin: "round",
+              };
+            }
+            return {
+              ...base,
+              color: theme === "light" ? "#64748b" : "#94a3b8",
+              weight: compactZoom ? 1.4 : 1.6,
+              opacity: theme === "light" ? 0.22 : 0.22,
+              className: "runway-centerline runway-centerline--standby",
+              lineCap: "butt",
+              lineJoin: "round",
+            };
+          }
           return {
-            ...runwayLineStyle(theme, compactZoom),
+            ...base,
             className: compactZoom
               ? "runway-centerline runway-centerline--compact"
               : "runway-centerline",
@@ -156,23 +277,83 @@ export default function RunwayAnnotationLayer({
     let beamLayer = null;
     let beamRenderer = null;
 
-    // Approach beams render at ALL zoom levels, including the farthest, where
-    // they are the only lighting cue (point lights are hidden at the `far`
-    // band). The beam profile already widens/lengthens at approach zoom.
     if (showBeams) {
-      const visualization = buildRunwayApproachVisualization(annotationRunwayMap, {
-        zoom,
-        theme,
-      });
-      const built = buildApproachLayer({
-        kind: visualization.kind,
-        data: visualization.data,
-        map,
-        theme,
-      });
-      if (isLeafletLayer(built.layer)) sublayers.unshift(built.layer);
-      beamLayer = isLeafletLayer(built.beamLayer) ? built.beamLayer : null;
-      beamRenderer = built.beamRenderer;
+      if (hasActiveRunways) {
+        // Dark mode keeps the luminous glowing approach cone ONLY on active ends
+        if (theme === "dark") {
+          const visualization = buildRunwayApproachVisualization(annotationRunwayMap, {
+            zoom,
+            theme,
+            activeRunways,
+          });
+          const built = buildApproachLayer({
+            kind: visualization.kind,
+            data: visualization.data,
+            map,
+            theme,
+          });
+          if (isLeafletLayer(built.layer)) sublayers.unshift(built.layer);
+          beamLayer = isLeafletLayer(built.beamLayer) ? built.beamLayer : null;
+          beamRenderer = built.beamRenderer;
+        }
+
+        // Both Day and Night render graduated long-range guides, localizer
+        // feather, 3/5/10 NM distance ticks, and active threshold badges.
+        const { guides, tickLabels, activeBadges } = buildActiveRunwayApproachGuides(
+          annotationRunwayMap,
+          { zoom, activeRunways },
+        );
+        if (guides.features.length) {
+          const guideLayer = L.geoJSON(guides as any, {
+            interactive: false,
+            style: (feature) => activeGuideFeatureStyle(feature, theme),
+          });
+          if (isLeafletLayer(guideLayer)) sublayers.push(guideLayer);
+        }
+        if (tickLabels.length) {
+          const tickLayer = L.layerGroup(
+            tickLabels.map((tick) =>
+              L.marker([tick.lat, tick.lon], {
+                interactive: false,
+                autoPanOnFocus: false,
+                keyboard: false,
+                icon: distanceTickLabelIcon(tick.label, theme),
+                pane: ensureAirportMapPane(map, AIRPORT_MAP_PANES.badge),
+              }),
+            ),
+          );
+          if (isLeafletLayer(tickLayer)) sublayers.push(tickLayer);
+        }
+        if (activeBadges.length) {
+          const badgeLayer = L.layerGroup(
+            activeBadges.map((badge) =>
+              L.marker([badge.lat, badge.lon], {
+                interactive: false,
+                autoPanOnFocus: false,
+                keyboard: false,
+                icon: activeRunwayBadgeIcon(badge.ident, theme),
+                pane: ensureAirportMapPane(map, AIRPORT_MAP_PANES.badge),
+              }),
+            ),
+          );
+          if (isLeafletLayer(badgeLayer)) sublayers.push(badgeLayer);
+        }
+      } else {
+        // Fallback when neither traffic nor wind identifies an active runway
+        const visualization = buildRunwayApproachVisualization(annotationRunwayMap, {
+          zoom,
+          theme,
+        });
+        const built = buildApproachLayer({
+          kind: visualization.kind,
+          data: visualization.data,
+          map,
+          theme,
+        });
+        if (isLeafletLayer(built.layer)) sublayers.unshift(built.layer);
+        beamLayer = isLeafletLayer(built.beamLayer) ? built.beamLayer : null;
+        beamRenderer = built.beamRenderer;
+      }
     }
 
     if (!compactZoom && showBadges) {
@@ -220,6 +401,7 @@ export default function RunwayAnnotationLayer({
       beamRenderer?.remove();
       layerRef.current = null;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     map,
     annotationRunwayMap,
@@ -229,6 +411,7 @@ export default function RunwayAnnotationLayer({
     showBeams,
     showBadges,
     showCenterlines,
+    activeRunwaySignature,
   ]);
 
   return null;

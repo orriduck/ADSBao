@@ -21,6 +21,10 @@ import {
   runwayWidthMeters,
   type Coordinate2D,
 } from "@/models/airport/runwayAnnotationModel";
+import {
+  runwayEndKey,
+  type ActiveRunwayAnalysis,
+} from "@/models/airport/activeRunwayModel";
 import { clamp } from "@/utils/math";
 
 // Last ~20% of the runway at each end is the amber caution zone, capped so very
@@ -40,6 +44,7 @@ type RunwayLightProperties = {
   runwayId: unknown;
   widthMeters: number;
   lat: number;
+  inactive?: boolean;
 };
 
 const lineFeature = (
@@ -90,7 +95,10 @@ const edgeSegmentsForSide = (
   ];
 };
 
-const runwayLightingFeatures = (runway: Record<string, any>) => {
+const runwayLightingFeatures = (
+  runway: Record<string, any>,
+  activeRunways?: ActiveRunwayAnalysis | null,
+) => {
   if (runway?.lighted === false) return [];
   const coordinates = runway?.centerline?.geometry?.coordinates || [];
   const start = coordinates[0];
@@ -99,6 +107,12 @@ const runwayLightingFeatures = (runway: Record<string, any>) => {
 
   const vector = runwayVectorFromCoordinates(start, end);
   if (!vector) return [];
+
+  const hasActiveFilter = Boolean(
+    activeRunways && activeRunways.activeRunwayIds.size > 0,
+  );
+  const isActiveRunway =
+    !hasActiveFilter || activeRunways!.activeRunwayIds.has(String(runway?.id ?? ""));
 
   const halfWidth = runwayWidthMeters(runway) / 2;
   const cautionFraction = Math.min(
@@ -110,6 +124,7 @@ const runwayLightingFeatures = (runway: Record<string, any>) => {
     runwayId: runway?.id,
     widthMeters: halfWidth * 2,
     lat: (start[1] + end[1]) / 2,
+    inactive: !isActiveRunway,
   };
   const features: Record<string, any>[] = [];
 
@@ -131,23 +146,54 @@ const runwayLightingFeatures = (runway: Record<string, any>) => {
   // Faint dashed centerline.
   features.push(lineFeature([start, end], "centerline", lightProperties));
 
-  // Transverse end bar + REIL strobe pair at each physical end.
+  // Match each physical end to its runway end ident so active landing thresholds
+  // get bright green threshold bars + flashing REIL strobes, while the rollout
+  // end gets a red stop-end bar, and inactive runways stay softly dimmed.
+  const runwayEnds = Array.isArray(runway?.ends) ? runway.ends : [];
+  const endMetaFor = (coord: Coordinate2D) => {
+    if (!runwayEnds.length) return null;
+    let best = runwayEnds[0];
+    let bestDist = Infinity;
+    for (const candidate of runwayEnds) {
+      if (!Number.isFinite(candidate?.lat) || !Number.isFinite(candidate?.lon)) continue;
+      const d = (candidate.lon - coord[0]) ** 2 + (candidate.lat - coord[1]) ** 2;
+      if (d < bestDist) {
+        bestDist = d;
+        best = candidate;
+      }
+    }
+    return best;
+  };
+
   for (const endpoint of [start, end]) {
+    const matchedEnd = endMetaFor(endpoint);
+    const endKey = matchedEnd ? runwayEndKey(runway?.id, matchedEnd.ident) : "";
+    const isActiveEnd =
+      !hasActiveFilter || (Boolean(endKey) && activeRunways!.activeEndKeys.has(endKey));
+    const barRole = !isActiveRunway
+      ? "endbar-standby"
+      : isActiveEnd
+        ? "endbar"
+        : "endbar-stop";
+
     features.push(
       lineFeature(
         [
           offsetCoordinate(endpoint, vector, halfWidth),
           offsetCoordinate(endpoint, vector, -halfWidth),
         ],
-        "endbar",
+        barRole,
         lightProperties,
       ),
     );
-    const reilOffset = halfWidth + REIL_OUTBOARD_METERS;
-    features.push(
-      pointFeature(offsetCoordinate(endpoint, vector, reilOffset), "reil", lightProperties),
-      pointFeature(offsetCoordinate(endpoint, vector, -reilOffset), "reil", lightProperties),
-    );
+
+    if (isActiveRunway && isActiveEnd) {
+      const reilOffset = halfWidth + REIL_OUTBOARD_METERS;
+      features.push(
+        pointFeature(offsetCoordinate(endpoint, vector, reilOffset), "reil", lightProperties),
+        pointFeature(offsetCoordinate(endpoint, vector, -reilOffset), "reil", lightProperties),
+      );
+    }
   }
 
   return features;
@@ -158,10 +204,11 @@ const runwayLightingFeatures = (runway: Record<string, any>) => {
 // geometry in the layer component.
 export const buildRunwayGroundLightingCollection = (
   runwayMap: Record<string, any> | null | undefined,
+  activeRunways?: ActiveRunwayAnalysis | null,
 ) => {
   const runways = Array.isArray(runwayMap?.runways) ? runwayMap.runways : [];
   const features = runways.flatMap((runway: Record<string, any>) =>
-    runwayLightingFeatures(runway),
+    runwayLightingFeatures(runway, activeRunways),
   );
   return { type: "FeatureCollection" as const, features };
 };
@@ -236,13 +283,31 @@ const RUNWAY_LIGHT_ROLE_STYLE: Record<string, RunwayLightRoleStyle> = {
   },
   endbar: {
     color: "var(--atc-runway-light-green)",
-    weight: 2.6,
+    weight: 2.8,
+    minWeight: 1.3,
+    opacity: 0.98,
+    haloOpacity: 0.34,
+    lineCap: "round",
+  },
+  "endbar-stop": {
+    color: "var(--atc-runway-light-red)",
+    weight: 2.5,
     minWeight: 1.2,
-    opacity: 0.96,
+    opacity: 0.94,
     haloOpacity: 0.28,
     lineCap: "round",
   },
+  "endbar-standby": {
+    color: "var(--atc-runway-light-white)",
+    weight: 1.6,
+    minWeight: 0.8,
+    opacity: 0.35,
+    haloOpacity: 0.08,
+    lineCap: "round",
+  },
 };
+
+const STANDBY_LIGHT_OPACITY_SCALE = 0.22;
 
 const REIL_RADIUS_PX = 1.8;
 const MIN_REIL_RADIUS_PX = 1;
@@ -259,6 +324,7 @@ export const runwayLightLineStyle = (
   edgeGapPx: number,
   pass: "halo" | "core",
   devicePixelRatio = 1,
+  inactive = false,
 ) => {
   const base = RUNWAY_LIGHT_ROLE_STYLE[String(role)] || RUNWAY_LIGHT_ROLE_STYLE.edge;
   const scale = lightScaleForEdgeGap(edgeGapPx);
@@ -271,11 +337,12 @@ export const runwayLightLineStyle = (
     coreWeight + (haloWeightAt1x - coreWeight) / devicePixelScale(devicePixelRatio);
   const dashScale = Math.max(scale, MIN_DASH_SCALE);
   const halo = pass === "halo";
+  const opacityScale = inactive ? STANDBY_LIGHT_OPACITY_SCALE : 1;
   return {
     fill: false,
     color: base.color,
     weight: roundPx(halo ? haloWeight : coreWeight),
-    opacity: halo ? base.haloOpacity : base.opacity,
+    opacity: roundPx((halo ? base.haloOpacity : base.opacity) * opacityScale),
     dashArray: base.dash
       ? base.dash.map((part) => roundPx(part * dashScale)).join(" ")
       : undefined,

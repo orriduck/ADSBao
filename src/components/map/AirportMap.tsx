@@ -26,7 +26,14 @@ import UserLocationMarker from "./UserLocationMarker";
 import RunwayAnnotationLayer from "./RunwayAnnotationLayer";
 import AirportSurfaceLayer from "./AirportSurfaceLayer";
 import AirportGroundLightingLayer from "./AirportGroundLightingLayer";
-import { resolveRunwayAnnotationVisibility } from "@/models/airport/runwayAnnotationModel";
+import {
+  buildRunwayMapFromSurfaceMap,
+  resolveRunwayAnnotationVisibility,
+} from "@/models/airport/runwayAnnotationModel";
+import {
+  resolveActiveRunways,
+  type ActiveRunwayAnalysis,
+} from "@/models/airport/activeRunwayModel";
 import { AIRPORT_MAP_FALLBACK_CENTER } from "../../config/airportMap";
 import {
   AIRPORT_MAP_ZOOM,
@@ -1026,6 +1033,29 @@ export default function AirportMap({
   const runwayAnnotationVisibility = resolveRunwayAnnotationVisibility({
     showRunwayBeams,
   });
+  const effectiveRunwayMap = useMemo(
+    () => buildRunwayMapFromSurfaceMap(surfaceMap, runwayMap) || runwayMap,
+    [runwayMap, surfaceMap],
+  );
+  const stableActiveRunwaysRef = useRef<ActiveRunwayAnalysis | null>(null);
+  const activeRunways = useMemo(() => {
+    if (!runwayAnnotationVisibility.showBeams || !effectiveRunwayMap?.runways?.length) {
+      return null;
+    }
+    const next = resolveActiveRunways({
+      runwayMap: effectiveRunwayMap,
+      aircraft,
+      metar: hazeWeather,
+    });
+    if (
+      stableActiveRunwaysRef.current &&
+      stableActiveRunwaysRef.current.signature === next.signature
+    ) {
+      return stableActiveRunwaysRef.current;
+    }
+    stableActiveRunwaysRef.current = next;
+    return next;
+  }, [aircraft, effectiveRunwayMap, hazeWeather, runwayAnnotationVisibility.showBeams]);
   const nearbyAirportLayerDisplay = resolveNearbyAirportLayerDisplay({
     nearbyAirports,
     zoom: leafletZoom,
@@ -1170,6 +1200,8 @@ export default function AirportMap({
             surfaceMap={surfaceMap}
             theme={currentTheme}
             zoom={leafletZoom}
+            enabled={runwayAnnotationVisibility.showBeams}
+            activeRunways={activeRunways}
           />
           {icao && (
             <AirportMarker
@@ -1237,6 +1269,7 @@ export default function AirportMap({
             showBeams={runwayAnnotationVisibility.showBeams}
             showBadges={false}
             showCenterlines={compactRunwayAnnotations}
+            activeRunways={activeRunways}
           />
           <MapRangeLegend />
           <UserLocationMarker

@@ -882,6 +882,7 @@ body {
     --atc-runway-light-white: #fff4d2;
     --atc-runway-light-amber: #ffbe2e;
     --atc-runway-light-green: #38f28d;
+    --atc-runway-light-red: #ff5a52;
     --atc-runway-light-blue: #3b82ff;
     --aviation-runway-night-line: rgba(255, 212, 118, 0.52);
     --aviation-runway-night-beam: #ffc857;
@@ -913,6 +914,7 @@ body {
     --atc-runway-light-white: #fff4d2;
     --atc-runway-light-amber: #ffbe2e;
     --atc-runway-light-green: #38f28d;
+    --atc-runway-light-red: #ff5a52;
     --atc-runway-light-blue: #3b82ff;
     --airport-surface-taxiway-line: oklch(0.72 0 0 / 0.76);
     --airport-surface-taxilane-line: oklch(0.66 0 0 / 0.64);

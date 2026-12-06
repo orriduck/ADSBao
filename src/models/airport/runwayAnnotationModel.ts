@@ -686,13 +686,21 @@ export function buildRunwayEndLabels(runwayMap: RunwayAnnotationRecord, { zoom }
   );
 }
 
+import {
+  runwayEndKey,
+  type ActiveRunwayAnalysis,
+} from "@/models/airport/activeRunwayModel";
+
 function buildRunwayApproachBeamCollection(
   runwayMap: RunwayAnnotationRecord,
-  { zoom, distanceScale = 1 }: RunwayAnnotationRecord = {},
+  { zoom, distanceScale = 1, activeRunways = null }: RunwayAnnotationRecord = {},
 ) {
   const profile = scaleRunwayBeamProfile(
     runwayBeamProfileForZoom(zoom),
     distanceScale,
+  );
+  const hasActiveFilter = Boolean(
+    activeRunways && activeRunways.activeEndKeys?.size > 0,
   );
 
   return {
@@ -709,9 +717,14 @@ function buildRunwayApproachBeamCollection(
       if (ends.length < 2) return [];
 
       return ends
-        .map((end, index) =>
-          buildRunwayEndBeamFeature(runway, end, ends[index === 0 ? 1 : 0], profile),
+        .filter((end) =>
+          !hasActiveFilter ||
+          activeRunways.activeEndKeys.has(runwayEndKey(runway.id, end.ident)),
         )
+        .map((end) => {
+          const opp = ends[0] === end ? ends[1] : ends[0];
+          return buildRunwayEndBeamFeature(runway, end, opp, profile);
+        })
         .filter(Boolean);
     }),
   };
@@ -787,7 +800,12 @@ function buildRunwayApproachLineCollection(
 // pipeline. Dark = wedge + gradient; light = dashed extended centerline.
 export function buildRunwayApproachVisualization(
   runwayMap: RunwayAnnotationRecord,
-  { zoom, theme = "dark", distanceScale = 1 }: RunwayAnnotationRecord = {},
+  {
+    zoom,
+    theme = "dark",
+    distanceScale = 1,
+    activeRunways = null,
+  }: RunwayAnnotationRecord = {},
 ) {
   if (theme === "light") {
     return {
@@ -797,7 +815,182 @@ export function buildRunwayApproachVisualization(
   }
   return {
     kind: "approach-beams",
-    data: buildRunwayApproachBeamCollection(runwayMap, { zoom, distanceScale }),
+    data: buildRunwayApproachBeamCollection(runwayMap, {
+      zoom,
+      distanceScale,
+      activeRunways,
+    }),
+  };
+}
+
+const NM_TO_METERS = 1852;
+
+function guideReachNmForZoom(zoom: unknown): number {
+  const z = Number(zoom);
+  if (!Number.isFinite(z) || z <= 11) return 14;
+  if (z <= 12) return 10;
+  return 6;
+}
+
+export function buildActiveRunwayApproachGuides(
+  runwayMap: RunwayAnnotationRecord,
+  {
+    zoom,
+    activeRunways = null,
+  }: {
+    zoom?: unknown;
+    activeRunways?: ActiveRunwayAnalysis | null;
+  } = {},
+) {
+  const features: Record<string, any>[] = [];
+  const tickLabels: { key: string; label: string; lat: number; lon: number }[] = [];
+  const activeBadges: {
+    key: string;
+    ident: string;
+    role: string;
+    lat: number;
+    lon: number;
+  }[] = [];
+
+  if (!activeRunways || activeRunways.activeEndKeys.size === 0) {
+    return {
+      guides: { type: "FeatureCollection" as const, features },
+      tickLabels,
+      activeBadges,
+    };
+  }
+
+  const maxReachNm = guideReachNmForZoom(zoom);
+  const numericZoom = Number(zoom);
+  const showTickLabels = Number.isFinite(numericZoom) && numericZoom <= 12.5;
+  const showBadges = !Number.isFinite(numericZoom) || numericZoom >= 10;
+
+  for (const runway of runwayMap?.runways || []) {
+    const ends = (runway.ends || []).filter(
+      (end: any) => Number.isFinite(end.lat) && Number.isFinite(end.lon),
+    );
+    if (ends.length < 2) continue;
+
+    for (let i = 0; i < 2; i += 1) {
+      const end = ends[i];
+      const opp = ends[i === 0 ? 1 : 0];
+      const key = runwayEndKey(runway.id, end.ident);
+      if (!activeRunways.activeEndKeys.has(key)) continue;
+
+      const activity = activeRunways.endsByKey[key];
+      const vector = runwayEndVector(end, opp);
+      if (!vector) continue;
+
+      const atDistance = (distMeters: number, lateralMeters = 0) =>
+        coordinateFromVectorMeters({
+          end,
+          vector,
+          distance: distMeters,
+          lateral: lateralMeters,
+        });
+
+      // 1. Subtle 3°-half-angle localizer feather near the threshold (0 -> 2.6 NM)
+      const featherDist = Math.min(2.6, maxReachNm) * NM_TO_METERS;
+      const featherHalfWidth = Math.tan((2.8 * Math.PI) / 180) * featherDist;
+      features.push({
+        type: "Feature",
+        geometry: {
+          type: "Polygon",
+          coordinates: [
+            [
+              atDistance(0, 0),
+              atDistance(featherDist, featherHalfWidth),
+              atDistance(featherDist, -featherHalfWidth),
+              atDistance(0, 0),
+            ],
+          ],
+        },
+        properties: {
+          guideRole: "feather",
+          runwayId: runway.id,
+          runwayEnd: end.ident,
+        },
+      });
+
+      // 2. Three-stage tapered extended centerline (0-4 NM, 4-9 NM, 9-maxReach NM)
+      const bands: Array<[number, number, string]> = [
+        [0, Math.min(4, maxReachNm), "guide-near"],
+        [4, Math.min(9, maxReachNm), "guide-mid"],
+        [9, maxReachNm, "guide-far"],
+      ];
+      for (const [startNm, endNm, guideRole] of bands) {
+        if (endNm <= startNm) continue;
+        features.push({
+          type: "Feature",
+          geometry: {
+            type: "LineString",
+            coordinates: [
+              atDistance(startNm * NM_TO_METERS),
+              atDistance(endNm * NM_TO_METERS),
+            ],
+          },
+          properties: {
+            guideRole,
+            runwayId: runway.id,
+            runwayEnd: end.ident,
+          },
+        });
+      }
+
+      // 3. Precision distance cross-ticks at 3 NM, 5 NM, 10 NM
+      const tickSpecs: Array<[number, number, boolean]> = [
+        [3, 360, false],
+        [5, 520, true],
+        [10, 720, true],
+      ];
+      for (const [nm, halfWidthMeters, labeled] of tickSpecs) {
+        if (nm > maxReachNm) continue;
+        const distMeters = nm * NM_TO_METERS;
+        features.push({
+          type: "Feature",
+          geometry: {
+            type: "LineString",
+            coordinates: [
+              atDistance(distMeters, -halfWidthMeters),
+              atDistance(distMeters, halfWidthMeters),
+            ],
+          },
+          properties: {
+            guideRole: "tick",
+            distanceNm: nm,
+            runwayId: runway.id,
+            runwayEnd: end.ident,
+          },
+        });
+        if (labeled && showTickLabels) {
+          const labelCoord = atDistance(distMeters, halfWidthMeters + 340);
+          tickLabels.push({
+            key: `${key}-tick-${nm}`,
+            label: `${nm} NM`,
+            lat: labelCoord[1],
+            lon: labelCoord[0],
+          });
+        }
+      }
+
+      // 4. Active runway threshold badge slightly outboard of threshold
+      if (showBadges) {
+        const badgeCoord = atDistance(280, 0);
+        activeBadges.push({
+          key: `${key}-badge`,
+          ident: String(end.ident || "").toUpperCase(),
+          role: activity?.role || "wind",
+          lat: badgeCoord[1],
+          lon: badgeCoord[0],
+        });
+      }
+    }
+  }
+
+  return {
+    guides: { type: "FeatureCollection" as const, features },
+    tickLabels,
+    activeBadges,
   };
 }
 
@@ -810,7 +1003,13 @@ export function resolveRunwayAnnotationVisibility({
   };
 }
 
-export function buildRunwayCenterlineCollection(runwayMap: RunwayAnnotationRecord) {
+export function buildRunwayCenterlineCollection(
+  runwayMap: RunwayAnnotationRecord,
+  activeRunways?: ActiveRunwayAnalysis | null,
+) {
+  const hasActiveFilter = Boolean(
+    activeRunways && activeRunways.activeRunwayIds.size > 0,
+  );
   return {
     type: "FeatureCollection",
     properties: {
@@ -819,11 +1018,26 @@ export function buildRunwayCenterlineCollection(runwayMap: RunwayAnnotationRecor
       cycle: runwayMap?.cycle || "",
     },
     features: (runwayMap?.runways || [])
-      .map((runway) => runway.centerline)
-      .filter(
-        (centerline) =>
-          centerline?.type === "Feature" &&
-          centerline.geometry?.type === "LineString",
-      ),
+      .map((runway) => {
+        const centerline = runway.centerline;
+        if (
+          centerline?.type !== "Feature" ||
+          centerline.geometry?.type !== "LineString"
+        ) {
+          return null;
+        }
+        if (!hasActiveFilter) return centerline;
+        const active = activeRunways!.activeRunwayIds.has(String(runway.id ?? ""));
+        return {
+          ...centerline,
+          properties: {
+            ...(centerline.properties || {}),
+            runwayId: runway.id,
+            active,
+            hasActiveFilter: true,
+          },
+        };
+      })
+      .filter(Boolean),
   };
 }

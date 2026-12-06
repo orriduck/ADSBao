@@ -579,7 +579,7 @@ const en = {
       majorHighways: "States / provinces + major cities + highway numbers",
       all: "All labels",
     },
-    approachBeams: "Approach beams",
+    approachBeams: "Active runways",
     showApproachBeams: "Show approach beams",
     hideApproachBeams: "Hide approach beams",
     navaidMarkers: "Navaid markers",

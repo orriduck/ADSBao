@@ -51,7 +51,13 @@ const runwayLightStyle = (pass: "halo" | "core", zoom: number) => {
   return (feature: any) => {
     const edgeGap = runwayEdgeGapPx(feature?.properties, zoom);
     if (feature?.geometry?.type === "Point") return { radius: runwayReilRadius(edgeGap) };
-    return runwayLightLineStyle(feature?.properties?.role, edgeGap, pass, devicePixelRatio);
+    return runwayLightLineStyle(
+      feature?.properties?.role,
+      edgeGap,
+      pass,
+      devicePixelRatio,
+      Boolean(feature?.properties?.inactive),
+    );
   };
 };
 
@@ -65,14 +71,14 @@ export default function AirportGroundLightingLayer({
   surfaceMap = null,
   theme = "dark",
   zoom,
+  enabled = true,
+  activeRunways = null,
 }: Record<string, any>) {
   const map = useMapInstance();
 
-  // Night lighting only renders in the dark theme, at airport-detail zoom and
-  // closer. This boolean is the primary perf guard — below the threshold nothing
-  // is built or drawn. Gating on the boolean (not raw zoom) means the layer
-  // rebuilds only when crossing the threshold, not on every fractional zoom.
-  const lightsVisible = theme === "dark" && Number(zoom) >= ZOOM_DETAIL;
+  // Night lighting only renders in the dark theme when the active-runways
+  // toggle is enabled, at airport-detail zoom and closer.
+  const lightsVisible = Boolean(enabled) && theme === "dark" && Number(zoom) >= ZOOM_DETAIL;
 
   const annotationRunwayMap = useMemo(
     () => buildRunwayMapFromSurfaceMap(surfaceMap, runwayMap) || runwayMap,
@@ -82,9 +88,11 @@ export default function AirportGroundLightingLayer({
     () => buildRenderableAirportSurfaceFeatureCollection(surfaceMap, runwayMap),
     [runwayMap, surfaceMap],
   );
+  const activeRunwaySignature = activeRunways?.signature || "none";
   const runwayLighting = useMemo(
-    () => buildRunwayGroundLightingCollection(annotationRunwayMap),
-    [annotationRunwayMap],
+    () => buildRunwayGroundLightingCollection(annotationRunwayMap, activeRunways),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [annotationRunwayMap, activeRunwaySignature],
   );
   const taxiwayLines = useMemo(() => {
     const features = (surfaceFeatures?.features || []).filter((feature: Record<string, any>) =>
