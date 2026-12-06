@@ -2085,11 +2085,11 @@ button.sidebar-telemetry-pill:hover {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
     gap: clamp(18px, 2.4vh, 28px);
-    min-height: 100svh;
+    min-height: 0;
     width: 100%;
-    padding: var(--cinema-hero-top-pad) 24px clamp(26px, 3.6vh, 42px);
+    padding: var(--cinema-hero-top-pad) 24px clamp(20px, 3vh, 32px);
     overflow: hidden;
 }
 
@@ -2102,13 +2102,13 @@ button.sidebar-telemetry-pill:hover {
 
 @media (max-width: 768px) {
 .cinema-hero {
-        min-height: 100dvh;
+        min-height: 0;
         justify-content: flex-start;
         gap: 20px;
         padding:
             var(--cinema-hero-top-pad)
             max(16px, env(safe-area-inset-right))
-            calc(98px + env(safe-area-inset-bottom))
+            20px
             max(16px, env(safe-area-inset-left));
     }
 
@@ -2392,7 +2392,7 @@ button.sidebar-telemetry-pill:hover {
    ========================================================================== */
 .cinema-highlights {
     width: 100%;
-    padding: clamp(64px, 9vh, 112px) 0 clamp(56px, 8vh, 96px);
+    padding: clamp(28px, 4vh, 48px) 0 clamp(56px, 8vh, 96px);
 }
 
 :root[data-theme="dark"] .cinema-highlights {
