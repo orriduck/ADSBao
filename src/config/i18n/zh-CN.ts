@@ -20,6 +20,7 @@ const zhCN = {
   nav: {
     home: "ADSBao",
     homePage: "首页",
+    details: "详情",
     map: "地图",
     about: "关于",
     mechanism: "Backroom",

@@ -19,6 +19,10 @@ import {
   getMotionPermissionStatus,
   requestMotionPermission,
 } from "./motionPermissionStore";
+import {
+  WakeLockPreferenceDao,
+  wakeLockPreferenceDao,
+} from "./wakeLockPreferenceStorage";
 import { BaseStorageDao } from "./BaseStorageDao";
 import type { UnitPreferences } from "@/models/app/unitPreferencesModel";
 import type { NotificationPreferences } from "@/models/notifications/notificationPreferencesModel";
@@ -101,4 +105,4 @@ export const notificationPrefsDao = new NotificationPrefsDao();
 export const trackedFlightDao = new TrackedFlightDao();
 export const motionPermissionDao = new MotionPermissionDao();
 
-export { BaseStorageDao };
+export { BaseStorageDao, WakeLockPreferenceDao, wakeLockPreferenceDao };

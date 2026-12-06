@@ -22,6 +22,7 @@ const en = {
   nav: {
     home: "ADSBao",
     homePage: "Home",
+    details: "Details",
     map: "Map",
     about: "About",
     mechanism: "Backroom",
