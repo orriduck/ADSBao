@@ -14,7 +14,6 @@ const base: BuildSidebarStatsInput = {
   localWeatherLoading: false,
   units: DEFAULT_UNIT_PREFERENCES,
   atcCount: 0,
-  spottingCount: 0,
 };
 for (const nearMe of [false, true]) {
   for (const temperature of ["c", "f"] as const) {

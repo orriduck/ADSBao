@@ -9,16 +9,14 @@ import {
 } from "@/utils/units";
 
 // Pure view-model for the joined airport summary. Fixed airports expose the
-// two weather views, ATC, and spotting below the total-flight headline; here
-// mode instead keeps the user's own movement readouts. The component only maps
-// these descriptors to StatTile, resolving i18n and click handlers there.
+// two weather views and ATC below the total-flight headline; here mode instead
+// keeps the user's own movement readouts. The component only maps these
+// descriptors to StatTile, resolving i18n and click handlers there.
 
 type SidebarStatInteraction =
   // A view switch (active when activeView === view); the component wires it to
   // onViewChange.
   | { kind: "view"; view: string }
-  // The spotting cell switches view but runs a dedicated open handler.
-  | { kind: "spotting" }
   // The here-mode speed cell toggles its km/h ⇄ mph unit.
   | { kind: "groundSpeedToggle" }
   // A static readout (here-mode altitude) — no hover/active affordance.
@@ -54,7 +52,6 @@ export type BuildSidebarStatsInput = {
   localWeatherLoading: boolean;
   units: UnitPreferences;
   atcCount: number;
-  spottingCount: number;
 };
 
 function localTemperature(
@@ -82,7 +79,6 @@ export function buildSidebarStats(input: BuildSidebarStatsInput): SidebarStats {
     localWeatherLoading,
     units,
     atcCount,
-    spottingCount,
   } = input;
 
   const movementRow: SidebarStat[] = [];
@@ -148,13 +144,6 @@ export function buildSidebarStats(input: BuildSidebarStatsInput): SidebarStats {
           value: atcCount,
           display: "number",
           interaction: { kind: "view", view: "atc" },
-        },
-        {
-          id: "spotting",
-          labelKey: "sidebar.spotting",
-          value: spottingCount,
-          display: "number",
-          interaction: { kind: "spotting" },
         },
       ];
 

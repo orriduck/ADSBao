@@ -63,7 +63,6 @@ const initialUiState = {
   selectedReportingPointKey: "",
   selectedAirspaceId: "",
   selectedAirspaceIds: [],
-  selectedCandidateWatchingSpotId: "",
   fitToTraceSignal: 0,
   mapFollowsAircraft: true,
 };
@@ -125,9 +124,6 @@ function applyMapSettingsToUiState(state, settings) {
     selectedAirspaceIds: layers.showAirspaces ? state.selectedAirspaceIds : [],
     selectedReportingPointKey: layers.showReportingPoints
       ? state.selectedReportingPointKey
-      : "",
-    selectedCandidateWatchingSpotId: layers.showCandidateWatchingSpots
-      ? state.selectedCandidateWatchingSpotId
       : "",
   };
 }
@@ -197,12 +193,6 @@ function airportExplorerUiReducer(state, action) {
         MAP_LAYER_KEYS.REPORTING_POINTS,
         toggleValue(state.showReportingPoints),
       );
-    case "toggleCandidateWatchingSpots":
-      return applyManualLayerToggle(
-        state,
-        MAP_LAYER_KEYS.CANDIDATE_WATCHING_SPOTS,
-        toggleValue(state.showCandidateWatchingSpots),
-      );
     case "toggleShowCallsigns":
       return applyManualLayerToggle(
         state,
@@ -257,7 +247,6 @@ function airportExplorerUiReducer(state, action) {
         selectedReportingPointKey: "",
         selectedAirspaceId: "",
         selectedAirspaceIds: [],
-        selectedCandidateWatchingSpotId: "",
       };
     case "setSelectedAircraftId":
       return {
@@ -268,7 +257,6 @@ function airportExplorerUiReducer(state, action) {
         selectedReportingPointKey: "",
         selectedAirspaceId: "",
         selectedAirspaceIds: [],
-        selectedCandidateWatchingSpotId: "",
       };
     case "selectAirport":
       return {
@@ -280,7 +268,6 @@ function airportExplorerUiReducer(state, action) {
         selectedReportingPointKey: "",
         selectedAirspaceId: "",
         selectedAirspaceIds: [],
-        selectedCandidateWatchingSpotId: "",
       };
     case "selectNavaid":
       return {
@@ -292,7 +279,6 @@ function airportExplorerUiReducer(state, action) {
         selectedReportingPointKey: "",
         selectedAirspaceId: "",
         selectedAirspaceIds: [],
-        selectedCandidateWatchingSpotId: "",
       };
     case "setSelectedNavaidKey":
       return {
@@ -303,7 +289,6 @@ function airportExplorerUiReducer(state, action) {
         selectedReportingPointKey: "",
         selectedAirspaceId: "",
         selectedAirspaceIds: [],
-        selectedCandidateWatchingSpotId: "",
       };
     case "selectReportingPoint":
       if (!state.showReportingPoints) {
@@ -322,7 +307,6 @@ function airportExplorerUiReducer(state, action) {
         selectedNavaidKey: "",
         selectedAirspaceId: "",
         selectedAirspaceIds: [],
-        selectedCandidateWatchingSpotId: "",
       };
     case "setSelectedReportingPointKey":
       return {
@@ -333,7 +317,6 @@ function airportExplorerUiReducer(state, action) {
         selectedNavaidKey: "",
         selectedAirspaceId: "",
         selectedAirspaceIds: [],
-        selectedCandidateWatchingSpotId: "",
       };
     case "selectAirspace": {
       if (!state.showAirspaces) {
@@ -354,7 +337,6 @@ function airportExplorerUiReducer(state, action) {
         selectedAirportIcao: "",
         selectedNavaidKey: "",
         selectedReportingPointKey: "",
-        selectedCandidateWatchingSpotId: "",
       };
     }
     case "setSelectedAirspaceId": {
@@ -378,38 +360,12 @@ function airportExplorerUiReducer(state, action) {
         selectedAirportIcao: "",
         selectedNavaidKey: "",
         selectedReportingPointKey: "",
-        selectedCandidateWatchingSpotId: "",
       };
     }
-    case "selectCandidateWatchingSpot":
-      return {
-        ...state,
-        selectedCandidateWatchingSpotId:
-          state.selectedCandidateWatchingSpotId === action.spotId
-            ? ""
-            : action.spotId,
-        selectedAircraftId: "",
-        selectedAirportIcao: "",
-        selectedNavaidKey: "",
-        selectedReportingPointKey: "",
-        selectedAirspaceId: "",
-        selectedAirspaceIds: [],
-      };
-    case "setSelectedCandidateWatchingSpotId":
-      return {
-        ...state,
-        selectedCandidateWatchingSpotId: action.spotId,
-        selectedAircraftId: "",
-        selectedAirportIcao: "",
-        selectedNavaidKey: "",
-        selectedReportingPointKey: "",
-        selectedAirspaceId: "",
-        selectedAirspaceIds: [],
-      };
     case "clearAllPreviewSelections":
       // Used by the swipe-up-to-dismiss gesture: clears whatever entity
-      // is currently selected (aircraft / airport / navaid / airspace /
-      // watching spot) so the mobile preview card hides. No-op when
+      // is currently selected (aircraft / airport / navaid / airspace)
+      // so the mobile preview card hides. No-op when
       // nothing is selected so React can bail on the dispatch.
       if (
         !state.selectedAircraftId &&
@@ -417,8 +373,7 @@ function airportExplorerUiReducer(state, action) {
         !state.selectedNavaidKey &&
         !state.selectedReportingPointKey &&
         !state.selectedAirspaceId &&
-        state.selectedAirspaceIds.length === 0 &&
-        !state.selectedCandidateWatchingSpotId
+        state.selectedAirspaceIds.length === 0
       ) {
         return state;
       }
@@ -430,7 +385,6 @@ function airportExplorerUiReducer(state, action) {
         selectedReportingPointKey: "",
         selectedAirspaceId: "",
         selectedAirspaceIds: [],
-        selectedCandidateWatchingSpotId: "",
       };
     case "fitToTrace":
       return {
@@ -480,7 +434,6 @@ export function ExplorerUiProvider({ children }) {
     showNavaidMarkers,
     showReportingPoints,
     showAirspaces,
-    showCandidateWatchingSpots,
     showCallsigns,
     userLocationEnabled,
     mapSettings,
@@ -494,7 +447,6 @@ export function ExplorerUiProvider({ children }) {
     selectedReportingPointKey,
     selectedAirspaceId,
     selectedAirspaceIds,
-    selectedCandidateWatchingSpotId,
   } = state;
   const effectiveSidebarMode =
     sidebarMode === clientDeviceLayout.layoutMode
@@ -611,10 +563,6 @@ export function ExplorerUiProvider({ children }) {
     dispatch({ type: "toggleReportingPoints" });
   }, []);
 
-  const toggleCandidateWatchingSpots = useCallback(() => {
-    dispatch({ type: "toggleCandidateWatchingSpots" });
-  }, []);
-
   const toggleShowCallsigns = useCallback(() => {
     dispatch({ type: "toggleShowCallsigns" });
   }, []);
@@ -685,14 +633,6 @@ export function ExplorerUiProvider({ children }) {
     dispatch({ type: "setSelectedAirspaceId", airspaceId });
   }, []);
 
-  const selectCandidateWatchingSpot = useCallback((spotId) => {
-    dispatch({ type: "selectCandidateWatchingSpot", spotId });
-  }, []);
-
-  const setSelectedCandidateWatchingSpotId = useCallback((spotId) => {
-    dispatch({ type: "setSelectedCandidateWatchingSpotId", spotId });
-  }, []);
-
   const clearAllPreviewSelections = useCallback(() => {
     dispatch({ type: "clearAllPreviewSelections" });
   }, []);
@@ -727,7 +667,6 @@ export function ExplorerUiProvider({ children }) {
       showNavaidMarkers,
       showReportingPoints,
       showAirspaces,
-      showCandidateWatchingSpots,
       showCallsigns,
       userLocationEnabled,
       mapSettings,
@@ -746,7 +685,6 @@ export function ExplorerUiProvider({ children }) {
       selectedReportingPointKey,
       selectedAirspaceId,
       selectedAirspaceIds,
-      selectedCandidateWatchingSpotId,
       fitToTraceSignal,
       setMapZoom,
       setAirborneFilter,
@@ -759,7 +697,6 @@ export function ExplorerUiProvider({ children }) {
       toggleRunwayBeams,
       toggleNavaidMarkers,
       toggleReportingPoints,
-      toggleCandidateWatchingSpots,
       toggleShowCallsigns,
       setMapBaseLayer,
       setUserLocationPreferences,
@@ -773,8 +710,6 @@ export function ExplorerUiProvider({ children }) {
       setSelectedReportingPointKey,
       selectAirspace,
       setSelectedAirspaceId,
-      selectCandidateWatchingSpot,
-      setSelectedCandidateWatchingSpotId,
       clearAllPreviewSelections,
       fitToTrace,
       resumeMapFollow,
@@ -793,7 +728,6 @@ export function ExplorerUiProvider({ children }) {
       showNavaidMarkers,
       showReportingPoints,
       showAirspaces,
-      showCandidateWatchingSpots,
       showCallsigns,
       userLocationEnabled,
       mapSettings,
@@ -812,7 +746,6 @@ export function ExplorerUiProvider({ children }) {
       selectedReportingPointKey,
       selectedAirspaceId,
       selectedAirspaceIds,
-      selectedCandidateWatchingSpotId,
       fitToTraceSignal,
       setMapZoom,
       setAirborneFilter,
@@ -825,7 +758,6 @@ export function ExplorerUiProvider({ children }) {
       toggleRunwayBeams,
       toggleNavaidMarkers,
       toggleReportingPoints,
-      toggleCandidateWatchingSpots,
       toggleShowCallsigns,
       setMapBaseLayer,
       setUserLocationPreferences,
@@ -839,8 +771,6 @@ export function ExplorerUiProvider({ children }) {
       setSelectedReportingPointKey,
       selectAirspace,
       setSelectedAirspaceId,
-      selectCandidateWatchingSpot,
-      setSelectedCandidateWatchingSpotId,
       clearAllPreviewSelections,
       fitToTrace,
       resumeMapFollow,
@@ -882,7 +812,6 @@ export function ExplorerUiProvider({ children }) {
       selectedReportingPointKey,
       selectedAirspaceId,
       selectedAirspaceIds,
-      selectedCandidateWatchingSpotId,
       fitToTraceSignal,
       mapFollowsAircraft,
       selectAircraft,
@@ -894,8 +823,6 @@ export function ExplorerUiProvider({ children }) {
       setSelectedReportingPointKey,
       selectAirspace,
       setSelectedAirspaceId,
-      selectCandidateWatchingSpot,
-      setSelectedCandidateWatchingSpotId,
       clearAllPreviewSelections,
       fitToTrace,
       resumeMapFollow,
@@ -908,7 +835,6 @@ export function ExplorerUiProvider({ children }) {
       selectedReportingPointKey,
       selectedAirspaceId,
       selectedAirspaceIds,
-      selectedCandidateWatchingSpotId,
       fitToTraceSignal,
       mapFollowsAircraft,
       selectAircraft,
@@ -920,8 +846,6 @@ export function ExplorerUiProvider({ children }) {
       setSelectedReportingPointKey,
       selectAirspace,
       setSelectedAirspaceId,
-      selectCandidateWatchingSpot,
-      setSelectedCandidateWatchingSpotId,
       clearAllPreviewSelections,
       fitToTrace,
       resumeMapFollow,

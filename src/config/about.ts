@@ -140,16 +140,6 @@ export const ABOUT_DATA_SOURCES: AboutDataSource[] = [
     href: "https://ourairports.com/data/",
   },
   {
-    glyph: "SPOT",
-    titleKey: "about.sources.spotterGuide.title",
-    title: "spotterguide.net",
-    descriptionKey: "about.sources.spotterGuide.description",
-    description:
-      "Curated airport spotting locations for Watcher Mode.",
-    host: "spotterguide.net",
-    href: "https://www.spotterguide.net/",
-  },
-  {
     glyph: "WIKI",
     titleKey: "about.sources.wikipedia.title",
     title: "Wikipedia Summary",

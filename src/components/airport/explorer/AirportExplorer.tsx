@@ -8,7 +8,6 @@ import {
 import type { CSSProperties } from "react";
 import AirportSidebar from "@/components/sidebar/AirportSidebar";
 import AirportExplorerDesktopSidebar from "./AirportExplorerDesktopSidebar";
-import CandidateWatchingSpotNavigationModal from "./CandidateWatchingSpotNavigationModal";
 import {
   MapLoadingFallback,
   useMapLoadingOverlayText,
@@ -42,7 +41,6 @@ import {
   type UserLocationVisualTrafficItem,
 } from "@/hooks/userLocationVisualTrafficModel";
 import { useUserLocationLayer } from "@/hooks/useUserLocationLayer";
-import { useCandidateWatchingSpots } from "@/hooks/useCandidateWatchingSpots";
 import { useI18n } from "@/hooks/useI18n";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { useNotificationPreferences } from "@/providers/NotificationPreferencesProvider";
@@ -160,7 +158,6 @@ function AirportExplorerContent({
     showRunwayBeams,
     showNavaidMarkers,
     showReportingPoints,
-    showCandidateWatchingSpots,
     showCallsigns,
     mapSettings,
     mapSettingsReadyForUserLocation,
@@ -174,7 +171,6 @@ function AirportExplorerContent({
     selectedReportingPointKey,
     selectedAirspaceId,
     selectedAirspaceIds,
-    selectedCandidateWatchingSpotId,
     openSidebar,
     closeSidebar,
     selectAircraft,
@@ -186,14 +182,12 @@ function AirportExplorerContent({
     setSelectedReportingPointKey,
     selectAirspace,
     setSelectedAirspaceId,
-    setSelectedCandidateWatchingSpotId,
     clearAllPreviewSelections,
     mapFollowsAircraft,
     setUserLocationPreferences,
   } = useExplorerUi();
   const [nearMeUserLocationHidden, setNearMeUserLocationHidden] = useState(false);
   const [wakeLockState, toggleWakeLock] = useWakeLock();
-  const [navigationSpotId, setNavigationSpotId] = useState("");
   const [airportMapInstance, setAirportMapInstance] = useState(null);
   const [contextTiles, setContextTiles] = useState({
     airspaces: [],
@@ -305,20 +299,6 @@ function AirportExplorerContent({
       })),
     [t, userLocationVisualTraffic],
   );
-  const candidateWatchingSpots = useCandidateWatchingSpots({
-    airportIcao: airportProfile.icao,
-    enabled: Boolean(airportProfile.icao),
-    spots: airport?.spotterLocations || [],
-  });
-  const navigationSpot = useMemo(
-    () =>
-      navigationSpotId
-        ? candidateWatchingSpots.spots.find(
-            (spot) => String(spot?.id || "") === navigationSpotId,
-          ) || null
-        : null,
-    [candidateWatchingSpots.spots, navigationSpotId],
-  );
   const airspaceLevel = mapSettingsToExplorerLayers(mapSettings).airspaceLevel;
   const contextualAirspaces = useMemo(() => {
     const seen = new Set();
@@ -354,14 +334,11 @@ function AirportExplorerContent({
         airspaces: contextualAirspaces,
         selectedAirspaceId,
         selectedAirspaceIds,
-        candidateWatchingSpots: candidateWatchingSpots.spots,
-        selectedCandidateWatchingSpotId,
       }),
     [
       contextualAirspaces,
       airport?.nearbyNavaids,
       airport?.reportingPoints,
-      candidateWatchingSpots.spots,
       nearbyAirports.airports,
       selectedAircraftId,
       selectedAirportIcao,
@@ -369,7 +346,6 @@ function AirportExplorerContent({
       selectedReportingPointKey,
       selectedAirspaceId,
       selectedAirspaceIds,
-      selectedCandidateWatchingSpotId,
       traffic.aircraft,
     ],
   );
@@ -412,21 +388,6 @@ function AirportExplorerContent({
     setSelectedAirspaceId,
   ]);
 
-  useEffect(() => {
-    if (!selectedCandidateWatchingSpotId) return;
-    if (!selection.selectedCandidateWatchingSpotStillVisible) {
-      setSelectedCandidateWatchingSpotId("");
-    }
-  }, [
-    selectedCandidateWatchingSpotId,
-    selection.selectedCandidateWatchingSpotStillVisible,
-    setSelectedCandidateWatchingSpotId,
-  ]);
-
-  useEffect(() => {
-    if (navigationSpotId && !navigationSpot) setNavigationSpotId("");
-  }, [navigationSpot, navigationSpotId]);
-
   const toggleUserLocation = useCallback(() => {
     if (nearMe && nearMeMapUserLocation && !userLocationLayer.userLocation) {
       setNearMeUserLocationHidden(true);
@@ -447,10 +408,6 @@ function AirportExplorerContent({
     nearMeUserLocationHidden,
     userLocationLayer,
   ]);
-
-  const openSpottingDetail = useCallback((_activeView = "") => {
-    // No-op: preset modes have been removed; layers are toggled independently
-  }, []);
 
   const panMapToMobileEntity = useCallback(
     (latValue: unknown, lonValue: unknown) => {
@@ -521,41 +478,7 @@ function AirportExplorerContent({
     ],
   );
 
-  const handleMobileSheetSelectSpot = useCallback(
-    (spotId: string) => {
-      const transition = resolveMobileSheetSelectionTransition("spot", spotId);
-      if (!transition.closeSheet) return;
-      setSelectedCandidateWatchingSpotId(transition.id);
-      closeSidebar();
-      const matched = candidateWatchingSpots.spots.find(
-        (spot) => String(spot?.id || "") === transition.id,
-      );
-      if (matched) panMapToMobileEntity(matched.lat, matched.lon);
-    },
-    [
-      candidateWatchingSpots.spots,
-      closeSidebar,
-      panMapToMobileEntity,
-      setSelectedCandidateWatchingSpotId,
-    ],
-  );
-
-  const handleSelectCandidateWatchingSpot = useCallback((spotId) => {
-    const nextSpotId = String(spotId || "").trim();
-    if (!nextSpotId) return;
-    setSelectedCandidateWatchingSpotId(nextSpotId);
-  }, [setSelectedCandidateWatchingSpotId]);
-
-  const handleOpenCandidateWatchingSpotNavigation = useCallback(() => {
-    const nextSpotId = String(
-      selection.selectedCandidateWatchingSpot?.id || "",
-    ).trim();
-    if (!nextSpotId) return;
-    setNavigationSpotId(nextSpotId);
-  }, [selection.selectedCandidateWatchingSpot]);
-
   const handleClearPreviewSelections = useCallback(() => {
-    setNavigationSpotId("");
     clearAllPreviewSelections();
   }, [clearAllPreviewSelections]);
 
@@ -603,8 +526,7 @@ function AirportExplorerContent({
       selection.selectedNavaid ||
       selection.selectedReportingPoint ||
       selection.selectedAirspace ||
-      selection.selectedAirspaces?.length ||
-      selection.selectedCandidateWatchingSpot,
+      selection.selectedAirspaces?.length,
   );
   const toolbarContextProps = {
     wakeLockState,
@@ -654,12 +576,10 @@ function AirportExplorerContent({
     // In near-me mode there's no airport identity, so airport-specific
     // frequencies stay empty and the metric grid only shows weather + nearby.
     frequencies: nearMe ? [] : airport?.frequencies || [],
-    candidateWatchingSpots: candidateWatchingSpots.spots,
     focusLat: sidebarFocusLat,
     focusLon: sidebarFocusLon,
     selectedAircraftId,
     selectedAirportIcao,
-    selectedCandidateWatchingSpotId,
     lastUpdated: traffic.lastUpdated,
     feedStatus: traffic.feedStatus,
     feedSource: traffic.feedSource,
@@ -673,8 +593,6 @@ function AirportExplorerContent({
     nearMeRefresh,
     onSelectAircraft: selectAircraft,
     onSelectAirport: selectAirport,
-    onSelectCandidateWatchingSpot: handleSelectCandidateWatchingSpot,
-    onOpenSpotting: openSpottingDetail,
     onBack,
     onMap: closeSidebar,
     fillAircraftList: true,
@@ -688,7 +606,6 @@ function AirportExplorerContent({
     ...sidebarProps,
     onSelectAircraft: handleMobileSheetSelectAircraft,
     onSelectAirport: handleMobileSheetSelectAirport,
-    onSelectCandidateWatchingSpot: handleMobileSheetSelectSpot,
   };
   const mobileSheetLabel = t("sidebar.mobileSheetAria", {
     name: nearMe
@@ -713,13 +630,6 @@ function AirportExplorerContent({
             airspaces={selection.selectedAirspaces}
             selectedAirspaceId={selectedAirspaceId}
             onSelectAirspace={setSelectedAirspaceId}
-            candidateWatchingSpot={selection.selectedCandidateWatchingSpot}
-            candidateWatchingSpotAttribution={candidateWatchingSpots.sourceAttribution}
-            onOpenCandidateWatchingSpotNavigation={
-              selection.selectedCandidateWatchingSpot
-                ? handleOpenCandidateWatchingSpotNavigation
-                : undefined
-            }
             isMobile={isMobile}
             sidebarOpen={sidebarOpen}
             onDismiss={handleClearPreviewSelections}
@@ -793,7 +703,6 @@ function AirportExplorerContent({
               metar={weather.metar}
               metarRaw={weather.metarRaw}
               frequenciesCount={nearMe ? 0 : (airport?.frequencies || []).length}
-              spotsCount={candidateWatchingSpots.spots.length}
               feedStatus={traffic.feedStatus}
               selfSpeedMps={nearMeSelfLocation?.speedMps ?? null}
               selfHeadingDeg={nearMeSelfLocation?.headingDeg ?? null}
@@ -825,7 +734,6 @@ function AirportExplorerContent({
               showReportingPoints={showReportingPoints}
               showAirspaces={mapSettingsToExplorerLayers(mapSettings).showAirspaces}
               airspaceLevel={airspaceLevel}
-              showCandidateWatchingSpots={showCandidateWatchingSpots}
               showCallsigns={showCallsigns}
               showAtmosphericHaze={
                 mapSettingsToExplorerLayers(mapSettings).showAtmosphericHaze
@@ -841,8 +749,6 @@ function AirportExplorerContent({
               selectedNavaidKey={selectedNavaidKey}
               selectedReportingPointKey={selectedReportingPointKey}
               selectedAirspaceId={selectedAirspaceId}
-              selectedCandidateWatchingSpotId={selectedCandidateWatchingSpotId}
-              candidateWatchingSpots={candidateWatchingSpots.spots}
               followsCenter={nearMe || mapFollowsAircraft}
               floatingSidebarAware={!isMobile && sidebarOpen}
               onSelectAircraft={selectAircraft}
@@ -850,7 +756,6 @@ function AirportExplorerContent({
               onSelectNavaid={selectNavaid}
               onSelectReportingPoint={selectReportingPoint}
               onSelectAirspace={selectAirspace}
-              onSelectCandidateWatchingSpot={handleSelectCandidateWatchingSpot}
               runwayMap={airport?.runwayMap}
               surfaceMap={airport?.surfaceMap}
               loadingOverlayActive={loadingOverlayActive}
@@ -883,14 +788,6 @@ function AirportExplorerContent({
               />
             </MobileSecondarySheet>
           ) : null}
-          <CandidateWatchingSpotNavigationModal
-            spot={navigationSpot}
-            open={Boolean(navigationSpot)}
-            mobile={isMobile}
-            onOpenChange={(nextOpen) => {
-              if (!nextOpen) setNavigationSpotId("");
-            }}
-          />
         </div>
       </div>
     </SelectedAircraftTraceProvider>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Camera, ExternalLink, RadioTower, Search, X } from "lucide-react";
+import { ExternalLink, RadioTower, Search, X } from "lucide-react";
 import { Glass } from "glisse";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
 import GlassLens from "@/components/ui/glass-lens/GlassLens";
@@ -36,8 +36,6 @@ export default function AirportSidebar({
   aircraft = [],
   airports = [],
   frequencies = [],
-  candidateWatchingSpots = [],
-  selectedCandidateWatchingSpotId = "",
   focusLat = null,
   focusLon = null,
   selectedAircraftId = "",
@@ -57,8 +55,6 @@ export default function AirportSidebar({
   nearMeRefresh,
   onSelectAircraft,
   onSelectAirport,
-  onSelectCandidateWatchingSpot,
-  onOpenSpotting,
   onBack,
   onMap = null,
   onClose = null,
@@ -75,10 +71,7 @@ export default function AirportSidebar({
   const isCompactSurface = isSheetSurface || Boolean(compactLandscape);
   const effectiveSurface = isCompactSurface ? "sheet" : surface;
   const atcFrequencies = Array.isArray(frequencies) ? frequencies : [];
-  const spottingSpots = Array.isArray(candidateWatchingSpots)
-    ? candidateWatchingSpots
-    : [];
-  const mobileTabsLayoutKey = `${isCompactSurface}:${nearMe}:${aircraft.length}:${spottingSpots.length}:${locale}`;
+  const mobileTabsLayoutKey = `${isCompactSurface}:${nearMe}:${aircraft.length}:${locale}`;
   const { ref: mobileTabsFadeRef, fadeProps: mobileTabsFadeProps } =
     useHorizontalScrollFade(mobileTabsLayoutKey);
   const weatherFocusLat = nearMe ? placeLat ?? lat : lat;
@@ -109,12 +102,6 @@ export default function AirportSidebar({
     />
   ) : null;
 
-  const handleSpottingView = () => {
-    const previousView = activeView;
-    setActiveView("spotting");
-    onOpenSpotting?.(previousView);
-  };
-
   const headerBody = (
     <>
       <AirportIdentity
@@ -142,8 +129,6 @@ export default function AirportSidebar({
         aircraft={aircraft}
         nearbyAirportCount={airports.length}
         frequencies={atcFrequencies}
-        candidateSpotCount={spottingSpots.length}
-        onOpenSpotting={handleSpottingView}
         nearMe={nearMe}
         nearMeSelfSpeedMps={nearMeSelfSpeedMps}
         nearMeSelfAltitudeMeters={nearMeSelfAltitudeMeters}
@@ -158,16 +143,12 @@ export default function AirportSidebar({
     ? [
         { id: "traffic", label: isZh ? `航班 (${aircraft.length})` : `Flights (${aircraft.length})` },
         { id: "weather", label: isZh ? "天气" : "Weather" },
-        ...(spottingSpots.length > 0
-          ? [{ id: "spotting", label: isZh ? "机位" : "Spots" }]
-          : []),
       ]
     : [
         { id: "traffic", label: isZh ? `航班 (${aircraft.length})` : `Flights (${aircraft.length})` },
         { id: "weather", label: isZh ? "天气" : "Weather" },
         { id: "flightRules", label: "METAR" },
         { id: "atc", label: "ATC" },
-        { id: "spotting", label: isZh ? "机位" : "Spots" },
       ];
 
   const timeStatusBar = !nearMe ? (
@@ -207,11 +188,7 @@ export default function AirportSidebar({
                     inline: "nearest",
                     block: "nearest",
                   });
-                  if (tab.id === "spotting") {
-                    handleSpottingView();
-                  } else {
-                    setActiveView(tab.id);
-                  }
+                  setActiveView(tab.id);
                 }}
               >
                 {tab.label}
@@ -292,15 +269,6 @@ export default function AirportSidebar({
     ) : activeView === "atc" ? (
       renderSecondaryContainer(
         <AtcFrequencyPanel icao={icao} frequencies={atcFrequencies} />,
-      )
-    ) : activeView === "spotting" ? (
-      renderSecondaryContainer(
-        <SpottingPanel
-          spots={spottingSpots}
-          selectedSpotId={selectedCandidateWatchingSpotId}
-          onSelectSpot={onSelectCandidateWatchingSpot}
-          t={t}
-        />,
       )
     ) : (
       <AircraftTable
@@ -478,65 +446,6 @@ function AtcFrequencyPanel({ icao = "", frequencies = [] }) {
           ))}
         </div>
       )}
-    </div>
-  );
-}
-
-export function SpottingPanel({
-  spots = [],
-  selectedSpotId = "",
-  onSelectSpot,
-  t,
-}) {
-  const countKey =
-    spots.length === 1 ? "watcherMode.countOne" : "watcherMode.countMany";
-  return (
-    <div className="spotting-wayfinding-panel flex shrink-0 flex-col pb-5">
-      <div className="sidebar-secondary-heading">
-        <h2>{t("watcherMode.cardsTitle")}</h2>
-        <span className="sidebar-secondary-heading__meta">
-          {t(countKey, { count: spots.length })}
-        </span>
-      </div>
-      {spots.length === 0 ? (
-        <div className="soft-empty-state">
-          <span><Camera className="size-4" strokeWidth={1.8} /></span>
-          <p>{t("watcherMode.empty")}</p>
-        </div>
-      ) : null}
-      <div className="app-list-motion spotting-spot-list">
-        {spots.map((spot) => {
-          const active = Boolean(selectedSpotId && selectedSpotId === spot.id);
-          return (
-            <button
-              type="button"
-              key={spot.id}
-              data-active={active ? "true" : undefined}
-              onClick={() => onSelectSpot?.(spot.id)}
-              className="spotting-spot-item"
-            >
-              <div className="spotting-spot-item__header">
-                <div className="spotting-spot-item__title">
-                  {spot.name || spot.title || spot.category || "Spotter location"}
-                </div>
-                {spot.spotNumber ? (
-                  <span className="spotting-spot-item__index">
-                    #{spot.spotNumber}
-                  </span>
-                ) : null}
-              </div>
-              <p className="spotting-spot-item__body">
-                {spot.what || spot.category || spot.sourceLabel || "Photo guide"}
-              </p>
-              {spot.focalLength || spot.when ? (
-                <div className="spotting-spot-item__meta">
-                  {[spot.focalLength, spot.when].filter(Boolean).join(" · ")}
-                </div>
-              ) : null}
-            </button>
-          );
-        })}
-      </div>
     </div>
   );
 }

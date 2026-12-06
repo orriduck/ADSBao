@@ -25,7 +25,6 @@
       "/events",
       "/events/*",
       "/health",
-      "/runtime-env.js",
       "/sitemap.xml",
       "/sitemap_index.xml",
       "/ws"
@@ -46,14 +45,7 @@
           "service": "adsbao-backend-preview",
           "remote": true
         }
-      ],
-      "secrets": {
-        "required": [
-          "VITE_NEW_RELIC_ACCOUNT_ID",
-          "VITE_NEW_RELIC_BROWSER_APP_ID",
-          "VITE_NEW_RELIC_BROWSER_LICENSE_KEY"
-        ]
-      }
+      ]
     }
   }
 }

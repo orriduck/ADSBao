@@ -21,17 +21,6 @@ function isRetiredPath(pathname: string) {
   return RETIRED_NOT_FOUND_PATHS.has(pathname) || pathname.startsWith("/events/");
 }
 
-export function buildRuntimeEnvScript(env: Env) {
-  const runtimeEnv = {
-    VITE_NEW_RELIC_ACCOUNT_ID: env.VITE_NEW_RELIC_ACCOUNT_ID || "",
-    VITE_NEW_RELIC_BROWSER_APP_ID: env.VITE_NEW_RELIC_BROWSER_APP_ID || "",
-    VITE_NEW_RELIC_BROWSER_LICENSE_KEY:
-      env.VITE_NEW_RELIC_BROWSER_LICENSE_KEY || "",
-  };
-
-  return `window.__ADSBAO_ENV__ = Object.assign({}, window.__ADSBAO_ENV__, ${JSON.stringify(runtimeEnv)});\n`;
-}
-
 function noStoreHeaders(contentType: string) {
   return {
     "Cache-Control": "no-store",
@@ -61,12 +50,6 @@ export async function handleRequest(request: Request, env: Env) {
         "Cache-Control": "no-store",
         "X-Robots-Tag": NO_INDEX_HEADER_VALUE,
       },
-    });
-  }
-
-  if (pathname === "/runtime-env.js") {
-    return new Response(buildRuntimeEnvScript(env), {
-      headers: noStoreHeaders("application/javascript; charset=utf-8"),
     });
   }
 

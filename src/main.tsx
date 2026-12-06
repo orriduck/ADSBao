@@ -1,4 +1,3 @@
-import { installNewRelicClickTracking } from "@/mechanisms/observability/newRelicBrowser";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
@@ -63,7 +62,6 @@ const { initialTheme } = applyDocumentShell();
 installVitePreloadErrorRecovery();
 startDocumentThemeColorSync();
 registerAdsbaoServiceWorker();
-installNewRelicClickTracking();
 
 createRoot(root).render(
   <React.StrictMode>

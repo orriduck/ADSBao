@@ -26,8 +26,6 @@ export default function SidebarViewSwitch({
   aircraft = [],
   nearbyAirportCount = 0,
   frequencies = [],
-  candidateSpotCount = 0,
-  onOpenSpotting,
   nearMe = false,
   nearMeSelfSpeedMps = null,
   nearMeSelfAltitudeMeters = null,
@@ -41,7 +39,6 @@ export default function SidebarViewSwitch({
   const defaultSpeedUnit = defaultGroundSpeedUnit(units);
   const groundSpeedUnit = speedUnitOverride ?? defaultSpeedUnit;
   const atcCount = Array.isArray(frequencies) ? frequencies.length : 0;
-  const spottingCount = Number(candidateSpotCount) || 0;
 
   const stats = useMemo(
     () =>
@@ -57,7 +54,6 @@ export default function SidebarViewSwitch({
         localWeatherLoading,
         units,
         atcCount,
-        spottingCount,
       }),
     [
       nearMe,
@@ -71,13 +67,12 @@ export default function SidebarViewSwitch({
       localWeatherLoading,
       units,
       atcCount,
-      spottingCount,
     ],
   );
 
   const renderPill = (stat: SidebarStat) => {
     const { id, labelKey, value, unit, prefix, interaction } = stat;
-    if (value == null && (id === "atc" || id === "spotting")) return null;
+    if (value == null && id === "atc") return null;
     let active = false;
     let selectsView = false;
     let onClick: (() => void) | undefined;
@@ -85,10 +80,6 @@ export default function SidebarViewSwitch({
       active = activeView === interaction.view;
       selectsView = true;
       onClick = () => onViewChange?.(interaction.view);
-    } else if (interaction.kind === "spotting") {
-      active = activeView === "spotting";
-      selectsView = true;
-      onClick = onOpenSpotting;
     } else if (interaction.kind === "groundSpeedToggle") {
       active = groundSpeedUnit !== defaultSpeedUnit;
       onClick = () =>
@@ -141,7 +132,6 @@ export default function SidebarViewSwitch({
     (stat) => stat.id === "flightRules",
   );
   const atcStat = stats.contextRow.find((stat) => stat.id === "atc");
-  const spottingStat = stats.contextRow.find((stat) => stat.id === "spotting");
   const briefingStat = stats.contextRow.find((stat) => stat.id === "briefing");
   const headingStat = stats.contextRow.find((stat) => stat.id === "heading");
   const speedStat = stats.movementRow.find((stat) => stat.id === "selfSpeed");
@@ -181,7 +171,6 @@ export default function SidebarViewSwitch({
       pushStat(flightRulesStat);
     }
     if (atcStat && atcCount > 0) pushStat(atcStat);
-    if (spottingStat && spottingCount > 0) pushStat(spottingStat);
   }
 
   const totalStatCount = 1 + secondaryItems.length;

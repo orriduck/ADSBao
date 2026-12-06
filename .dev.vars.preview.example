@@ -1,4 +1,0 @@
-# Copy to .dev.vars.preview for `pnpm cloudflare:dev`.
-VITE_NEW_RELIC_ACCOUNT_ID=""
-VITE_NEW_RELIC_BROWSER_APP_ID=""
-VITE_NEW_RELIC_BROWSER_LICENSE_KEY=""
