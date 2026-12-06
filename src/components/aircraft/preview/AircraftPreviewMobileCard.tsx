@@ -33,8 +33,10 @@ export default function AircraftPreviewMobileCard({
   const { t } = useI18n();
   const { preferences: units } = useUnitPreferences();
   const [failedPhotoSrc, setFailedPhotoSrc] = useState("");
+  const [loadedPhotoSrc, setLoadedPhotoSrc] = useState("");
   const photoSrc = photo?.src || "";
   const showPhoto = Boolean(photoSrc) && photoSrc !== failedPhotoSrc;
+  const photoReady = showPhoto && loadedPhotoSrc === photoSrc;
   const callsign =
     (aircraft?.callsign || "").trim() || aircraft?.icao24?.toUpperCase() || "—";
   const typeDisplay = getAircraftPreviewTypeDisplay(aircraft);
@@ -64,16 +66,23 @@ export default function AircraftPreviewMobileCard({
   return (
     <div className="mobile-preview-sign">
       <MobilePreviewIdentityBand icon={<Plane />}>
-        <div className="flex min-w-0 items-center gap-3">
-          {showPhoto ? (
-            <img
-              src={photoSrc}
-              alt=""
-              draggable="false"
-              className="mobile-preview-photo media-photo-color size-11 flex-none object-cover"
-              onError={() => setFailedPhotoSrc(photoSrc)}
-            />
-          ) : null}
+        <div className="flex min-w-0 items-center">
+          <div
+            className="mobile-preview-photo-slot"
+            data-visible={photoReady ? "true" : "false"}
+            aria-hidden={!photoReady || undefined}
+          >
+            {showPhoto ? (
+              <img
+                src={photoSrc}
+                alt=""
+                draggable="false"
+                className="mobile-preview-photo media-photo-color size-11 flex-none object-cover"
+                onLoad={() => setLoadedPhotoSrc(photoSrc)}
+                onError={() => setFailedPhotoSrc(photoSrc)}
+              />
+            ) : null}
+          </div>
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 items-baseline gap-2">
               <span
@@ -156,7 +165,7 @@ export default function AircraftPreviewMobileCard({
         ) : null}
       </div>
       {resolvedAltitude.uncorrectedBaro ? (
-        <p className="mt-1 text-[10px] leading-snug text-atc-faint">
+        <p className="mx-3 mt-1 px-1.5 text-[10px] leading-snug text-atc-faint">
           * {t("aircraft.uncorrectedAltitudeNote")}
         </p>
       ) : null}
