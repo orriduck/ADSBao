@@ -1173,6 +1173,7 @@
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     transition:
+        background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
         color 220ms cubic-bezier(0.22, 1, 0.36, 1),
         transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -1182,7 +1183,7 @@
 }
 
 .mobile-sheet-tab[data-active="true"] {
-    background: transparent;
+    background: var(--soft-icon-surface);
     color: var(--soft-reading-ink);
     font-weight: 600;
 }
@@ -6760,7 +6761,7 @@ button.sidebar-telemetry-pill:hover {
    refracting Glisse glass at the bottom. One gradient on the glass itself;
    chips get a denser fill so they still read over the clear part. */
 .lg-glass.glass-solid {
-    --lg-blur: 3px;
+    --lg-blur: 5px;
     --lg-glass-dispersion: 1.8;
     --glass-sheen: none;
     --glass-chip-fill: var(--soft-icon-surface);
@@ -6771,9 +6772,9 @@ button.sidebar-telemetry-pill:hover {
         var(--lg-rim, none),
         linear-gradient(
             var(--glass-solid-angle, 0deg),
-            var(--lg-glass-clear) 0%,
-            var(--lg-glass-clear) var(--glass-solid-clear, 30%),
-            color-mix(in srgb, var(--soft-paper) 72%, transparent) var(--glass-solid-mix, 46%),
+            color-mix(in srgb, var(--soft-paper) 34%, var(--lg-glass-clear)) 0%,
+            color-mix(in srgb, var(--soft-paper) 34%, var(--lg-glass-clear)) var(--glass-solid-clear, 30%),
+            color-mix(in srgb, var(--soft-paper) 82%, transparent) var(--glass-solid-mix, 46%),
             var(--soft-paper) var(--glass-solid-paper, 62%)
         );
     background-size: 100% 100%;
