@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
-import { GitBranch, Home, Info, Languages, Monitor, Moon, Sun } from "lucide-react";
+import { GitBranch, Home, Info, Monitor, Moon, SlidersHorizontal, Sun } from "lucide-react";
 import { TabBar, Toolbar, type TabBarItem } from "glisse";
 import Dropdown, { type DropdownEntry } from "@/components/ui/dropdown/Dropdown";
 import LanguageSwitch from "@/components/app-shell/LanguageSwitch";
@@ -48,8 +48,7 @@ function PageNavigationDock() {
   } = useThemePreference();
 
   const dockRef = useRef<HTMLDivElement>(null);
-  const [languageOpen, setLanguageOpen] = useState(false);
-  const [themeOpen, setThemeOpen] = useState(false);
+  const [displayOpen, setDisplayOpen] = useState(false);
 
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
   useEffect(() => {
@@ -84,93 +83,71 @@ function PageNavigationDock() {
     [activeHref, locale, navigate, selectTheme, t, themeIconKey, themePreference, themeTitle],
   );
 
-  const mobileThemeMeta = useMemo(
-    () =>
-      MOBILE_THEME_ITEMS.find((item) => item.value === themePreference) ??
-      MOBILE_THEME_ITEMS[2],
-    [themePreference],
-  );
-
-  const mobileLocaleEntries = useMemo<DropdownEntry[]>(
-    () =>
-      getLocaleMenuItems().map((item) => ({
-        id: item.locale,
-        label: item.label,
-        textValue: item.label,
-        checked: item.locale === locale,
-      })),
-    [locale],
-  );
-
-  const mobileThemeEntries = useMemo<DropdownEntry[]>(
-    () =>
-      MOBILE_THEME_ITEMS.map(({ value, labelKey, Icon }) => {
+  const displayMenuEntries = useMemo<DropdownEntry[]>(() => {
+    const localeEntries: DropdownEntry[] = getLocaleMenuItems().map((item) => ({
+      id: `locale:${item.locale}`,
+      label: item.label,
+      textValue: item.label,
+      checked: item.locale === locale,
+    }));
+    const themeEntries: DropdownEntry[] = MOBILE_THEME_ITEMS.map(
+      ({ value, labelKey, Icon }) => {
         const label = t(labelKey);
         return {
-          id: value,
+          id: `theme:${value}`,
           label,
           textValue: label,
           icon: <Icon size={15} strokeWidth={1.8} aria-hidden="true" />,
           checked: value === themePreference,
         };
-      }),
-    [t, themePreference],
+      },
+    );
+    return [...localeEntries, "separator", ...themeEntries];
+  }, [locale, t, themePreference]);
+
+  const handleDisplayMenuSelect = useCallback(
+    (id: string) => {
+      if (id.startsWith("locale:")) setLocale(id.slice("locale:".length));
+      else if (id.startsWith("theme:")) selectTheme(id.slice("theme:".length));
+    },
+    [selectTheme, setLocale],
   );
 
-  const mobileTabItems = useMemo<TabBarItem[]>(() => {
-    const ThemeIcon = mobileThemeMeta.Icon;
-    return [
+  const mobileTabItems = useMemo<TabBarItem[]>(
+    () => [
       ...PAGE_ITEMS.map((item) => {
         const Icon = item.Icon;
         return {
           value: item.href,
-          label: t(item.labelKey),
+          label: <span className="sr-only">{t(item.labelKey)}</span>,
           icon: <Icon strokeWidth={1.8} aria-hidden />,
         };
       }),
       {
-        value: "language",
-        label: locale === "zh-CN" ? "中文" : "EN",
-        icon: <Languages strokeWidth={1.8} aria-hidden />,
+        value: "display",
+        label: <span className="sr-only">{t("map.settings")}</span>,
+        icon: <SlidersHorizontal strokeWidth={1.8} aria-hidden />,
       },
-      {
-        value: "theme",
-        label: t(mobileThemeMeta.labelKey),
-        icon: <ThemeIcon strokeWidth={1.8} aria-hidden />,
-      },
-    ];
-  }, [locale, mobileThemeMeta, t]);
-
-  const activeMobileTab = languageOpen
-    ? "language"
-    : themeOpen
-      ? "theme"
-      : activeHref;
-
-  const getMobileTabAnchor = useCallback(
-    (tabValue: string) => {
-      if (!dockRef.current) return null;
-      const tabs = dockRef.current.querySelectorAll<HTMLElement>(".lg-tab-labels .lg-tab");
-      const idx = mobileTabItems.findIndex((item) => item.value === tabValue);
-      return idx >= 0 ? (tabs[idx] ?? null) : null;
-    },
-    [mobileTabItems],
+    ],
+    [t],
   );
+
+  const activeMobileTab = displayOpen ? "display" : activeHref;
+
+  const getDisplayTabAnchor = useCallback(() => {
+    if (!dockRef.current) return null;
+    const tabs = dockRef.current.querySelectorAll<HTMLElement>(".lg-tab-labels .lg-tab");
+    const idx = mobileTabItems.findIndex((item) => item.value === "display");
+    return idx >= 0 ? (tabs[idx] ?? null) : null;
+  }, [mobileTabItems]);
 
   const handleMobileTabChange = useCallback(
     (value: string) => {
-      if (value === "language") {
-        setThemeOpen(false);
-        setLanguageOpen((open) => !open);
+      if (value === "display") {
+        setDisplayOpen((open) => !open);
         return;
       }
-      if (value === "theme") {
-        setLanguageOpen(false);
-        setThemeOpen((open) => !open);
-        return;
-      }
-      setLanguageOpen(false);
-      setThemeOpen(false);
+      setDisplayOpen(false);
       navigate(buildPageNavigationHref(value, locale));
     },
     [locale, navigate],
@@ -181,28 +158,16 @@ function PageNavigationDock() {
       {isMobile ? (
         <div ref={dockRef} className="relative inline-flex items-center pointer-events-auto">
           <Dropdown
-            mode="single"
-            label={t("language.selectAria")}
-            items={mobileLocaleEntries}
-            onSelect={setLocale}
-            open={languageOpen}
-            onOpenChange={setLanguageOpen}
-            getAnchor={() => getMobileTabAnchor("language")}
+            mode="action"
+            label={t("map.settings")}
+            items={displayMenuEntries}
+            onSelect={handleDisplayMenuSelect}
+            open={displayOpen}
+            onOpenChange={setDisplayOpen}
+            getAnchor={getDisplayTabAnchor}
             align="end"
             prefer="top"
-            minWidth={168}
-          />
-          <Dropdown
-            mode="single"
-            label={themeTitle || t(mobileThemeMeta.labelKey)}
-            items={mobileThemeEntries}
-            onSelect={selectTheme}
-            open={themeOpen}
-            onOpenChange={setThemeOpen}
-            getAnchor={() => getMobileTabAnchor("theme")}
-            align="end"
-            prefer="top"
-            minWidth={168}
+            minWidth={184}
           />
           <TabBar
             aria-label={t("nav.homePage")}
