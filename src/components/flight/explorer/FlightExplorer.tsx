@@ -1120,8 +1120,7 @@ function FlightExplorerContent({ callsign }) {
             hideMobileStatus={previewSelectionActive}
             {...toolbarContextProps}
           />
-          {!sidebarOpen &&
-          !flightTrackingLoadingActive &&
+          {!flightTrackingLoadingActive &&
           !flightTerminalReason ? (
             <MobilePrimaryContextPill
               mode="flight"

@@ -710,17 +710,15 @@
 }
 
 .mobile-primary-pill-anchor--expanded {
-    top: calc(max(12px, calc(12px + env(safe-area-inset-top))) + 60px + 10px);
     z-index: calc(var(--z-index-map-ui-floating) + 2);
-}
-
-.airport-map-kit[data-client-mobile-device="true"][data-client-orientation="landscape"] .mobile-primary-pill-anchor--expanded,
-.airport-map-kit:not(.app-detail-shell) .mobile-primary-pill-anchor--expanded {
-    top: 84px;
 }
 
 .mobile-primary-pill-anchor[data-island="open"] {
     z-index: calc(var(--z-index-map-ui-floating) + 3);
+}
+
+.mobile-primary-pill-anchor[data-island="open"] .mobile-primary-pill {
+    pointer-events: none;
 }
 
 .mobile-status-card {
@@ -739,7 +737,7 @@
     -webkit-user-select: none;
     -webkit-touch-callout: none;
     contain: layout style;
-    will-change: transform, opacity;
+    will-change: transform, clip-path;
 }
 
 .mobile-status-card__header {
@@ -1268,7 +1266,7 @@
     --lg-sheet-radius: 30px;
     --lg-sheet-width: calc(100% - 20px);
     width: calc(100% - 20px) !important;
-    max-height: calc(100% - env(safe-area-inset-top, 0px) - 54px);
+    max-height: calc(100% - env(safe-area-inset-top, 0px) - 84px);
     margin: 0 auto max(10px, env(safe-area-inset-bottom)) !important;
     border-radius: 30px !important;
     corner-shape: round;
