@@ -6224,6 +6224,11 @@ button.sidebar-telemetry-pill:hover {
     height: 20px;
     padding: 0 7px;
     border-radius: 9999px;
+    background: var(--soft-map-pill-surface);
+    color: var(--soft-reading-ink);
+    box-shadow:
+        0 0 0 1px var(--soft-island-rim),
+        var(--soft-island-shadow-sm);
     font-family: var(--font-mono);
     font-size: 10.5px;
     font-weight: 700;
@@ -6235,18 +6240,7 @@ button.sidebar-telemetry-pill:hover {
 .runway-active-badge__icon {
     flex: none;
     display: block;
-}
-
-.runway-active-badge--light .runway-active-badge__pill {
-    background: rgb(15 23 34 / 0.88);
-    color: #ffffff;
-    box-shadow: 0 2px 6px rgb(15 23 34 / 0.22), 0 0 0 1px rgb(255 255 255 / 0.72);
-}
-
-.runway-active-badge--dark .runway-active-badge__pill {
-    background: rgb(248 250 252 / 0.92);
-    color: #09090b;
-    box-shadow: 0 2px 8px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.24);
+    color: var(--soft-label);
 }
 
 .runway-distance-tick-label {
