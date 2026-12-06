@@ -21,16 +21,16 @@ import MobilePreviewCard, {
   MobilePreviewTrackButton,
 } from "./MobilePreviewCard";
 import { useSelectedAircraftTrace } from "@/components/aircraft/trace/SelectedAircraftTraceContext";
-import { useAircraftPhoto } from "@/features/aircraft/preview/useAircraftPhoto";
+import { useAircraftPhoto } from "@/hooks/useAircraftPhoto";
 import {
   shouldEnablePlaneHunterForClientDeviceProfile,
-} from "@/features/aircraft/preview/planeHunterDeviceModel";
-import { useAircraftTraceAsyncStatus } from "@/features/aircraft/trace/useAircraftTraceAsyncStatus";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
-import { getAircraftIdentity } from "@/features/airport/context/airportContextUiModel";
-import { buildAircraftDetailHref } from "@/features/aircraft/tracking/aircraftDetailHref";
+} from "@/models/aircraft/planeHunterDeviceModel";
+import { useAircraftTraceAsyncStatus } from "@/hooks/useAircraftTraceAsyncStatus";
+import { useI18n } from "@/hooks/useI18n";
+import { getAircraftIdentity } from "@/models/airport/airportContextUiModel";
+import { buildAircraftDetailHref } from "@/models/aircraft/aircraftDetailHref";
 import { useSwipeUpToDismiss } from "@/hooks/useSwipeUpToDismiss";
-import { requestMotionPermission } from "@/features/app-shell/device/motionPermissionStore";
+import { requestMotionPermission } from "@/dao/motionPermissionStore";
 
 const PHOTO_TONE_DARK = "dark";
 const PlaneHunterStudio = lazy(() => import("./PlaneHunterStudioModern"));

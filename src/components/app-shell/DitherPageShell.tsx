@@ -3,12 +3,12 @@ import type { CSSProperties, ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import PageNavigationDock from "@/components/navigation/PageNavigationDock";
 import { SITE_DESCRIPTION } from "@/config/site";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
-import { resolveClientDeviceLayoutProfile } from "@/features/app-shell/device/clientDeviceModel";
-import { useClientDeviceProfile } from "@/features/app-shell/device/useClientDeviceProfile";
-import { scheduleViewportScrollReset } from "@/features/app-shell/viewportScroll";
+import { useI18n } from "@/hooks/useI18n";
+import { resolveClientDeviceLayoutProfile } from "@/models/app/clientDeviceModel";
+import { useClientDeviceProfile } from "@/hooks/useClientDeviceProfile";
+import { scheduleViewportScrollReset } from "@/mechanisms/pwa/viewportScroll";
 import PageMotionGrid from "@/components/app-shell/PageMotionGrid";
-import { useGlassEntrance } from "@/animations/useGlassEntrance";
+import { useGlassEntrance } from "@/hooks/useGlassEntrance";
 
 type DitherPageShellProps = {
   className?: string;

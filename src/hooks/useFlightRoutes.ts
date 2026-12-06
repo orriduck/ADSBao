@@ -8,15 +8,15 @@ import {
   type FlightRoute,
   type RouteCacheEntry,
   type RouteContext,
-} from "../features/aviation/flight-routes/flightRouteLookupModel";
+} from "@/models/aviation/flightRouteLookupModel";
 import {
   createFlightRouteClient,
   FlightRouteHttpError,
-} from "../features/aviation/flight-routes/flightRouteClient";
+} from "@/api/flightRouteClient";
 import {
   isTemporaryRouteFailure,
   resolveRouteRetryDelayMs,
-} from "../features/aviation/flight-routes/flightRouteRetryModel";
+} from "@/models/aviation/flightRouteRetryModel";
 import { isLookupCallsign, normalizeCallsign } from "../utils/callsign";
 
 type FlightRouteHookContext = RouteContext & {

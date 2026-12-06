@@ -1,23 +1,23 @@
-import { installNewRelicClickTracking } from "@/platform/observability/newRelicBrowser";
+import { installNewRelicClickTracking } from "@/mechanisms/observability/newRelicBrowser";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import AppVersionUpdateProvider from "@/components/app-shell/AppVersionUpdateProvider";
 import ThemedToaster from "@/components/app-shell/ThemedToaster";
-import QueryProvider from "@/features/app-shell/queryProvider";
-import { registerAdsbaoServiceWorker } from "@/features/app-shell/registerServiceWorker";
-import { I18nProvider } from "@/features/app-shell/i18n/i18nProvider";
+import QueryProvider from "@/providers/queryProvider";
+import { registerAdsbaoServiceWorker } from "@/mechanisms/pwa/registerServiceWorker";
+import { I18nProvider } from "@/providers/i18nProvider";
 import {
   DEFAULT_LOCALE,
   normalizeLocaleSelection,
   resolveLocaleFromSearchParams,
-} from "@/features/app-shell/i18n/i18nModel";
-import { UnitPreferencesProvider } from "@/features/app-shell/unitPreferences/UnitPreferencesProvider";
-import { NotificationPreferencesProvider } from "@/features/notifications/NotificationPreferencesProvider";
-import WebMcpProvider from "@/features/webmcp/WebMcpProvider";
+} from "@/models/app/i18nModel";
+import { UnitPreferencesProvider } from "@/providers/UnitPreferencesProvider";
+import { NotificationPreferencesProvider } from "@/providers/NotificationPreferencesProvider";
+import WebMcpProvider from "@/providers/WebMcpProvider";
 import { isConcreteTheme } from "@/utils/theme";
-import { startDocumentThemeColorSync } from "@/features/app-shell/documentThemeColor";
-import { installVitePreloadErrorRecovery } from "@/features/app-shell/lazyWithRetry";
+import { startDocumentThemeColorSync } from "@/mechanisms/pwa/documentThemeColor";
+import { installVitePreloadErrorRecovery } from "@/mechanisms/pwa/lazyWithRetry";
 import App from "./App";
 import "leaflet/dist/leaflet.css";
 import "maplibre-gl/dist/maplibre-gl.css";

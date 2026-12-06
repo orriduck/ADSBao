@@ -8,7 +8,7 @@ import {
   cleanAirportCode,
 } from "../../utils/airport";
 import { useOptionalExplorerUi } from "@/components/explorer/ExplorerUiContext";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
+import { useI18n } from "@/hooks/useI18n";
 import { useReverseGeocode } from "@/hooks/useReverseGeocode";
 import DecodeText from "@/components/ui/DecodeText";
 

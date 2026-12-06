@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { lookupAirportCity } from "@/features/aviation/flight-routes/airportCityTable";
+import { lookupAirportCity } from "@/models/aviation/airportCityTable";
 import {
   formatRoutePlaceLabel,
   getFlightRouteEndpointIcaos,

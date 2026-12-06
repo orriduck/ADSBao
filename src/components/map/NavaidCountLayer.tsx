@@ -3,11 +3,11 @@ import L from "leaflet";
 import { renderToStaticMarkup } from "react-dom/server";
 import { useMapInstance } from "./MapContext";
 import { AIRPORT_MAP_PANES } from "../../config/airportMap";
-import { ensureAirportMapPane } from "../../features/airport/map/mapPane";
+import { ensureAirportMapPane } from "@/mechanisms/map/mapPane";
 import {
   safeAddToMap,
   safeRemoveFromMap,
-} from "../../features/airport/map/leafletLayerSafety";
+} from "@/mechanisms/map/leafletLayerSafety";
 
 function NavaidCountMarker({ count }: { count: number }) {
   return (

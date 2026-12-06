@@ -4,9 +4,9 @@ import {
   resolveUserLocationWatchUpdate,
   shouldAutoRequestUserLocationLayer,
   type UserLocationRecord,
-} from "@/features/airport/map/userLocationModel";
-import { resolveNearMeDeviceHeading } from "@/features/airport/nearby/nearMeLocationModel";
-import { requestMotionPermission } from "@/features/app-shell/device/motionPermissionStore";
+} from "@/hooks/userLocationModel";
+import { resolveNearMeDeviceHeading } from "@/models/airport/nearMeLocationModel";
+import { requestMotionPermission } from "@/dao/motionPermissionStore";
 
 type UseUserLocationLayerOptions = {
   enabled?: boolean;

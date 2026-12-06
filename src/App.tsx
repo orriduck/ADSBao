@@ -11,7 +11,7 @@ import {
   attemptChunkErrorReload,
   isChunkLoadError,
   lazyWithRetry,
-} from "@/features/app-shell/lazyWithRetry";
+} from "@/mechanisms/pwa/lazyWithRetry";
 import { normalizeCallsign } from "@/utils/callsign";
 
 const DitherPageShell = lazyWithRetry(() => import("@/components/app-shell/DitherPageShell"));

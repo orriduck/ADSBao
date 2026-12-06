@@ -3,12 +3,12 @@ import {
   AIRPORT_MAP_ZOOM_MAX,
   AIRPORT_MAP_ZOOM_MIN,
 } from "../../config/aviation";
-import { useThemePreference } from "../../features/app-shell/useThemePreference";
+import { useThemePreference } from "@/hooks/useThemePreference";
 import MapControlRail from "@/components/map/controls/MapControlRail";
 import MapSettingsSheet from "@/components/map/controls/MapSettingsSheet";
 import { ZOOM_AIRPORT } from "../../utils/airportMapDisplay";
 import { cn } from "@/lib/utils";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
+import { useI18n } from "@/hooks/useI18n";
 
 const MAP_SETTINGS_SHEET_ID = "map-settings-sheet";
 

@@ -2,14 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import { useMapInstance } from "./MapContext";
 import { AIRPORT_MAP_PANES } from "@/config/airportMap";
-import { resolveDocumentTheme } from "@/features/airport/map/airportMapModel";
-import { buildFlightRouteLayerStyles } from "@/features/airport/map/flightRouteArcStyleModel";
+import { resolveDocumentTheme } from "@/models/airport/airportMapModel";
+import { buildFlightRouteLayerStyles } from "@/models/airport/flightRouteArcStyleModel";
 import {
   safeAddToMap,
   safeRemoveFromMap,
-} from "@/features/airport/map/leafletLayerSafety";
-import { ensureAirportMapPane } from "@/features/airport/map/mapPane";
-import { buildGreatCirclePath } from "@/features/aviation/flight-routes/greatCircleRouteModel";
+} from "@/mechanisms/map/leafletLayerSafety";
+import { ensureAirportMapPane } from "@/mechanisms/map/mapPane";
+import { buildGreatCirclePath } from "@/models/aviation/greatCircleRouteModel";
 import { subscribeAircraftMotionFrame } from "./aircraftMotionFrameLoop";
 import { shouldAnimateAircraftVisualPosition } from "@/utils/aircraftMotion";
 

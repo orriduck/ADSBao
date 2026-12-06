@@ -1,4 +1,4 @@
-import { buildAdsbaoServiceWorkerSource } from "./src/features/app-shell/serviceWorkerSource";
+import { buildAdsbaoServiceWorkerSource } from "./src/mechanisms/pwa/serviceWorkerSource";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { defineConfig, loadEnv, type Plugin } from "vite";
@@ -8,7 +8,7 @@ import {
   ADSBAO_PWA_CACHE_REVISION,
   ADSBAO_PWA_PUBLIC_ASSET_PATHS,
   shouldPrecacheViteChunk,
-} from "./src/features/app-shell/pwaCachePolicy";
+} from "./src/mechanisms/pwa/pwaCachePolicy";
 import { buildCloudflareHeadersFile } from "./src/config/securityHeaders";
 
 const packageJson = JSON.parse(
@@ -168,7 +168,7 @@ export default defineConfig(({ mode }) => {
   const localApiOrigin =
     env.VITE_ADSBAO_LOCAL_API_ORIGIN ||
     env.ADSBAO_LOCAL_API_ORIGIN ||
-    "http://localhost:8082";
+    "http://localhost:8788";
   const clientEnv = {
     NODE_ENV: mode === "production" ? "production" : "development",
     VITE_SITE_URL: env.VITE_SITE_URL || env.ADSBAO_SITE_URL || "https://adsbao.dev",

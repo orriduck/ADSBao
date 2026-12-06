@@ -2,12 +2,12 @@ import { useEffect, useRef } from "react";
 import L from "leaflet";
 import { useMapInstance } from "./MapContext";
 import { AIRPORT_MAP_PANES } from "../../config/airportMap";
-import { ensureAirportMapPane } from "../../features/airport/map/mapPane";
+import { ensureAirportMapPane } from "@/mechanisms/map/mapPane";
 import {
   safeAddToMap,
   safeRemoveFromMap,
-} from "../../features/airport/map/leafletLayerSafety";
-import { buildNavaidLabels } from "../../features/airport/map/navaidLabelModel";
+} from "@/mechanisms/map/leafletLayerSafety";
+import { buildNavaidLabels } from "@/models/airport/navaidLabelModel";
 import { airportLabelBadgeHtml } from "@/components/ui/AirportLabelBadge";
 
 const navaidMarkerHtml = (label: Record<string, any>) => `

@@ -2,21 +2,21 @@ import { useEffect, useMemo } from "react";
 import L from "leaflet";
 import { AIRPORT_MAP_PANES } from "../../config/airportMap";
 import { ZOOM_DETAIL } from "../../utils/airportMapDisplay";
-import { ensureAirportMapPane } from "../../features/airport/map/mapPane";
+import { ensureAirportMapPane } from "@/mechanisms/map/mapPane";
 import {
   buildRenderableAirportSurfaceFeatureCollection,
   buildRunwayMapFromSurfaceMap,
-} from "../../features/airport/map/runwayAnnotationModel";
+} from "@/models/airport/runwayAnnotationModel";
 import {
   buildRunwayGroundLightingCollection,
   runwayEdgeGapPx,
   runwayLightLineStyle,
   runwayReilRadius,
-} from "../../features/airport/map/runwayGroundLightingModel";
+} from "@/models/airport/runwayGroundLightingModel";
 import {
   safeAddToMap,
   safeRemoveFromMap,
-} from "../../features/airport/map/leafletLayerSafety";
+} from "@/mechanisms/map/leafletLayerSafety";
 import { useMapInstance } from "./MapContext";
 
 // Crisp, performance-safe night lighting. SVG paths so colors resolve straight

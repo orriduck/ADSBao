@@ -2,7 +2,7 @@ import type {
   AltitudeUnit,
   DistanceUnit,
   TemperatureUnit,
-} from "@/features/app-shell/unitPreferences/unitPreferencesModel";
+} from "@/models/app/unitPreferencesModel";
 import { normalizeHeadingDeg } from "@/utils/math";
 
 const NM_TO_KM = 1.852;

@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from "react";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
+import { useI18n } from "@/hooks/useI18n";
 
 const CARD_WIDTH_PX = 280;
 const PHOTO_VISIBLE_HEIGHT_RATIO = 0.9;

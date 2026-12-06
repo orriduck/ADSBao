@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { useAppVersionUpdate } from "@/components/app-shell/AppVersionUpdateProvider";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
+import { useI18n } from "@/hooks/useI18n";
 
 export function useAppRefreshToolbarItem() {
   const { t } = useI18n();

@@ -12,12 +12,12 @@ import {
   buildMapSettingsWithBaseLayer,
   getMapBaseLayerOptions,
   mapSettingsToExplorerLayers,
-} from "@/features/airport/map-settings/mapSettingsModel";
+} from "@/models/airport/mapSettingsModel";
 import {
   EMPTY_SETTINGS_SHEET_DRAFTS,
   editSettingsSheetDraft,
   resolveSettingsSheetDrafts,
-} from "@/features/airport/map-settings/mapSettingsSheetDrafts";
+} from "@/models/airport/mapSettingsSheetDrafts";
 import {
   Sheet,
   SheetClose,
@@ -27,30 +27,30 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
-import { useUnitPreferences } from "@/features/app-shell/unitPreferences/UnitPreferencesProvider";
+import { useI18n } from "@/hooks/useI18n";
+import { useUnitPreferences } from "@/providers/UnitPreferencesProvider";
 import {
   ALTITUDE_UNITS,
   DISTANCE_UNITS,
   TEMPERATURE_UNITS,
-} from "@/features/app-shell/unitPreferences/unitPreferencesModel";
-import { useNotificationPreferences } from "@/features/notifications/NotificationPreferencesProvider";
-import { useNotificationPermission } from "@/features/notifications/useNotificationPermission";
+} from "@/models/app/unitPreferencesModel";
+import { useNotificationPreferences } from "@/providers/NotificationPreferencesProvider";
+import { useNotificationPermission } from "@/hooks/useNotificationPermission";
 import {
   NEARBY_AIRCRAFT_RADIUS_PRESETS_NM,
   NEARBY_AIRPORT_RADIUS_PRESETS_NM,
-} from "@/features/notifications/notificationPreferencesModel";
+} from "@/models/notifications/notificationPreferencesModel";
 import { MapControlIcon } from "./mapControlIcons";
 import {
   MAP_LABEL_LEVEL_OPTIONS,
   getMapLabelLevelAtIndex,
   getMapLabelLevelIndex,
-} from "@/features/airport/map/mapLabelLevelModel";
+} from "@/models/airport/mapLabelLevelModel";
 import {
   AIRSPACE_LEVEL_OPTIONS,
   getAirspaceLevelAtIndex,
   getAirspaceLevelIndex,
-} from "@/features/airport/map/airspaceLevelModel";
+} from "@/models/airport/airspaceLevelModel";
 
 const UNIT_GROUPS = [
   {

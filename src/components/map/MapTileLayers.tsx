@@ -6,8 +6,8 @@ import {
   shouldAttemptMapLibreTiles,
   shouldLogMapTileLayerFailure,
   shouldSuppressMapLibreTileError,
-} from "@/features/airport/map/mapTileLayerModel";
-import { isLightMapTheme } from "@/features/airport/map/airportMapModel";
+} from "@/models/airport/mapTileLayerModel";
+import { isLightMapTheme } from "@/models/airport/airportMapModel";
 import {
   buildLocalizedMapLibreStyle,
   buildProxiedMapLibreStyle,
@@ -15,17 +15,17 @@ import {
   buildStandardDetailMapLibreStyle,
   shouldApplyReadableTerrain,
   shouldApplyStandardDetail,
-} from "@/features/airport/map/mapTileLanguageModel";
-import { MAP_TILE_READY_CUTOFF_MS } from "@/features/airport/map/mapVisualReadinessModel";
+} from "@/models/airport/mapTileLanguageModel";
+import { MAP_TILE_READY_CUTOFF_MS } from "@/models/airport/mapVisualReadinessModel";
 import {
   ATMOSPHERIC_HAZE_LAYER_ID,
   buildAtmosphericHazeOpacityExpression,
   withAtmosphericHazeLayer,
-} from "@/features/airport/map/atmosphericHazeModel";
+} from "@/models/airport/atmosphericHazeModel";
 import {
   SUN_LIGHT_LAYER_ID,
   type SunLightTint,
-} from "@/features/airport/map/sunLightModel";
+} from "@/models/airport/sunLightModel";
 
 const MAP_STYLE_THEME_REVISION = "muted-natural-v24";
 const MAP_TILE_REBUILD_AFTER_HIDDEN_MS = 15_000;

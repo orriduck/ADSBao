@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo } from "react";
 import { useAircraftTrace } from "@/hooks/useAircraftTrace";
-import { getAircraftIdentity } from "@/features/airport/context/airportContextUiModel";
+import { getAircraftIdentity } from "@/models/airport/airportContextUiModel";
 
 // Source of truth for trace data to render on the map.
 //

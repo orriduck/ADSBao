@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import MatrixLoader from "@/components/loading/MatrixLoader";
 import gsap from "gsap";
-import { MOTION, EASE } from "@/animations/gsap";
+import { MOTION, EASE } from "@/mechanisms/motion/gsap";
 import { usePrefersReducedMotion } from "@/components/effects/usePrefersReducedMotion";
 import { cn } from "@/lib/utils";
 

@@ -7,7 +7,7 @@ import {
   airportDisplayName,
   airportSubtitle,
 } from "@/utils/airport";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
+import { useI18n } from "@/hooks/useI18n";
 
 const PREFETCH_INTENT_DELAY_MS = 120;
 

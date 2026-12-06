@@ -4,8 +4,8 @@ import { Home, Map } from "lucide-react";
 import { Toolbar, type ToolbarItem } from "glisse";
 import LanguageSwitch from "@/components/app-shell/LanguageSwitch";
 import ThemeToggle from "@/components/app-shell/ThemeToggle";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
-import { useThemePreference } from "@/features/app-shell/useThemePreference";
+import { useI18n } from "@/hooks/useI18n";
+import { useThemePreference } from "@/hooks/useThemePreference";
 import { SidebarScrollContext } from "./SidebarScrollContext";
 
 type SidebarShellProps = {

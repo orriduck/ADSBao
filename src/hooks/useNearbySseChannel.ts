@@ -4,12 +4,12 @@ import {
   type NearbySseEvent,
   type NearbySseRequest,
   type NearbySseState,
-} from "@/lib/realtime/nearbySseClient";
+} from "@/api/nearbySseClient";
 import {
   hasNearbyDeliverablePayload,
   hasNearbyStreamPayload,
-} from "@/lib/realtime/nearbySsePayloadModel";
-import { shouldUseRealtimeFallback } from "@/lib/realtime/realtimeFallbackModel";
+} from "@/mechanisms/realtime/nearbySsePayloadModel";
+import { shouldUseRealtimeFallback } from "@/mechanisms/realtime/realtimeFallbackModel";
 
 const INITIAL_NEARBY_SSE_GRACE_MS = 8_000;
 const CHANNEL_SWITCH_STALE_MS = 2_500;

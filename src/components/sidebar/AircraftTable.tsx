@@ -7,12 +7,12 @@ import Dropdown, {
   type DropdownMode,
 } from "@/components/ui/dropdown/Dropdown";
 import { useExplorerFilters } from "@/components/explorer/ExplorerUiContext";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
-import { useListReorderMotion } from "@/animations/useListReorderMotion";
+import { useI18n } from "@/hooks/useI18n";
+import { useListReorderMotion } from "@/hooks/useListReorderMotion";
 import {
   aircraftTypeSearchText,
   resolveAircraftDisplayModel,
-} from "@/features/aircraft/aircraftTypeDisplayModel";
+} from "@/models/aircraft/aircraftTypeDisplayModel";
 import {
   AIRBORNE_FILTER_OPTIONS,
   ALTITUDE_LEVEL_OPTIONS,
@@ -24,12 +24,12 @@ import {
   isAltitudeSelectionAll,
   normalizeAltitudeLevelSelection,
   summarizeAltitudeSelection,
-} from "@/features/aircraft/filters/aircraftFilters";
+} from "@/models/aircraft/aircraftFilters";
 import {
   getAircraftContextGroup,
   getAircraftIdentity,
   getContextTagLabel,
-} from "../../features/airport/context/airportContextUiModel";
+} from "@/models/airport/airportContextUiModel";
 import { formatFlightRouteMunicipalityLabel } from "../../utils/flightRouteDisplay";
 import { getDistanceNm } from "../../utils/aircraftTrafficIntent";
 import AircraftList from "./AircraftList";
@@ -37,7 +37,7 @@ import AirportSlot from "./AirportSlot";
 import VirtualNearbyList from "./VirtualNearbyList";
 import { SidebarLoadingRows } from "./SidebarLoadingSkeleton";
 import { SidebarScrollContext } from "./SidebarScrollContext";
-import { shouldShowAircraftListLoading } from "@/features/aircraft/positions/aircraftLoadingOverlayModel";
+import { shouldShowAircraftListLoading } from "@/models/aircraft/aircraftLoadingOverlayModel";
 
 type AircraftLike = Record<string, any>;
 type AirportLike = Record<string, any>;

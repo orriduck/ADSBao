@@ -2,12 +2,12 @@ import { Fragment, useMemo, useState, type ReactNode } from "react";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
 import GlassLens from "@/components/ui/glass-lens/GlassLens";
 import { LIVE_ROLL_STEPS } from "@/components/ui/numberText";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
-import { useUnitPreferences } from "@/features/app-shell/unitPreferences/UnitPreferencesProvider";
+import { useI18n } from "@/hooks/useI18n";
+import { useUnitPreferences } from "@/providers/UnitPreferencesProvider";
 import {
   buildSidebarStats,
   type SidebarStat,
-} from "@/features/airport/explorer/sidebarStatsModel";
+} from "@/models/airport/sidebarStatsModel";
 import { defaultGroundSpeedUnit, type GroundSpeedUnit } from "@/utils/units";
 
 const LIVE_STAT_STEPS: Record<string, number | undefined> = {

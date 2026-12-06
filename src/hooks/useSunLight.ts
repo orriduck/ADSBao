@@ -4,8 +4,8 @@ import {
   resolveSunAreaKey,
   resolveSunLight,
   resolveSunTimeOverride,
-} from "../features/airport/map/sunLightModel";
-import type { SunPosition } from "../features/airport/map/sunPositionModel";
+} from "@/models/airport/sunLightModel";
+import type { SunPosition } from "@/models/airport/sunPositionModel";
 
 /**
  * Sun over the map centre. Recomputed once a minute and when the centre moves

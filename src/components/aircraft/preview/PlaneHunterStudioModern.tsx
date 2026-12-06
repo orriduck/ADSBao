@@ -18,8 +18,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { resolveAircraftDisplayModel } from "@/features/aircraft/aircraftTypeDisplayModel";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
+import { resolveAircraftDisplayModel } from "@/models/aircraft/aircraftTypeDisplayModel";
+import { useI18n } from "@/hooks/useI18n";
 import { cn } from "@/lib/utils";
 
 const TEMPLATES = ["none", "previewCard", "lowerThird"] as const;

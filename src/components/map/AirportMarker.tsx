@@ -3,14 +3,14 @@ import { createPortal } from "react-dom";
 import L from "leaflet";
 import { useMapInstance } from "./MapContext";
 import { AIRPORT_MAP_PANES } from "../../config/airportMap";
-import { ensureAirportMapPane } from "../../features/airport/map/mapPane";
+import { ensureAirportMapPane } from "@/mechanisms/map/mapPane";
 import {
   safeAddToMap,
   safeRemoveFromMap,
-} from "../../features/airport/map/leafletLayerSafety";
+} from "@/mechanisms/map/leafletLayerSafety";
 import {
   shouldShowAirportAreaCountForZoom,
-} from "../../features/airport/map/airportMapZoomFeatures";
+} from "@/models/airport/airportMapZoomFeatures";
 import { getDistanceNm } from "../../utils/aircraftTrafficIntent";
 import { AirportLabelBadge } from "@/components/ui/AirportLabelBadge";
 import { airportDisplayCode } from "@/utils/airport";

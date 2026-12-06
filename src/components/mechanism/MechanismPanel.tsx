@@ -3,7 +3,7 @@ import { ChevronRight, Plus } from "lucide-react";
 import CinemaHeroBanner from "@/components/app-shell/CinemaHeroBanner";
 import GlassLens from "@/components/ui/glass-lens/GlassLens";
 import { MECHANISM_ITEMS } from "@/config/mechanism";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
+import { useI18n } from "@/hooks/useI18n";
 import { cn } from "@/lib/utils";
 
 type MechanismItem = (typeof MECHANISM_ITEMS)[number];

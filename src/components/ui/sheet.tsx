@@ -5,7 +5,7 @@ import { X } from "lucide-react"
 import { Glass } from "glisse";
 
 import { cn } from "@/lib/utils"
-import { useI18n } from "@/features/app-shell/i18n/useI18n"
+import { useI18n } from "@/hooks/useI18n"
 
 const forwardRef = React.forwardRef as <
   Element = any,

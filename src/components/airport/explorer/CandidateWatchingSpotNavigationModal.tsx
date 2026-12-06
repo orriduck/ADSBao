@@ -2,8 +2,8 @@ import { useMemo, useRef } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { MapPinned, Navigation, X } from "lucide-react";
 import { Glass } from "glisse";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
-import { buildSpotNavigationLinks } from "@/features/airport/watcher/spotNavigationLinks";
+import { useI18n } from "@/hooks/useI18n";
+import { buildSpotNavigationLinks } from "@/models/airport/spotNavigationLinks";
 import { cn } from "@/lib/utils";
 
 type CandidateWatchingSpotNavigationModalProps = {

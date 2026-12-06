@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
-  bootstrapTrackingRun,
-  mergeTrackingObservations,
-  readTrackingRunDelta,
+  trackingRunApiClient,
   type TrackingObservation,
   type TrackingRun,
-} from "@/features/aircraft/tracking/trackingRunClient";
+} from "@/api";
+import { flightTrackingService } from "@/services";
 
 const TRACKING_REFRESH_MS = 10_000;
 
@@ -39,13 +38,13 @@ export function useTrackingRun(callsign: string) {
       inFlight = (async () => {
         try {
           const snapshot = currentRun
-            ? await readTrackingRunDelta(currentRun, currentCursor, controller.signal)
-            : await bootstrapTrackingRun(callsign, controller.signal);
+            ? await flightTrackingService.readDelta(currentRun, currentCursor, controller.signal)
+            : await flightTrackingService.bootstrapRun(callsign, controller.signal);
           if (disposed) return;
           currentRun = snapshot.run;
           currentCursor = snapshot.observationCursor;
           currentObservations = currentRun && currentObservations.length > 0
-            ? mergeTrackingObservations(currentObservations, snapshot.observations)
+            ? trackingRunApiClient.mergeObservations(currentObservations, snapshot.observations)
             : snapshot.observations;
           setRun(currentRun);
           setObservations(currentObservations);

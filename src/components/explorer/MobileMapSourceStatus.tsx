@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import MapSourceStatusDisplay from "@/components/map/MapSourceStatusDisplay";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
+import { useI18n } from "@/hooks/useI18n";
 import {
   buildMapSourceStatusDisplay,
   resolveFeedAge,
-} from "@/features/aviation/sourceDisplayModel";
+} from "@/models/aviation/sourceDisplayModel";
 
 const FEED_AGE_LABEL_KEYS = {
   seconds: "app.feedAgeSeconds",

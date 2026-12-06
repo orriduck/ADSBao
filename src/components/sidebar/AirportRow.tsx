@@ -1,8 +1,8 @@
 import { memo } from "react";
 import { TowerControl } from "lucide-react";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
-import { useUnitPreferences } from "@/features/app-shell/unitPreferences/UnitPreferencesProvider";
-import { formatNearbyDistanceDisplay } from "@/features/aviation/distanceDisplayModel";
+import { useI18n } from "@/hooks/useI18n";
+import { useUnitPreferences } from "@/providers/UnitPreferencesProvider";
+import { formatNearbyDistanceDisplay } from "@/models/aviation/distanceDisplayModel";
 import { airportDisplayCodeLine } from "@/utils/airport";
 import { countryName, flagEmoji } from "@/utils/flag";
 import { formatAltitude } from "@/utils/units";

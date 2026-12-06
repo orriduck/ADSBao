@@ -13,13 +13,13 @@ documents override generic design or framework instructions when they conflict.
 ## Active technical contracts
 
 - Vite runs on port 3000. Its same-origin `/api`, `/events`, and `/health`
-  routes proxy to the private service on port 8082 for local development.
-  Local-only `/debug` diagnostics are also proxied; deployed Nginx does not
+  routes proxy to the private TypeScript Cloudflare Worker service on port 8788 for local development.
+  Local-only `/debug` diagnostics are also proxied; the deployed Cloudflare Worker does not
   expose `/debug`.
 - Nearby realtime is Server-Sent Events with `EventSource` under `/events/...`.
   `/ws` is intentionally retired and returns 404.
-- The production image is static Nginx with SPA fallback; it proxies those same
-  three routes over the private network.
+- Production deploys as a Cloudflare Worker with static SPA assets and the
+  `ADSBAO_BACKEND` service binding.
 - Airport map preferences are browser `localStorage`, not user/account state.
 
 ## Implementation and verification

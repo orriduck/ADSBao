@@ -1,4 +1,4 @@
-import { getFlightRouteAirlineIconUrl } from '../features/aviation/airlineLogoModel'
+import { getFlightRouteAirlineIconUrl } from '@/models/aviation/airlineLogoModel'
 import { flagEmoji } from './flag'
 
 export { getFlightRouteAirlineIconUrl }

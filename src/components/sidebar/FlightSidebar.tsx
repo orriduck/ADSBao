@@ -14,15 +14,15 @@ import {
   getFlightRouteAccuracyNotice,
   getFlightRouteAirlineIconUrl,
 } from "@/utils/flightRouteDisplay";
-import { getAircraftPositionSourceBadge } from "@/features/aviation/sourceDisplayModel";
-import { resolveAircraftDisplayModel } from "@/features/aircraft/aircraftTypeDisplayModel";
+import { getAircraftPositionSourceBadge } from "@/models/aviation/sourceDisplayModel";
+import { resolveAircraftDisplayModel } from "@/models/aircraft/aircraftTypeDisplayModel";
 import {
   formatFlightTelemetryMetric,
   resolveTrackDirectionTranslationKey,
   resolveVerticalState,
   resolveVerticalStateTranslationKey,
-} from "@/features/aircraft/tracking/flightTelemetryDisplayModel";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
+} from "@/models/aircraft/flightTelemetryDisplayModel";
+import { useI18n } from "@/hooks/useI18n";
 import { toFiniteNumber } from "@/utils/math";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
 

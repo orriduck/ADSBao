@@ -6,14 +6,14 @@ import {
   AIRPORT_MAP_PANES,
   RUNWAY_ANNOTATION_STYLE_CONFIG,
 } from "../../config/airportMap";
-import { ensureAirportMapPane } from "../../features/airport/map/mapPane";
-import { createRunwayBeamGradientController } from "../../features/airport/map/runwayBeamGradientController";
+import { ensureAirportMapPane } from "@/mechanisms/map/mapPane";
+import { createRunwayBeamGradientController } from "@/mechanisms/map/runwayBeamGradientController";
 import {
   buildRunwayApproachVisualization,
   buildRunwayCenterlineCollection,
   buildRunwayEndLabels,
   buildRunwayMapFromSurfaceMap,
-} from "../../features/airport/map/runwayAnnotationModel";
+} from "@/models/airport/runwayAnnotationModel";
 
 const escapeHtml = (value: unknown) =>
   String(value).replace(/[&<>"']/g, (character) => {

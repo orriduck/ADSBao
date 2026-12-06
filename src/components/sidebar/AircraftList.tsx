@@ -1,6 +1,6 @@
 import { useRef } from "react";
-import { useListReorderMotion } from "@/animations/useListReorderMotion";
-import { getAircraftIdentity } from "../../features/airport/context/airportContextUiModel";
+import { useListReorderMotion } from "@/hooks/useListReorderMotion";
+import { getAircraftIdentity } from "@/models/airport/airportContextUiModel";
 import AircraftRow from "./AircraftRow";
 
 export default function AircraftList({

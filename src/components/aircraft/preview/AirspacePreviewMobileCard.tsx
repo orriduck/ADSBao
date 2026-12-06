@@ -1,6 +1,6 @@
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
+import { useI18n } from "@/hooks/useI18n";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
-import { resolveAirspacePreviewDisplay } from "@/features/airport/openaip/airspacePreviewDisplayModel";
+import { resolveAirspacePreviewDisplay } from "@/models/airport/airspacePreviewDisplayModel";
 import AirspacePreviewPager from "./AirspacePreviewPager";
 import AirspaceSwipeDeck from "./AirspaceSwipeDeck";
 import { resolveAirspaceSwipeDeck } from "./airspacePagerModel";

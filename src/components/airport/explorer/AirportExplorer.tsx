@@ -20,41 +20,41 @@ import {
 import ExplorerMapMenu from "@/components/explorer/ExplorerMapMenu";
 import MobilePrimaryContextPill from "@/components/explorer/MobilePrimaryContextPill";
 import MobileSecondarySheet from "@/components/explorer/MobileSecondarySheet";
-import { getAircraftIdentity } from "@/features/airport/context/airportContextUiModel";
-import { resolveMobileSheetSelectionTransition } from "@/features/airport/explorer/mobileSecondaryViewModel";
+import { getAircraftIdentity } from "@/models/airport/airportContextUiModel";
+import { resolveMobileSheetSelectionTransition } from "@/models/airport/mobileSecondaryViewModel";
 import {
   resolveAirportExplorerSelection,
   resolveAirportProfile,
-} from "@/features/airport/explorer/airportExplorerModel";
-import { useAirportExplorerData } from "@/features/airport/explorer/useAirportExplorerData";
-import { AirportMapInteractionMode } from "@/features/airport/map/mapInteractionMode";
+} from "@/models/airport/airportExplorerModel";
+import { useAirportExplorerData } from "@/hooks/useAirportExplorerData";
+import { AirportMapInteractionMode } from "@/models/airport/mapInteractionMode";
 import { useNearbyAirports } from "@/hooks/useNearbyAirports";
-import { shouldShowNearMeSidebarLoading } from "@/features/airport/nearby/nearMeRefreshModel";
+import { shouldShowNearMeSidebarLoading } from "@/models/airport/nearMeRefreshModel";
 import { SelectedAircraftTraceProvider } from "../../aircraft/trace/SelectedAircraftTraceContext";
 import {
   areCriticalLoadingRequestsSettled,
   resolveAircraftLoadingOverlayState,
-} from "@/features/aircraft/positions/aircraftLoadingOverlayModel";
+} from "@/models/aircraft/aircraftLoadingOverlayModel";
 import {
   buildUserLocationVisualTraffic,
   getUserLocationVisualTrafficStatusAnimationKey,
   getUserLocationVisualTrafficStatusLineKey,
   type UserLocationVisualTrafficItem,
-} from "@/features/airport/map/userLocationVisualTrafficModel";
+} from "@/hooks/userLocationVisualTrafficModel";
 import { useUserLocationLayer } from "@/hooks/useUserLocationLayer";
-import { useCandidateWatchingSpots } from "@/features/airport/watcher/useCandidateWatchingSpots";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
+import { useCandidateWatchingSpots } from "@/hooks/useCandidateWatchingSpots";
+import { useI18n } from "@/hooks/useI18n";
 import { useWakeLock } from "@/hooks/useWakeLock";
-import { useNotificationPreferences } from "@/features/notifications/NotificationPreferencesProvider";
-import { useNotificationPermission } from "@/features/notifications/useNotificationPermission";
-import { useAirportProximityNotifier } from "@/features/notifications/useAirportProximityNotifier";
-import { useAircraftProximityNotifier } from "@/features/notifications/useAircraftProximityNotifier";
-import { mapSettingsToExplorerLayers } from "@/features/airport/map-settings/mapSettingsModel";
-import { filterAirspacesForLevel } from "@/features/airport/map/airspaceChartModel";
-import { resolveAirportExplorerMountKey } from "@/features/airport/explorer/airportExplorerUiModel";
+import { useNotificationPreferences } from "@/providers/NotificationPreferencesProvider";
+import { useNotificationPermission } from "@/hooks/useNotificationPermission";
+import { useAirportProximityNotifier } from "@/hooks/useAirportProximityNotifier";
+import { useAircraftProximityNotifier } from "@/hooks/useAircraftProximityNotifier";
+import { mapSettingsToExplorerLayers } from "@/models/airport/mapSettingsModel";
+import { filterAirspacesForLevel } from "@/models/airport/airspaceChartModel";
+import { resolveAirportExplorerMountKey } from "@/models/airport/airportExplorerUiModel";
 
-import { lazyWithRetry } from "@/features/app-shell/lazyWithRetry";
-import { useGlassEntrance } from "@/animations/useGlassEntrance";
+import { lazyWithRetry } from "@/mechanisms/pwa/lazyWithRetry";
+import { useGlassEntrance } from "@/hooks/useGlassEntrance";
 import { normalizeHeadingDeg, toFiniteNumber } from "@/utils/math";
 
 const AirportMap = lazyWithRetry(() => import("@/components/map/AirportMap"));

@@ -17,8 +17,8 @@ import {
 } from "lucide-react";
 import WayfindingMetric from "@/components/ui/WayfindingMetric";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
-import { useUnitPreferences } from "@/features/app-shell/unitPreferences/UnitPreferencesProvider";
+import { useI18n } from "@/hooks/useI18n";
+import { useUnitPreferences } from "@/providers/UnitPreferencesProvider";
 import {
   convertTemperatureFromC,
   temperatureUnitLabel,
@@ -30,7 +30,7 @@ import {
   getMetarTokens,
   getWeatherConditionKey,
   toNumber,
-} from "@/features/weather/weatherModel";
+} from "@/models/weather/weatherModel";
 import {
   FLIGHT_RULE_SEQUENCE,
   ceilingCode,
@@ -40,7 +40,7 @@ import {
   upcomingPrecip,
   uvLevelKey,
   weatherGlyphKey,
-} from "@/features/weather/weatherDisplayModel";
+} from "@/models/weather/weatherDisplayModel";
 
 const GLYPHS = {
   sun: Sun,

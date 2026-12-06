@@ -1,4 +1,4 @@
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
+import { useI18n } from "@/hooks/useI18n";
 import { MapPin } from "lucide-react";
 import {
   PreviewCardHeader,

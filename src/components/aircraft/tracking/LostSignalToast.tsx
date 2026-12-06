@@ -1,5 +1,5 @@
 import { Glass } from "glisse";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
+import { useI18n } from "@/hooks/useI18n";
 
 // A tracking decision belongs next to the affected map, not in the global
 // notification queue. It intentionally stays visible until the user chooses.

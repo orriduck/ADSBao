@@ -1,5 +1,5 @@
 import { Clock3 } from "lucide-react";
-import { useI18n } from "@/features/app-shell/i18n/useI18n";
+import { useI18n } from "@/hooks/useI18n";
 import { useAirportTimeComparison } from "@/hooks/useAirportLocalTime";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
 

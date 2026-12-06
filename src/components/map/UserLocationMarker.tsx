@@ -6,7 +6,7 @@ import { subscribeAircraftMotionFrame } from "./aircraftMotionFrameLoop";
 import {
   isUserLocationGliding,
   userLocationGlidePosition,
-} from "@/features/airport/map/userLocationGlideModel";
+} from "@/hooks/userLocationGlideModel";
 
 const USER_LOCATION_ICON_SIZE_PX = 18;
 
