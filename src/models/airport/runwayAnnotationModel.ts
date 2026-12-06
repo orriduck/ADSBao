@@ -969,8 +969,9 @@ export function buildActiveRunwayApproachGuides(
           }
         }
 
-        // 4. Active threshold pill badge slightly outboard of landing threshold
-        const badgeCoord = atApproach(280, 0);
+        // 4. Active threshold pill badge 2.2 NM out along approach ray so it
+        // never crowds the central airport badge or neighbouring thresholds.
+        const badgeCoord = atApproach(2.2 * NM_TO_METERS, 0);
         activeBadges.push({
           key: `${key}-arr-badge`,
           ident: String(end.ident || "").toUpperCase(),
@@ -1038,9 +1039,9 @@ export function buildActiveRunwayApproachGuides(
           });
         }
 
-        // Separate departure badge on the climb-out end so arrival and takeoff
-        // badges never collide even on mixed-use runways.
-        const depBadgeCoord = atDeparture(280, 0);
+        // Separate departure badge 2.2 NM out along the climb-out ray so
+        // arrival, departure, and central airport badges never collide.
+        const depBadgeCoord = atDeparture(2.2 * NM_TO_METERS, 0);
         activeBadges.push({
           key: `${key}-dep-badge`,
           ident: String(end.ident || "").toUpperCase(),

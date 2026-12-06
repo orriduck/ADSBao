@@ -73,7 +73,7 @@ const activeRunwayBadgeIcon = (ident: string, role: string, theme: string) => {
   const width = iconHtml ? 54 : 40;
   return L.divIcon({
     className: `runway-active-badge runway-active-badge--${theme} runway-active-badge--${role} runway-guide-fade`,
-    html: `<span class="runway-active-badge__pill notranslate" translate="no">${iconHtml}<span>${escapeHtml(ident)}</span></span>`,
+    html: `<span class="runway-active-badge__pill notranslate" translate="no" data-map-badge="true" data-map-badge-type="runway-active">${iconHtml}<span>${escapeHtml(ident)}</span></span>`,
     iconSize: [width, 20],
     iconAnchor: [width / 2, 10],
   });
@@ -400,6 +400,7 @@ export default function RunwayAnnotationLayer({
                 autoPanOnFocus: false,
                 keyboard: false,
                 icon: activeRunwayBadgeIcon(badge.ident, badge.role, theme),
+                zIndexOffset: -100,
                 pane: ensureAirportMapPane(map, AIRPORT_MAP_PANES.badge),
               }),
             ),
