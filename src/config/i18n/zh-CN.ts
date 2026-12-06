@@ -265,6 +265,7 @@ const zhCN = {
     airborne: "空中",
     ground: "地面",
     gnd: "地面",
+    uncorrectedAltitudeNote: "标准气压高度（暂无当地 METAR 气压修正）",
   },
   preview: {
     aircraftPreview: "飞机",

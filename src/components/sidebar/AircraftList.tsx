@@ -8,6 +8,7 @@ export default function AircraftList({
   resetKey,
   selectedAircraftId = "",
   onSelectAircraft,
+  altimInHg = null,
 }) {
   const listRef = useRef<HTMLUListElement>(null);
   const order = aircraft
@@ -27,6 +28,7 @@ export default function AircraftList({
               aircraftId={aircraftId}
               selected={Boolean(aircraftId) && aircraftId === selectedAircraftId}
               onSelectAircraft={onSelectAircraft}
+              altimInHg={altimInHg}
             />
           </li>
         );

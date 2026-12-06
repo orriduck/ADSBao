@@ -4,6 +4,7 @@ import { Glass } from "glisse";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
 import GlassLens from "@/components/ui/glass-lens/GlassLens";
 import AircraftTable from "./AircraftTable";
+import { normalizeAltimeterInHg } from "@/models/aircraft/barometricAltitudeModel";
 import AirportIdentity from "./AirportIdentity";
 import FlightRadar24Link from "./FlightRadar24Link";
 import SidebarShell from "./SidebarShell";
@@ -285,6 +286,7 @@ export default function AirportSidebar({
         aircraftLoading={aircraftLoading}
         surface={effectiveSurface}
         hideSearch={Boolean(compactLandscape) && !landscapeSearchOpen}
+        altimInHg={normalizeAltimeterInHg(metar?.rawAltim)}
       />
     );
 
