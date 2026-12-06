@@ -1,32 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-
-const WAKE_LOCK_STORAGE_KEY = "adsbao:wake-lock";
+import { wakeLockPreferenceDao } from "@/dao/wakeLockPreferenceStorage";
 
 export interface WakeLockState {
   supported: boolean;
   active: boolean;
   error: string | null;
-}
-
-function readStoredWakeLockWanted(): boolean {
-  try {
-    if (typeof window === "undefined" || !window.localStorage) return true;
-    const raw = window.localStorage.getItem(WAKE_LOCK_STORAGE_KEY);
-    if (raw === "0" || raw === "false") return false;
-    if (raw === "1" || raw === "true") return true;
-  } catch {
-    // Ignore storage access errors (private browsing / restricted iframes).
-  }
-  return true;
-}
-
-function writeStoredWakeLockWanted(wanted: boolean): void {
-  try {
-    if (typeof window === "undefined" || !window.localStorage) return;
-    window.localStorage.setItem(WAKE_LOCK_STORAGE_KEY, wanted ? "1" : "0");
-  } catch {
-    // Ignore storage access errors.
-  }
 }
 
 /**
@@ -53,7 +31,7 @@ export function useWakeLock(): [WakeLockState, () => void] {
 
   useEffect(() => {
     unmountedRef.current = false;
-    wantedRef.current = readStoredWakeLockWanted();
+    wantedRef.current = wakeLockPreferenceDao.read() ?? true;
     try {
       if (typeof navigator !== "undefined" && "wakeLock" in navigator) {
         setSupported(true);
@@ -124,7 +102,7 @@ export function useWakeLock(): [WakeLockState, () => void] {
   const toggle = useCallback(() => {
     const nextWanted = !wantedRef.current;
     wantedRef.current = nextWanted;
-    writeStoredWakeLockWanted(nextWanted);
+    wakeLockPreferenceDao.save(nextWanted);
     if (nextWanted) {
       void acquireLock();
     } else {
