@@ -21,7 +21,7 @@ const DEPARTURE_MAX_ALT_FT = 10000;
 const MIN_WIND_SPEED_KT = 3;
 const PARALLEL_HEADING_TOLERANCE_DEG = 18;
 
-export type ActiveRunwayRole = "arrival" | "departure" | "wind" | "standby";
+export type ActiveRunwayRole = "arrival" | "departure" | "both" | "wind" | "standby";
 
 export type RunwayEndActivity = {
   runwayId: string;
@@ -284,9 +284,10 @@ export function resolveActiveRunways({
       activeEndKeys.add(c.key);
       activeRunwayIds.add(c.runwayId);
     }
-    // Mark confirmed departure ends if not opposing an active arrival on the same runway
+    // Mark confirmed departure ends (including same-direction mixed-use runways,
+    // while avoiding opposing-direction conflicts on the same runway)
     for (const c of trafficDepartures.slice(0, 2)) {
-      if (!activeRunwayIds.has(c.runwayId)) {
+      if (activeEndKeys.has(c.key) || !activeRunwayIds.has(c.runwayId)) {
         activeEndKeys.add(c.key);
         activeRunwayIds.add(c.runwayId);
       }
@@ -318,7 +319,8 @@ export function resolveActiveRunways({
     const isActive = activeEndKeys.has(c.key);
     let role: ActiveRunwayRole = "standby";
     if (isActive) {
-      if (c.arrivalCount > 0) role = "arrival";
+      if (c.arrivalCount > 0 && c.departureCount > 0) role = "both";
+      else if (c.arrivalCount > 0) role = "arrival";
       else if (c.departureCount > 0) role = "departure";
       else role = "wind";
     }

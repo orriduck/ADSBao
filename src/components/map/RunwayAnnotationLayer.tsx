@@ -59,15 +59,15 @@ const runwayLabelIcon = (ident: string, theme: string) =>
 
 const activeRunwayBadgeIcon = (ident: string, theme: string) =>
   L.divIcon({
-    className: `runway-active-badge runway-active-badge--${theme}`,
+    className: `runway-active-badge runway-active-badge--${theme} runway-guide-fade`,
     html: `<span class="runway-active-badge__pill notranslate" translate="no">${escapeHtml(ident)}</span>`,
-    iconSize: [40, 20],
-    iconAnchor: [20, 10],
+    iconSize: [44, 20],
+    iconAnchor: [22, 10],
   });
 
 const distanceTickLabelIcon = (label: string, theme: string) =>
   L.divIcon({
-    className: `runway-distance-tick-label runway-distance-tick-label--${theme}`,
+    className: `runway-distance-tick-label runway-distance-tick-label--${theme} runway-guide-fade`,
     html: `<span class="notranslate" translate="no">${escapeHtml(label)}</span>`,
     iconSize: [44, 14],
     iconAnchor: [22, 7],
@@ -80,6 +80,7 @@ const activeGuideFeatureStyle = (feature: any, theme: string) => {
   if (role === "feather") {
     return isLight
       ? {
+          className: "runway-guide-fade",
           fill: true,
           fillColor: "#0f172a",
           fillOpacity: 0.065,
@@ -88,6 +89,7 @@ const activeGuideFeatureStyle = (feature: any, theme: string) => {
           opacity: 0.22,
         }
       : {
+          className: "runway-guide-fade",
           fill: true,
           fillColor: "#e2e8f0",
           fillOpacity: 0.06,
@@ -101,6 +103,7 @@ const activeGuideFeatureStyle = (feature: any, theme: string) => {
     const nm = Number(feature?.properties?.distanceNm || 5);
     const opacity = nm >= 10 ? (isLight ? 0.32 : 0.28) : isLight ? 0.56 : 0.46;
     return {
+      className: "runway-guide-fade",
       fill: false,
       color: isLight ? "#1e293b" : "#e2e8f0",
       weight: nm === 5 ? 1.4 : 1.15,
@@ -109,9 +112,46 @@ const activeGuideFeatureStyle = (feature: any, theme: string) => {
     };
   }
 
-  // Three-stage tapered extended centerline
+  if (role === "departure-chevron") {
+    return {
+      className: "runway-guide-fade",
+      fill: false,
+      color: isLight ? "#334155" : "#cbd5e1",
+      weight: 1.25,
+      opacity: isLight ? 0.44 : 0.38,
+      lineCap: "round" as const,
+      lineJoin: "round" as const,
+    };
+  }
+
+  if (role === "departure-near") {
+    return {
+      className: "runway-guide-fade",
+      fill: false,
+      color: isLight ? "#334155" : "#cbd5e1",
+      weight: isLight ? 1.35 : 1.25,
+      opacity: isLight ? 0.52 : 0.48,
+      dashArray: "3 6",
+      lineCap: "round" as const,
+    };
+  }
+
+  if (role === "departure-far") {
+    return {
+      className: "runway-guide-fade",
+      fill: false,
+      color: isLight ? "#475569" : "#94a3b8",
+      weight: 1.1,
+      opacity: isLight ? 0.24 : 0.2,
+      dashArray: "3 8",
+      lineCap: "round" as const,
+    };
+  }
+
+  // Three-stage tapered approach extended centerline
   if (role === "guide-near") {
     return {
+      className: "runway-guide-fade",
       fill: false,
       color: isLight ? "#0f172a" : "#f1f5f9",
       weight: isLight ? 1.65 : 1.5,
@@ -122,6 +162,7 @@ const activeGuideFeatureStyle = (feature: any, theme: string) => {
   }
   if (role === "guide-mid") {
     return {
+      className: "runway-guide-fade",
       fill: false,
       color: isLight ? "#1e293b" : "#e2e8f0",
       weight: isLight ? 1.35 : 1.25,
@@ -131,6 +172,7 @@ const activeGuideFeatureStyle = (feature: any, theme: string) => {
     };
   }
   return {
+    className: "runway-guide-fade",
     fill: false,
     color: isLight ? "#334155" : "#cbd5e1",
     weight: isLight ? 1.15 : 1.05,
@@ -216,11 +258,23 @@ export default function RunwayAnnotationLayer({
     [surfaceRunwayMap, runwayMap],
   );
   const activeRunwaySignature = activeRunways?.signature || "none";
+  const compactZoom = Boolean(compact) || isWideAirportZoom(zoom);
+  const numericZoom = Number(zoom);
+  const hideTickLabels = Number.isFinite(numericZoom) && numericZoom > 12.5;
+  const hideActiveBadges = Number.isFinite(numericZoom) && numericZoom < 10;
+
+  // Smoothly crossfade tick labels / badges on zoom without tearing down SVG layers
+  useEffect(() => {
+    if (!map) return;
+    const container = map.getContainer?.();
+    if (!container) return;
+    container.classList.toggle("runway-guides--hide-ticks", hideTickLabels);
+    container.classList.toggle("runway-guides--hide-badges", hideActiveBadges);
+  }, [map, hideTickLabels, hideActiveBadges]);
 
   useEffect(() => {
     if (!map || !annotationRunwayMap?.runways?.length) return undefined;
 
-    const compactZoom = Boolean(compact) || isWideAirportZoom(zoom);
     const hasActiveRunways = Boolean(
       showBeams && activeRunways && activeRunways.activeEndKeys?.size > 0,
     );
@@ -297,11 +351,11 @@ export default function RunwayAnnotationLayer({
           beamRenderer = built.beamRenderer;
         }
 
-        // Both Day and Night render graduated long-range guides, localizer
-        // feather, 3/5/10 NM distance ticks, and active threshold badges.
+        // Both Day and Night render graduated long-range guides (approach +
+        // departure climb-out), localizer feather, distance ticks & badges.
         const { guides, tickLabels, activeBadges } = buildActiveRunwayApproachGuides(
           annotationRunwayMap,
-          { zoom, activeRunways },
+          { activeRunways },
         );
         if (guides.features.length) {
           const guideLayer = L.geoJSON(guides as any, {
@@ -406,8 +460,7 @@ export default function RunwayAnnotationLayer({
     map,
     annotationRunwayMap,
     theme,
-    zoom,
-    compact,
+    compactZoom,
     showBeams,
     showBadges,
     showCenterlines,
