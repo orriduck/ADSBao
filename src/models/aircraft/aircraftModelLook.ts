@@ -27,6 +27,9 @@ export interface AircraftModelLook {
   /** Clockwise turn of the key light from the base upper-left light. */
   lightRotationDeg: number;
   albedo: Record<AircraftModelTone, Rgb>;
+  /** Body emphasis when an aircraft is selected/focused (shadow stays unchanged). */
+  selectedAlbedo: Rgb;
+  selectedScale: number;
   lightDir: Vec3;
   halfDir: Vec3;
   ambient: number;
@@ -39,7 +42,7 @@ export interface AircraftModelLook {
   /** Darkest allowed shade, so the shaded side never goes muddy. */
   floor: number;
   shadow: AircraftModelShadow;
-  /** Selection reads as a deeper, softer shadow under a lifted plane. */
+  /** Kept identical to `shadow`: selection emphasizes the airframe, not its shadow. */
   selectedShadow: AircraftModelShadow;
   /** Wingtip navigation lights; kept faint on the day map. */
   navLightAlpha: number;
@@ -67,6 +70,8 @@ const DAY_LOOK: AircraftModelLook = Object.freeze<AircraftModelLook>({
   dark: false,
   lightRotationDeg: 0,
   albedo: { air: [0.53, 0.53, 0.525], ground: [0.476, 0.476, 0.469] },
+  selectedAlbedo: [0.24, 0.25, 0.27],
+  selectedScale: 1.12,
   lightDir: LIGHT_DIR,
   halfDir: HALF_DIR,
   ambient: 0.6,
@@ -76,7 +81,7 @@ const DAY_LOOK: AircraftModelLook = Object.freeze<AircraftModelLook>({
   gradient: 0.06,
   floor: 0.68,
   shadow: { alpha: 0.1, lift: 1, spreadPx: 0, spreadAlpha: 0 },
-  selectedShadow: { alpha: 0.16, lift: 1.8, spreadPx: 2.4, spreadAlpha: 0.07 },
+  selectedShadow: { alpha: 0.1, lift: 1, spreadPx: 0, spreadAlpha: 0 },
   navLightAlpha: 0.1,
   rotorDisc: [0.16, 0.16, 0.18, 0.42],
   rotorBlade: [0.22, 0.22, 0.24, 0.85],
@@ -86,6 +91,8 @@ const NIGHT_LOOK: AircraftModelLook = Object.freeze<AircraftModelLook>({
   dark: true,
   lightRotationDeg: 0,
   albedo: { air: [0.86, 0.86, 0.855], ground: [0.7, 0.7, 0.695] },
+  selectedAlbedo: [0.98, 0.98, 1],
+  selectedScale: 1.12,
   lightDir: LIGHT_DIR,
   halfDir: HALF_DIR,
   ambient: 0.5,
@@ -95,7 +102,7 @@ const NIGHT_LOOK: AircraftModelLook = Object.freeze<AircraftModelLook>({
   gradient: 0.1,
   floor: 0.55,
   shadow: { alpha: 0.22, lift: 1, spreadPx: 0, spreadAlpha: 0 },
-  selectedShadow: { alpha: 0.34, lift: 1.8, spreadPx: 2.6, spreadAlpha: 0.14 },
+  selectedShadow: { alpha: 0.22, lift: 1, spreadPx: 0, spreadAlpha: 0 },
   navLightAlpha: 1,
   rotorDisc: [0.95, 0.95, 0.96, 0.5],
   rotorBlade: [0.86, 0.86, 0.87, 0.85],
@@ -166,8 +173,8 @@ export function shadeForNormal(
   return clamp(look.ambient + look.key * diffuse + look.spec * ndh ** 24, look.floor, 1.08);
 }
 
-export function resolveAircraftShadow(look: AircraftModelLook, selected: boolean) {
-  return selected ? look.selectedShadow : look.shadow;
+export function resolveAircraftShadow(look: AircraftModelLook, _selected = false) {
+  return look.shadow;
 }
 
 export function shadeRgb(look: AircraftModelLook, tone: AircraftModelTone, shade: number): Rgb {
