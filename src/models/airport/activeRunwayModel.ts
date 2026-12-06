@@ -8,15 +8,19 @@ const DEG_TO_RAD = Math.PI / 180;
 const RAD_TO_DEG = 180 / Math.PI;
 
 const ARRIVAL_MAX_DIST_NM = 18;
-const ARRIVAL_MAX_XTE_NM = 1.3;
-const ARRIVAL_MAX_HDG_ERR_DEG = 22;
+const ARRIVAL_MAX_XTE_NM = 0.85;
+const ARRIVAL_MAX_HDG_ERR_DEG = 16;
 const ARRIVAL_MAX_ALT_FT = 6500;
 
-const DEPARTURE_MAX_DIST_NM = 10;
-const DEPARTURE_MAX_XTE_NM = 1.3;
-const DEPARTURE_MAX_HDG_ERR_DEG = 24;
-const DEPARTURE_MIN_VR_FPM = 320;
-const DEPARTURE_MAX_ALT_FT = 10000;
+// Departure detection must only fire on initial runway-heading climb-out
+// (liftoff -> first turn). Loose gates let a jet that departed 22R and turned
+// left onto ~130° over the harbor falsely trigger a crosswind runway like 14.
+const DEPARTURE_MAX_DIST_NM = 3.5;
+const DEPARTURE_MAX_XTE_NM = 0.35;
+const DEPARTURE_MAX_HDG_ERR_DEG = 14;
+const DEPARTURE_MIN_VR_FPM = 400;
+const DEPARTURE_MAX_ALT_FT = 2800;
+const MAX_DEPARTURE_TAILWIND_KT = 8;
 
 const MIN_WIND_SPEED_KT = 3;
 const PARALLEL_HEADING_TOLERANCE_DEG = 18;
@@ -235,8 +239,13 @@ export function resolveActiveRunways({
         }
       }
 
-      // Departure check: aircraft is past opposite end climbing along inboundHeadingDeg
-      if (alt <= DEPARTURE_MAX_ALT_FT && vr >= DEPARTURE_MIN_VR_FPM) {
+      // Departure check: initial runway-heading climb-out right past the far end
+      // (before first SID/vector turn), rejecting strong tailwind runways.
+      if (
+        alt <= DEPARTURE_MAX_ALT_FT &&
+        vr >= DEPARTURE_MIN_VR_FPM &&
+        (c.headwindKt === null || c.headwindKt >= -MAX_DEPARTURE_TAILWIND_KT)
+      ) {
         const hdgErr = angleDiffDeg(track, c.inboundHeadingDeg);
         if (hdgErr <= DEPARTURE_MAX_HDG_ERR_DEG) {
           const { alongNm, xteNm } = projectOntoRayNm(
@@ -246,7 +255,7 @@ export function resolveActiveRunways({
             c.oppositeLon,
             c.inboundHeadingDeg,
           );
-          if (alongNm >= 0.2 && alongNm <= DEPARTURE_MAX_DIST_NM && xteNm <= DEPARTURE_MAX_XTE_NM) {
+          if (alongNm >= 0.15 && alongNm <= DEPARTURE_MAX_DIST_NM && xteNm <= DEPARTURE_MAX_XTE_NM) {
             const weight =
               (1 - xteNm / DEPARTURE_MAX_XTE_NM) * 0.55 +
               (1 - hdgErr / DEPARTURE_MAX_HDG_ERR_DEG) * 0.25 +
