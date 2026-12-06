@@ -404,10 +404,16 @@ function startVite() {
   return { method: "detached", logFile };
 }
 
+function resolveServiceDir() {
+  const publicDir = join(rootDir, "..", "adsbao-service");
+  if (existsSync(publicDir)) return publicDir;
+  return join(rootDir, "..", "ADSBao-Secret-Service");
+}
+
 function startService() {
   mkdirSync(tmpDir, { recursive: true });
   const pnpm = commandPath("pnpm", ["/opt/homebrew/bin/pnpm", "/usr/local/bin/pnpm"]);
-  const serviceDir = join(rootDir, "..", "ADSBao-Secret-Service");
+  const serviceDir = resolveServiceDir();
   const logFile = join(tmpDir, "adsbao-service.log");
   const envValues = localServiceEnv(localApiPort);
 

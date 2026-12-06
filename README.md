@@ -10,7 +10,7 @@
 
 ADSBao is an open-source React + TypeScript web application for **airport context, live nearby ADS-B aircraft visualization, and persistent flight tracking**. It pairs an interactive vector/aviation map with real-time weather, runway lighting, airspace layers, 3D aircraft models, and a mobile-friendly PWA experience.
 
-> **Repository boundary:** This public repository contains the browser application, its neutral same-origin API contract, and the thin Cloudflare Worker frontend shell (`cloudflare/worker.ts`). Backend data ingestion, upstream routing, database storage, and operational configuration live in the private `adsbao-service` repository.
+> **Repository boundary:** This repository contains the browser application, its neutral same-origin API contract, and the thin Cloudflare Worker frontend shell (`cloudflare/worker.ts`). Backend data ingestion, upstream routing, D1/Durable Object storage, and operational configuration live in [`orriduck/adsbao-service`](https://github.com/orriduck/adsbao-service).
 
 ---
 
@@ -53,7 +53,7 @@ src/
 ### Prerequisites
 
 - **Node.js** 24+ and **pnpm**
-- Optional (for live API data): sibling checkout of the private backend repository at `../ADSBao-Secret-Service`
+- Optional (for live API data): sibling checkout of [`orriduck/adsbao-service`](https://github.com/orriduck/adsbao-service) at `../adsbao-service`
 
 ### 1. Install dependencies
 
@@ -71,10 +71,11 @@ Vite starts on `http://localhost:5173`. Static screens and UI components render 
 
 ### 3. Full stack (Frontend + local Cloudflare Worker backend)
 
-In one terminal, start the local backend Worker (`ADSBao-Secret-Service`) on port `8788`:
+Clone and start [`orriduck/adsbao-service`](https://github.com/orriduck/adsbao-service) on port `8788` in one terminal (see its README for local D1 migration & optional `.dev.vars` setup):
 
 ```bash
-cd ../ADSBao-Secret-Service
+git clone https://github.com/orriduck/adsbao-service.git ../adsbao-service
+cd ../adsbao-service
 pnpm install
 pnpm dev
 ```
@@ -86,7 +87,7 @@ cd ../ADSBao
 pnpm dev
 ```
 
-Or use the adopting local launcher script to start/check both together:
+Or use the local launcher script to start/check both together:
 
 ```bash
 pnpm debug:local:service
