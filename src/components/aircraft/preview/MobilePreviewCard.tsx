@@ -125,7 +125,7 @@ export default function MobilePreviewCard({
               ],
         "select-none pointer-events-none",
         "app-preview-transition mobile-preview-card-enter",
-        "glass-solid rounded-[28px] text-atc-text",
+        "glass-solid rounded-[30px] text-atc-text",
         "flex flex-col gap-0",
         compact &&
           placement === "top" &&
