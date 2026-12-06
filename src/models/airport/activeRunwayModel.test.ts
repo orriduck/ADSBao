@@ -90,3 +90,26 @@ test("ignores ground aircraft and high-altitude overflights", () => {
   assert.equal(result.source, "none");
   assert.equal(result.activeEndKeys.size, 0);
 });
+
+test("does not falsely mark a crosswind runway as active departure when a jet turns after takeoff", () => {
+  const result = resolveActiveRunways({
+    runwayMap: SAMPLE_RUNWAY_MAP,
+    aircraft: [
+      {
+        // Jet that departed 22L and turned left onto ~135° over the harbor,
+        // ~1.0 NM laterally offset from 15R's extended centerline at 3200 ft.
+        lat: 42.33,
+        lon: -70.99,
+        track: 138,
+        altitude: 3200,
+        baroRate: 1800,
+        onGround: false,
+      },
+    ],
+    metar: { rawWdir: 220, rawWspd: 12, rawWvrb: false },
+  });
+
+  // Should fall back to wind (22L), NOT falsely trigger 15R as a departure runway
+  const key15R = runwayEndKey("15R-33L", "15R");
+  assert.equal(result.activeEndKeys.has(key15R), false);
+});
