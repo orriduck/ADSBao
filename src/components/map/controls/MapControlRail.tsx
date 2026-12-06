@@ -1,6 +1,6 @@
 import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronRight, Home, Languages, Monitor, Moon, Sun } from "lucide-react";
+import { ChevronRight, Home, Monitor, Moon, Sun } from "lucide-react";
 import { TabBar, Toolbar, type TabBarItem, type ToolbarItem } from "glisse";
 import Dropdown, { type DropdownEntry } from "@/components/ui/dropdown/Dropdown";
 import { getThemeIconKey } from "@/models/app/themePreference";
@@ -41,8 +41,6 @@ function MapControlRail({
   const { locale, setLocale, t } = useI18n();
   const navigate = useNavigate();
   const [zoomOpen, setZoomOpen] = useState(false);
-  const [languageOpen, setLanguageOpen] = useState(false);
-  const [themeOpen, setThemeOpen] = useState(false);
   const railRef = useRef<HTMLDivElement>(null);
   const refreshItem = useAppRefreshToolbarItem();
 
@@ -181,98 +179,80 @@ function MapControlRail({
       checked: Boolean(item.active),
       disabled: Boolean(item.disabled),
     }));
-    return actions.length && traces.length
-      ? [...actions, "separator", ...traces]
-      : [...actions, ...traces];
-  }, [mobileLayout, onRecenter, refreshItem, showSettings, t, traceItems]);
+    const entries: DropdownEntry[] =
+      actions.length && traces.length
+        ? [...actions, "separator", ...traces]
+        : [...actions, ...traces];
+
+    if (mobileLayout) {
+      const localeEntries: DropdownEntry[] = getLocaleMenuItems().map((item) => ({
+        id: `locale:${item.locale}`,
+        label: item.label,
+        textValue: item.label,
+        checked: item.locale === locale,
+      }));
+      const themeEntries: DropdownEntry[] = MOBILE_THEME_ITEMS.map(
+        ({ value, labelKey, Icon }) => {
+          const label = t(labelKey);
+          return {
+            id: `theme:${value}`,
+            label,
+            textValue: label,
+            icon: <Icon size={15} strokeWidth={1.8} aria-hidden="true" />,
+            checked: value === currentTheme,
+          };
+        },
+      );
+      if (entries.length) entries.push("separator");
+      entries.push(...localeEntries, "separator", ...themeEntries);
+    }
+
+    return entries;
+  }, [currentTheme, locale, mobileLayout, onRecenter, refreshItem, showSettings, t, traceItems]);
 
   const handleMapMenuSelect = (id: string) => {
     if (id === "recenter") onRecenter?.();
     else if (id === "settings") onToggleSettings?.();
     else if (id === "refresh") refreshItem.onSelect();
+    else if (id.startsWith("locale:")) setLocale(id.slice("locale:".length));
+    else if (id.startsWith("theme:")) onSelectTheme?.(id.slice("theme:".length));
     else {
       const trace = traceItems.find((item: any) => `trace:${item.id}` === id);
       trace?.onSelect?.();
     }
   };
 
-  const mobileThemeMeta = useMemo(
-    () =>
-      MOBILE_THEME_ITEMS.find((item) => item.value === currentTheme) ??
-      MOBILE_THEME_ITEMS[2],
-    [currentTheme],
-  );
-
-  const mobileLocaleEntries = useMemo<DropdownEntry[]>(
-    () =>
-      getLocaleMenuItems().map((item) => ({
-        id: item.locale,
-        label: item.label,
-        textValue: item.label,
-        checked: item.locale === locale,
-      })),
-    [locale],
-  );
-
-  const mobileThemeEntries = useMemo<DropdownEntry[]>(
-    () =>
-      MOBILE_THEME_ITEMS.map(({ value, labelKey, Icon }) => {
-        const label = t(labelKey);
-        return {
-          id: value,
-          label,
-          textValue: label,
-          icon: <Icon size={15} strokeWidth={1.8} aria-hidden="true" />,
-          checked: value === currentTheme,
-        };
-      }),
-    [currentTheme, t],
-  );
-
   const mobileTabItems = useMemo<TabBarItem[]>(() => {
-    const ThemeIcon = mobileThemeMeta.Icon;
     const items: TabBarItem[] = [
       {
         value: "home",
-        label: t("nav.homePage"),
+        label: <span className="sr-only">{t("nav.homePage")}</span>,
         icon: <Home strokeWidth={1.8} aria-hidden />,
       },
     ];
     if (showSidebarToggle) {
       items.push({
         value: "details",
-        label: t("nav.details"),
+        label: <span className="sr-only">{t("nav.details")}</span>,
         icon: <MapControlIcon iconKey="detailCards" />,
       });
     }
     if ((showZoom && hasMapMenuItems) || (showMapButton && onMap)) {
       items.push({
         value: "map",
-        label: t("nav.map"),
+        label: <span className="sr-only">{t("nav.map")}</span>,
         icon: <MapControlIcon iconKey="map" />,
       });
     } else if (showSettings) {
       items.push({
         value: "settings",
-        label: t("map.settings"),
+        label: <span className="sr-only">{t("map.settings")}</span>,
         icon: <MapControlIcon iconKey={SETTINGS_ICON_KEY} />,
       });
     }
-    items.push({
-      value: "language",
-      label: locale === "zh-CN" ? "中文" : "EN",
-      icon: <Languages strokeWidth={1.8} aria-hidden />,
-    });
-    items.push({
-      value: "theme",
-      label: t(mobileThemeMeta.labelKey),
-      icon: <ThemeIcon strokeWidth={1.8} aria-hidden />,
-    });
     return items;
   }, [
     hasMapMenuItems,
-    locale,
-    mobileThemeMeta,
     onMap,
     showMapButton,
     showSettings,
@@ -282,15 +262,12 @@ function MapControlRail({
   ]);
 
   const activeMobileTab = useMemo(() => {
-    if (languageOpen) return "language";
-    if (themeOpen) return "theme";
     if (sidebarOpen && showSidebarToggle) return "details";
     if (settingsOpen && !hasMapMenuItems && showSettings) return "settings";
     if ((showZoom && hasMapMenuItems) || (showMapButton && onMap)) return "map";
     return "home";
   }, [
     hasMapMenuItems,
-    languageOpen,
     onMap,
     settingsOpen,
     showMapButton,
@@ -298,46 +275,25 @@ function MapControlRail({
     showSidebarToggle,
     showZoom,
     sidebarOpen,
-    themeOpen,
   ]);
 
   const handleMobileTabChange = useCallback(
     (value: string) => {
       if (value === "home") {
         setZoomOpen(false);
-        setLanguageOpen(false);
-        setThemeOpen(false);
         handleGoHome();
         return;
       }
       if (value === "details") {
         setZoomOpen(false);
-        setLanguageOpen(false);
-        setThemeOpen(false);
         onToggleSidebar?.();
         return;
       }
       if (value === "settings") {
-        setLanguageOpen(false);
-        setThemeOpen(false);
         handleOpenSettings();
         return;
       }
-      if (value === "language") {
-        setZoomOpen(false);
-        setThemeOpen(false);
-        setLanguageOpen((open) => !open);
-        return;
-      }
-      if (value === "theme") {
-        setZoomOpen(false);
-        setLanguageOpen(false);
-        setThemeOpen((open) => !open);
-        return;
-      }
       if (value === "map") {
-        setLanguageOpen(false);
-        setThemeOpen(false);
         if (sidebarOpen && showSidebarToggle) {
           onToggleSidebar?.();
           return;
@@ -396,46 +352,20 @@ function MapControlRail({
           open={zoomOpen}
           onOpenChange={setZoomOpen}
           getAnchor={getMapMenuAnchor}
-          align={menuPlacement === "bottom" ? "end" : "center"}
+          align="end"
           prefer={menuPlacement === "bottom" ? "bottom" : "top"}
           minWidth={224}
         />
       ) : null}
 
       {mobileLayout ? (
-        <>
-          <Dropdown
-            mode="single"
-            label={t("language.selectAria")}
-            items={mobileLocaleEntries}
-            onSelect={setLocale}
-            open={languageOpen}
-            onOpenChange={setLanguageOpen}
-            getAnchor={() => getMobileTabAnchor("language")}
-            align="end"
-            prefer="top"
-            minWidth={168}
-          />
-          <Dropdown
-            mode="single"
-            label={themeTitle || t(mobileThemeMeta.labelKey)}
-            items={mobileThemeEntries}
-            onSelect={(value) => onSelectTheme?.(value)}
-            open={themeOpen}
-            onOpenChange={setThemeOpen}
-            getAnchor={() => getMobileTabAnchor("theme")}
-            align="end"
-            prefer="top"
-            minWidth={168}
-          />
-          <TabBar
-            aria-label={t("nav.homePage")}
-            className="adsbao-glisse-tab-bar"
-            items={mobileTabItems}
-            value={activeMobileTab}
-            onValueChange={handleMobileTabChange}
-          />
-        </>
+        <TabBar
+          aria-label={t("nav.homePage")}
+          className="adsbao-glisse-tab-bar"
+          items={mobileTabItems}
+          value={activeMobileTab}
+          onValueChange={handleMobileTabChange}
+        />
       ) : (
         <Toolbar
           aria-label={t("nav.homePage")}
