@@ -85,7 +85,6 @@ type MobilePrimaryContextPillProps = {
   metar?: Record<string, any> | null;
   metarRaw?: string;
   frequenciesCount?: number;
-  spotsCount?: number;
   feedStatus?: string;
   callsign?: string;
   routeLabel?: string;
@@ -121,7 +120,6 @@ function MobilePrimaryContextPill({
   metar = null,
   metarRaw: _metarRaw = "",
   frequenciesCount = 0,
-  spotsCount = 0,
   feedStatus: _feedStatus = "live",
   callsign = "",
   routeLabel = "",
@@ -307,11 +305,8 @@ function MobilePrimaryContextPill({
     if (frequenciesCount > 0) {
       parts.push(`${frequenciesCount} ATC`);
     }
-    if (spotsCount > 0) {
-      parts.push(locale.startsWith("zh") ? `${spotsCount} 机位` : `${spotsCount} spots`);
-    }
     return parts.join(" · ") || "—";
-  }, [frequenciesCount, locale, spotsCount]);
+  }, [frequenciesCount]);
 
   const normalizedReg = String(registration || "").trim().toUpperCase();
   const normalizedHex = String(icao24 || "").trim().toUpperCase();

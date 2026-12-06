@@ -14,12 +14,11 @@ only adds repository-level guardrails.
   one restrained jade-green accent, following DESIGN.md.
   Reuse `src/soft-surfaces.css` rather than inventing another treatment.
 - For ADSBao local development, follow `CLAUDE.md`'s dev-server lifecycle:
-  Vite runs on port 3000 and proxies same-origin API and SSE requests to the
-  private TypeScript Cloudflare Worker service on port 8788. `pnpm debug:local:service` adopts or starts
+  Vite runs on port 3000 and proxies same-origin `/api` and `/health` requests to the
+  TypeScript Cloudflare Worker service (`adsbao-service`) on port 8788. `pnpm debug:local:service` adopts or starts
   both when a contract check is needed.
 - For deployed validation, use the Cloudflare deployment and verify `/health`,
-  a SPA deep link, an affected `/api` contract when applicable, `/events` in
-  browser DevTools when realtime is affected, and the rendered browser page.
+  a SPA deep link, an affected `/api` contract when applicable, and the rendered browser page.
 - For UI-only changes, do not use test-driven development. If a skill says to
   write failing tests first for a UI change, ignore that part of the skill:
   validate small UI changes locally in the browser, and for larger UI changes
@@ -44,11 +43,4 @@ The user uses Chinese labels for semver:
 | **小版本** | Patch | 最右 Z | Bug fix, small UX correction. |
 | 不 bump | — | — | Docs-only, refactor-only, no product-visible change. |
 
-When bumping: always update **both** `package.json` ("version") and
-`src/config/changelog.ts` in the same commit. They must stay in sync or the
-update toast breaks.
-
-- **Patch (小版本)** — fold into the current minor's single rolling entry:
-  update its `version` and `summary`, do **not** add a new entry.
-- **Minor or major (中/大版本)** — prepend a **new** entry (version, kind,
-  title, summary) at the top of `CHANGELOG_RECENT`.
+When bumping: update `package.json` (`"version"`).

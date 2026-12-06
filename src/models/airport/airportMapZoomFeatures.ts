@@ -9,8 +9,6 @@ type AirportMapZoomFeatures = {
   showNearbyAirportRunways: boolean;
   showRangeRingLabels: boolean;
   showRunwayEndLabels: boolean;
-  showCandidateWatchingSpotDetails: boolean;
-  showCandidateWatchingSpotBadges: boolean;
 };
 
 const AIRPORT_MAP_ZOOM_FEATURE_DEFAULTS: AirportMapZoomFeatures = Object.freeze({
@@ -18,8 +16,6 @@ const AIRPORT_MAP_ZOOM_FEATURE_DEFAULTS: AirportMapZoomFeatures = Object.freeze(
   showNearbyAirportRunways: true,
   showRangeRingLabels: false,
   showRunwayEndLabels: false,
-  showCandidateWatchingSpotDetails: true,
-  showCandidateWatchingSpotBadges: true,
 });
 
 const AIRPORT_MAP_ZOOM_FEATURES_BY_LEVEL: Record<number, AirportMapZoomFeatures> = Object.freeze({
@@ -28,24 +24,18 @@ const AIRPORT_MAP_ZOOM_FEATURES_BY_LEVEL: Record<number, AirportMapZoomFeatures>
     showNearbyAirportRunways: true,
     showRangeRingLabels: false,
     showRunwayEndLabels: false,
-    showCandidateWatchingSpotDetails: true,
-    showCandidateWatchingSpotBadges: false,
   }),
   [ZOOM_AIRPORT]: Object.freeze({
     showAirportAreaCount: true,
     showNearbyAirportRunways: true,
     showRangeRingLabels: true,
     showRunwayEndLabels: false,
-    showCandidateWatchingSpotDetails: true,
-    showCandidateWatchingSpotBadges: true,
   }),
   [ZOOM_DETAIL]: Object.freeze({
     showAirportAreaCount: false,
     showNearbyAirportRunways: true,
     showRangeRingLabels: true,
     showRunwayEndLabels: true,
-    showCandidateWatchingSpotDetails: true,
-    showCandidateWatchingSpotBadges: true,
   }),
 });
 
@@ -66,12 +56,3 @@ export const shouldShowNearbyAirportRunwaysForZoom = (zoom: unknown) =>
 
 export const shouldShowRunwayEndLabelsForZoom = (zoom: unknown) =>
   airportMapZoomFeaturesFor(zoom).showRunwayEndLabels;
-
-export const shouldShowCandidateWatchingSpotDetailsForZoom = (zoom: unknown) =>
-  airportMapZoomFeaturesFor(zoom).showCandidateWatchingSpotDetails;
-
-export const shouldUseCandidateWatchingSpotBadgesForZoom = (zoom: unknown) => {
-  const numericZoom = Number(zoom);
-  if (Number.isFinite(numericZoom)) return numericZoom > ZOOM_APPROACH;
-  return airportMapZoomFeaturesFor(zoom).showCandidateWatchingSpotBadges;
-};

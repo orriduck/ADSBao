@@ -2,84 +2,45 @@
 
 ## Instruction order
 
-User instructions take priority. For this repository, read `AGENTS.md`, then
-this file. Read `DESIGN.md` before UI work and `PRODUCT.md` before changing
-product behavior or visual direction. Project documents override generic or
-imported agent skills when they conflict; use a skill only for a compatible
-technique, not to restore retired architecture.
+User instructions take priority. Read `AGENTS.md`, then this file. Read `DESIGN.md` before UI work and `PRODUCT.md` before changing product behavior or visual direction. Project documents override generic agent skills when they conflict.
 
 ## Architecture boundary
 
-This is the public Vite/React application. The private `adsbao-service`
-repository owns every server endpoint, database concern, upstream integration,
-and secret. The Cloudflare Worker in `cloudflare/worker.ts` serves the built SPA
-as static assets and forwards `/api`, `/events`, and `/health` to that private
-service through the `ADSBAO_BACKEND` service binding. Do not reintroduce
-service code, migrations, credentials, or provider-specific compatibility
-branches here.
+This repository is the 100% TypeScript Vite/React web application (`adsbao-frontend`). The companion `adsbao-service` repository (`adsbao-backend`) owns server-side aviation endpoints, D1 storage, Durable Objects (`ProviderCoordinatorDO`, `FlightDO`), upstream API coordination, and secrets.
 
-Realtime is same-origin Server-Sent Events under `/events/...`, consumed with
-`EventSource`. `/ws` is deliberately retired and returns 404 in local and
-deployed hosts. Vite also proxies `/debug` locally for diagnostics only; the
-Worker does not expose that route in deployment. Airport map preferences are
-browser-local storage, not account or database state.
+- The Cloudflare Worker in `cloudflare/worker.ts` serves the built SPA as static assets and forwards `/api` and `/health` to `adsbao-backend` via the `ADSBAO_BACKEND` Service Binding.
+- Live aircraft traffic uses same-origin HTTP polling (`TrafficPoller` in `src/mechanisms/realtime/`, `pollMs: 4_000` for airports and `10_000` for tracked flights, with hidden-tab backoff and `BroadcastChannel` tab sharing). Legacy `/ws` and `/events/*` SSE routes are retired and return `404`.
+- Frontend source layers follow OOP separation:
+  - `src/models/`: Pure data structures, normalization, and pure math/geometry helpers (no React, DOM, WebGL/Canvas, timers, or network I/O).
+  - `src/mechanisms/`: Imperative runtime and rendering engines (`canvas/`, `webgl/`, `map/`, `motion/`, `realtime/`, `pwa/`).
+  - `src/services/`: Stateful client domain orchestration (`AircraftFilterService`, `FlightTrackingService`, `ProximityAlertService`).
+  - `src/hooks/`: Thin React lifecycle wiring connecting `services/` and `mechanisms/` to components.
+  - `src/components/`: Declarative UI layout, presentation, and user interaction wiring (reuse `src/soft-surfaces.css` and `DESIGN.md` tokens; no direct `fetch`/retry logic or imperative rendering loops).
+- Airport map preferences are stored in browser-local storage, not account or database state.
 
 ## Local development
 
-Adopt existing servers instead of restarting them. The frontend runs on port
-3000 and proxies the same-origin API/SSE paths to the private TypeScript
-Cloudflare Worker service on port 8788.
+Adopt existing servers instead of restarting them. The frontend runs on port `3000` and proxies `/api` and `/health` to the `adsbao-service` Cloudflare Worker running on port `8788`.
 
 ```bash
 pnpm debug:local:status
 ```
 
-Choose the smallest applicable path:
-
 | Change | Start / inspect | Required evidence |
 | --- | --- | --- |
-| UI-only | `pnpm debug:local` | Inspect the affected route in a real browser; check the relevant theme, responsive state, and `DESIGN.md` checklist. |
-| Client logic or model | `pnpm debug:local` | Focused active tests plus browser review when user-visible. |
-| API, SSE, proxy, or service contract | `pnpm debug:local:service` | `pnpm debug:local:status`, direct service health, focused contract test, and browser Network inspection when a stream is affected. |
-| Private Worker service | From `../ADSBao-Secret-Service`: `pnpm cloudflare:check` and `pnpm dev` (port 8788) | Verify its documented endpoint contract through Vite as well as directly. |
+| UI-only | `pnpm debug:local` | Inspect the affected route in a real browser; check light/dark themes, responsive state, and `DESIGN.md`. |
+| Client logic or model | `pnpm debug:local` | Focused behavioural tests plus browser review when user-visible. |
+| API, proxy, or service contract | `pnpm debug:local:service` | `pnpm debug:local:status`, direct `/health`, focused contract test, and browser Network inspection. |
+| Backend Worker (`adsbao-service`) | From backend repo: `pnpm cloudflare:check` and `pnpm dev` (port 8788) | Verify endpoint contracts through Vite and directly. |
 
-`debug:local` adopts healthy processes. Use `debug:local:restart` only for an
-unhealthy or stale frontend; use `debug:local:service:restart` only when the
-private service itself needs restart. The snapshot records `/`, a deep link,
-and `/health` plus active debug endpoints. It intentionally does not invent a
-feature-flags route.
+## Product & testing constraints
 
-## Product constraints
+- Route lookup and upstream ADS-B coordination live in `adsbao-service`; no browser-side provider selection, fallback, or credentials belong here.
+- Keep inferred aircraft positions visible when useful to the map; expose the curated public provider name as provenance without leaking internal attempts, cooldowns, or raw upstream errors.
+- Do not keep compatibility layers or tests for deleted architecture. Default to **behavioural and contract tests** (what a caller or user sees) rather than implementation-detail tests. Do not use TDD for visual-only adjustments; verify them directly in the browser.
 
-- Route lookup is one private-service contract; no browser-side provider
-  selection, fallback, or authentication path exists.
-- Position rendering keeps inferred positions visible when they are useful to
-  the map, while the private service owns source selection and fallback.
-- Aircraft-position responses may expose the final successful provider's
-  curated public name as provenance. Keep provider selection, fallback order,
-  credentials, request attempts, cooldowns, and errors private.
-- Do not keep compatibility layers or tests for deleted architecture. Keep
-  only tests that protect active frontend behavior.
+## Validation & release
 
-## Validation
-
-Use the matrix above first. For a non-trivial change, run `pnpm build` and the
-relevant active tests before merge. Do not use test-driven development for
-visual-only adjustments: inspect the actual browser result instead. A previous
-build or deployment is historical evidence, not verification of the current
-diff.
-
-For a change that reaches deployment, verify the Cloudflare deployment after
-it is available: `/health`, an SPA deep link, the affected API route, and the
-rendered page. For SSE work, inspect the named `/events/...` frames in browser
-DevTools; a normal request can remain open, so it is not a WebSocket probe.
-Do not deploy merely to validate an unrequested docs-only change.
-
-Run a Ponytail simplification pass when available; otherwise record the
-equivalent manual deletion/complexity review.
-
-## Release
-
-`package.json` and the first entry in `src/config/changelog.ts` must carry the
-same version. Docs-only or refactor-only work does not need a version bump;
-patch/minor changes follow the user’s Chinese semver labels.
+- For non-trivial changes, run `pnpm typecheck`, `pnpm test`, and `pnpm build` before merge.
+- For deployed changes, verify `/health`, an SPA deep link (e.g. `/airport/KBOS`), affected `/api` routes, and the rendered page on `https://adsbao.dev`.
+- Version bumps update `package.json` (`"version"`) according to the user's Chinese semver labels (`小版本` = patch, `中版本` = minor, `大版本` = major; docs/refactor-only = no bump).

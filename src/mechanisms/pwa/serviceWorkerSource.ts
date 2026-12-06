@@ -13,7 +13,6 @@ const PRECACHE_URLS = ${JSON.stringify(precacheUrls, null, 2)};
 const OFFLINE_NAVIGATION_PATHS = ${JSON.stringify(ADSBAO_OFFLINE_NAVIGATION_PATHS)};
 const NETWORK_ONLY_PATHS = ${JSON.stringify(ADSBAO_NETWORK_ONLY_PATHS)};
 const NETWORK_ONLY_PREFIXES = ${JSON.stringify(ADSBAO_NETWORK_ONLY_PREFIXES)};
-const RUNTIME_ENV_FALLBACK = "window.__ADSBAO_ENV__ = Object.assign({}, window.__ADSBAO_ENV__, {});\\n";
 
 function cleanNavigationPath(pathname) {
   return pathname.replace(/\\/+$/, "") || "/";
@@ -55,20 +54,6 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-
-  if (url.pathname === "/runtime-env.js") {
-    event.respondWith(
-      fetch(request).catch(() =>
-        new Response(RUNTIME_ENV_FALLBACK, {
-          headers: {
-            "Content-Type": "application/javascript; charset=utf-8",
-            "Cache-Control": "no-store",
-          },
-        }),
-      ),
-    );
-    return;
-  }
 
   if (isNetworkOnly(url.pathname)) return;
 

@@ -105,15 +105,6 @@ const LAYER_CONTROLS = [
     handler: "onToggleReportingPoints",
   },
   {
-    layerKey: MAP_LAYER_KEYS.CANDIDATE_WATCHING_SPOTS,
-    iconKey: "telescope",
-    labelKey: "mapLayers.candidateWatchingSpots",
-    activeKey: "mapLayers.showCandidateWatchingSpots",
-    inactiveKey: "mapLayers.hideCandidateWatchingSpots",
-    prop: "showCandidateWatchingSpots",
-    handler: "onToggleCandidateWatchingSpots",
-  },
-  {
     layerKey: MAP_LAYER_KEYS.SHOW_CALLSIGNS,
     iconKey: "text",
     labelKey: "mapLayers.showCallsigns",
@@ -348,7 +339,6 @@ export default function MapSettingsSheet({
     showNavaidMarkers: draftLayers.showNavaidMarkers,
     showReportingPoints: draftLayers.showReportingPoints,
     airspaceLevel: draftLayers.airspaceLevel,
-    showCandidateWatchingSpots: draftLayers.showCandidateWatchingSpots,
     showCallsigns: draftLayers.showCallsigns,
     showAtmosphericHaze: draftLayers.showAtmosphericHaze,
   };
@@ -357,8 +347,6 @@ export default function MapSettingsSheet({
       [MAP_LAYER_KEYS.APPROACH_BEAMS]: state.showBeams,
       [MAP_LAYER_KEYS.NAVAID_MARKERS]: state.showNavaidMarkers,
       [MAP_LAYER_KEYS.REPORTING_POINTS]: state.showReportingPoints,
-      [MAP_LAYER_KEYS.CANDIDATE_WATCHING_SPOTS]:
-        state.showCandidateWatchingSpots,
       [MAP_LAYER_KEYS.SHOW_CALLSIGNS]: state.showCallsigns,
       [MAP_LAYER_KEYS.ATMOSPHERIC_HAZE]: state.showAtmosphericHaze,
       [MAP_LAYER_KEYS.USER_LOCATION]:

@@ -157,8 +157,6 @@ export function resolveAirportExplorerSelection({
   airspaces = [],
   selectedAirspaceId = "",
   selectedAirspaceIds = [],
-  candidateWatchingSpots = [],
-  selectedCandidateWatchingSpotId = "",
 }: AirportExplorerRecord = {}) {
   const selectedAircraft =
     aircraft.find((item) => aircraftSelectionId(item) === selectedAircraftId) ||
@@ -188,10 +186,6 @@ export function resolveAirportExplorerSelection({
     ) ||
     selectedAirspaces[0] ||
     null;
-  const selectedCandidateWatchingSpot =
-    candidateWatchingSpots.find(
-      (spot) => spot?.id === selectedCandidateWatchingSpotId,
-    ) || null;
 
   return {
     selectedAircraft,
@@ -205,9 +199,6 @@ export function resolveAirportExplorerSelection({
     selectedAirspace,
     selectedAirspaces,
     selectedAirspaceStillVisible: !selectedAirspaceId || Boolean(selectedAirspace),
-    selectedCandidateWatchingSpot,
-    selectedCandidateWatchingSpotStillVisible:
-      !selectedCandidateWatchingSpotId || Boolean(selectedCandidateWatchingSpot),
   };
 }
 

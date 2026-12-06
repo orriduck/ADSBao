@@ -145,15 +145,6 @@ const selection = resolveAirportExplorerSelection({
   ],
   selectedAirspaceId: "airspace-2",
   selectedAirspaceIds: ["airspace-1", "airspace-2"],
-  candidateWatchingSpots: [
-    {
-      id: "osm-node-1",
-      name: "Piers Park",
-      lat: 42.364,
-      lon: -71.037,
-    },
-  ],
-  selectedCandidateWatchingSpotId: "osm-node-1",
 });
 
 assert.equal(selection.selectedAircraft.callsign, "JBU456");
@@ -169,8 +160,6 @@ assert.deepEqual(
   ["Boston Class B", "Boston Class B shelf"],
 );
 assert.equal(selection.selectedAirspaceStillVisible, true);
-assert.equal(selection.selectedCandidateWatchingSpot.name, "Piers Park");
-assert.equal(selection.selectedCandidateWatchingSpotStillVisible, true);
 
 const missingSelection = resolveAirportExplorerSelection({
   aircraft: [{ icao24: "a1", callsign: "DAL123" }],
@@ -183,8 +172,6 @@ const missingSelection = resolveAirportExplorerSelection({
   selectedReportingPointKey: "rp-alpha-ALPHA",
   airspaces: [],
   selectedAirspaceId: "airspace-1",
-  candidateWatchingSpots: [],
-  selectedCandidateWatchingSpotId: "osm-node-1",
 });
 
 assert.equal(missingSelection.selectedAircraft, null);
@@ -197,8 +184,6 @@ assert.equal(missingSelection.selectedReportingPointStillVisible, false);
 assert.equal(missingSelection.selectedAirspace, null);
 assert.deepEqual(missingSelection.selectedAirspaces, []);
 assert.equal(missingSelection.selectedAirspaceStillVisible, false);
-assert.equal(missingSelection.selectedCandidateWatchingSpot, null);
-assert.equal(missingSelection.selectedCandidateWatchingSpotStillVisible, false);
 
 const mergedTracked = mergeTrackedAircraftIntoNearby({
   trackedAircraft: {

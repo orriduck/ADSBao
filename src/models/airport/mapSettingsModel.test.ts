@@ -65,7 +65,6 @@ import { MAP_LABEL_LEVEL_IDS } from "@/models/airport/mapLabelLevelModel";
     showReportingPoints: false,
     airspaceLevel: "airport",
     showAirspaces: true,
-    showCandidateWatchingSpots: false,
     showCallsigns: true,
     showAtmosphericHaze: true,
   });
@@ -141,7 +140,6 @@ import { MAP_LABEL_LEVEL_IDS } from "@/models/airport/mapLabelLevelModel";
       showReportingPoints: false,
       airspaceLevel: "airport",
       showAirspaces: true,
-      showCandidateWatchingSpots: true,
       showCallsigns: false,
       showAtmosphericHaze: true,
     },
@@ -167,7 +165,6 @@ import { MAP_LABEL_LEVEL_IDS } from "@/models/airport/mapLabelLevelModel";
     showReportingPoints: false,
     airspaceLevel: "airport",
     showAirspaces: true,
-    showCandidateWatchingSpots: true,
     showCallsigns: false,
     showAtmosphericHaze: true,
   });

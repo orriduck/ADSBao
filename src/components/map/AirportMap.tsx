@@ -21,7 +21,6 @@ import {
   wheelNotchZoomDelta,
   type WheelZoomKind,
 } from "@/models/airport/wheelZoomModel";
-import CandidateWatchingSpotsLayer from "./CandidateWatchingSpotsLayer";
 import AircraftCanvasLayer from "./AircraftCanvasLayer";
 import UserLocationMarker from "./UserLocationMarker";
 import RunwayAnnotationLayer from "./RunwayAnnotationLayer";
@@ -128,7 +127,6 @@ export default function AirportMap({
   showReportingPoints = false,
   showAirspaces = true,
   airspaceLevel = DEFAULT_AIRSPACE_LEVEL,
-  showCandidateWatchingSpots = false,
   showCallsigns = true,
   showAtmosphericHaze = true,
   hazeWeather = null,
@@ -142,8 +140,6 @@ export default function AirportMap({
   selectedNavaidKey = "",
   selectedReportingPointKey = "",
   selectedAirspaceId = "",
-  selectedCandidateWatchingSpotId = "",
-  candidateWatchingSpots = [],
   focalAircraftId = "",
   focalVisualPosition = null,
   focalVisualPositionRef = null,
@@ -156,7 +152,6 @@ export default function AirportMap({
   onSelectNavaid,
   onSelectReportingPoint,
   onSelectAirspace,
-  onSelectCandidateWatchingSpot,
   runwayMap = null,
   surfaceMap = null,
   focalRangeRings = null,
@@ -732,8 +727,7 @@ export default function AirportMap({
         selectedAircraftId ||
           selectedAirportIcao ||
           selectedNavaidKey ||
-          selectedReportingPointKey ||
-          selectedCandidateWatchingSpotId,
+          selectedReportingPointKey,
       );
       if (!otherCardOpen && showAirspaces && typeof onSelectAirspace === "function") {
         const airspaceIds = airspaceHitTestRef.current?.(event) || [];
@@ -757,12 +751,6 @@ export default function AirportMap({
       if (selectedAirspaceId && typeof onSelectAirspace === "function") {
         onSelectAirspace("");
       }
-      if (
-        selectedCandidateWatchingSpotId &&
-        typeof onSelectCandidateWatchingSpot === "function"
-      ) {
-        onSelectCandidateWatchingSpot("");
-      }
     };
     mapInstance.on("click", handleMapClick);
     return () => {
@@ -775,14 +763,12 @@ export default function AirportMap({
     onSelectNavaid,
     onSelectReportingPoint,
     onSelectAirspace,
-    onSelectCandidateWatchingSpot,
     showAirspaces,
     selectedAircraftId,
     selectedAirportIcao,
     selectedNavaidKey,
     selectedReportingPointKey,
     selectedAirspaceId,
-    selectedCandidateWatchingSpotId,
   ]);
 
   const visibleAircraft = useMemo(() => {
@@ -1184,19 +1170,14 @@ export default function AirportMap({
               selectedAirportIcao,
               selectedNavaidKey,
               selectedReportingPointKey,
-              selectedCandidateWatchingSpotId,
               selectedAirspaceId,
               showNavaidMarkers ? "navaid-on" : "navaid-off",
               showReportingPoints && reportingPoints.length
                 ? "reporting-on"
                 : "reporting-off",
-              showCandidateWatchingSpots && candidateWatchingSpots.length
-                ? "candidate-spots-on"
-                : "candidate-spots-off",
               nearbyAirportLayerDisplay.showAirportBadges ? "airport-on" : "airport-off",
               renderedNavaids.length,
               reportingPoints.length,
-              candidateWatchingSpots.length,
               nearbyAirportLayerDisplay.airports.length,
               leafletZoom,
             ].join("|")}
@@ -1215,13 +1196,6 @@ export default function AirportMap({
             showBeams={runwayAnnotationVisibility.showBeams}
             showBadges={false}
             showCenterlines={compactRunwayAnnotations}
-          />
-          <CandidateWatchingSpotsLayer
-            enabled={showCandidateWatchingSpots}
-            spots={candidateWatchingSpots}
-            zoom={leafletZoom}
-            selectedSpotId={selectedCandidateWatchingSpotId}
-            onSelectSpot={onSelectCandidateWatchingSpot}
           />
           <MapRangeLegend />
           <UserLocationMarker

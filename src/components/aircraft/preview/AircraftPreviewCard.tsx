@@ -9,8 +9,6 @@ import AirportPreviewMetadataCard from "./AirportPreviewMetadataCard";
 import AirportPreviewMobileCard from "./AirportPreviewMobileCard";
 import AirspacePreviewMetadataCard from "./AirspacePreviewMetadataCard";
 import AirspacePreviewMobileCard from "./AirspacePreviewMobileCard";
-import CandidateWatchingSpotPreviewMetadataCard from "./CandidateWatchingSpotPreviewMetadataCard";
-import CandidateWatchingSpotPreviewMobileCard from "./CandidateWatchingSpotPreviewMobileCard";
 import NavaidPreviewMetadataCard from "./NavaidPreviewMetadataCard";
 import NavaidPreviewMobileCard from "./NavaidPreviewMobileCard";
 import ReportingPointPreviewMetadataCard from "./ReportingPointPreviewMetadataCard";
@@ -45,9 +43,6 @@ export default function AircraftPreviewCard({
   airspaces = null,
   selectedAirspaceId = "",
   onSelectAirspace = null,
-  candidateWatchingSpot = null,
-  candidateWatchingSpotAttribution = "",
-  onOpenCandidateWatchingSpotNavigation = undefined,
   isMobile = false,
   sidebarOpen = false,
   onDismiss,
@@ -82,8 +77,7 @@ export default function AircraftPreviewCard({
     airport ||
     navaid ||
     reportingPoint ||
-    activeAirspace ||
-    candidateWatchingSpot;
+    activeAirspace;
   const isAirport = !aircraft && Boolean(airport);
   const isNavaid = !aircraft && !airport && Boolean(navaid);
   const isReportingPoint =
@@ -94,19 +88,11 @@ export default function AircraftPreviewCard({
     !navaid &&
     !isReportingPoint &&
     Boolean(activeAirspace);
-  const isCandidateWatchingSpot =
-    !aircraft &&
-    !airport &&
-    !navaid &&
-    !isReportingPoint &&
-    !activeAirspace &&
-    Boolean(candidateWatchingSpot);
   const isAircraftPreview =
     !isAirport &&
     !isNavaid &&
     !isReportingPoint &&
     !isAirspace &&
-    !isCandidateWatchingSpot &&
     Boolean(aircraft);
   const identityKey = isAirport
     ? `airport:${airport?.icao || "preview"}`
@@ -119,17 +105,13 @@ export default function AircraftPreviewCard({
               .map((item) => item?.id || item?.name || "")
               .filter(Boolean)
               .join(",") || activeAirspace?.id || "preview"}`
-          : isCandidateWatchingSpot
-            ? `candidate-spot:${candidateWatchingSpot?.id || "preview"}`
-            : (aircraft && getAircraftIdentity(aircraft)) || "preview-card";
+          : (aircraft && getAircraftIdentity(aircraft)) || "preview-card";
   const aircraftIdentity = isAircraftPreview
     ? getAircraftIdentity(aircraft)
     : null;
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const trackHref = isCandidateWatchingSpot
-    ? null
-    : isAirport
+  const trackHref = isAirport
     ? airport?.icao
       ? `/airport/${airport.icao.toUpperCase()}`
       : null
@@ -211,10 +193,6 @@ export default function AircraftPreviewCard({
   const showPlaneHunterTrigger =
     planeHunterDeviceAllowed && isAircraftPreview && Boolean(entity);
   const showMobilePlaneHunterTrigger = showMobilePreview && showPlaneHunterTrigger;
-  const showMobileSpotNavigationTrigger =
-    showMobilePreview &&
-    isCandidateWatchingSpot &&
-    typeof onOpenCandidateWatchingSpotNavigation === "function";
   const mobileTrackLabel = isAirport
     ? alreadyTracking
       ? t("preview.viewingAirport")
@@ -225,8 +203,6 @@ export default function AircraftPreviewCard({
       ? t("preview.reportingPointPreview")
     : isAirspace
       ? t("preview.airspacePreview")
-    : isCandidateWatchingSpot
-      ? t("preview.candidateWatchingSpotPreview")
     : alreadyTracking
       ? t("preview.tracking")
       : t("preview.track");
@@ -240,8 +216,6 @@ export default function AircraftPreviewCard({
         ? t("preview.reportingPointPreview")
       : isAirspace
         ? t("preview.airspacePreview")
-      : isCandidateWatchingSpot
-        ? t("preview.candidateWatchingSpotPreview")
       : t("preview.aircraftPreview");
   const [planeHunterOpen, setPlaneHunterOpen] = useState(false);
 
@@ -250,8 +224,7 @@ export default function AircraftPreviewCard({
     !isAirport &&
     !isNavaid &&
     !isReportingPoint &&
-    !isAirspace &&
-    !isCandidateWatchingSpot;
+    !isAirspace;
   // The aircraft mobile card is a single compact card now (small top-right
   // photo, all actions visible), so there is nothing to reveal on expand.
 
@@ -312,12 +285,6 @@ export default function AircraftPreviewCard({
               }
               onSelectAirspace={onSelectAirspace}
             />
-          ) : isCandidateWatchingSpot ? (
-            <CandidateWatchingSpotPreviewMetadataCard
-              spot={candidateWatchingSpot}
-              sourceAttribution={candidateWatchingSpotAttribution}
-              onOpenNavigation={onOpenCandidateWatchingSpotNavigation}
-            />
           ) : null}
         </Glass>
       )}
@@ -345,7 +312,6 @@ export default function AircraftPreviewCard({
             // carries the small gold marker beside a neutral camera
             // (Plane Hunter) action.
             (showMobileTrackButton ||
-              showMobileSpotNavigationTrigger ||
               showMobilePlaneHunterTrigger) ? (
               <MobilePreviewActions>
                 <div className="mobile-preview-action-row flex items-stretch">
@@ -356,14 +322,6 @@ export default function AircraftPreviewCard({
                       disabled={alreadyTracking}
                     >
                       {mobileTrackLabel}
-                    </MobilePreviewTrackButton>
-                  )}
-                  {showMobileSpotNavigationTrigger && (
-                    <MobilePreviewTrackButton
-                      className="flex-1"
-                      onClick={onOpenCandidateWatchingSpotNavigation}
-                    >
-                      {t("preview.goToSpot")}
                     </MobilePreviewTrackButton>
                   )}
                   {showMobilePlaneHunterTrigger && (
@@ -397,11 +355,6 @@ export default function AircraftPreviewCard({
                 selectedAirspaceId || String(activeAirspace?.id || "")
               }
               onSelectAirspace={onSelectAirspace}
-            />
-          ) : isCandidateWatchingSpot ? (
-            <CandidateWatchingSpotPreviewMobileCard
-              spot={candidateWatchingSpot}
-              sourceAttribution={candidateWatchingSpotAttribution}
             />
           ) : (
             <AircraftPreviewMobileCard
