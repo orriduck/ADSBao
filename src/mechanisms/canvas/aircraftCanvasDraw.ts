@@ -257,7 +257,8 @@ export function drawAircraftGlyph(
     }
     ctx.translate(x, y);
     ctx.rotate(rad);
-    const s = sprite.sizeCss * scale;
+    const bodyScale = scale * (d.selected || d.focal ? look.selectedScale : 1);
+    const s = sprite.sizeCss * bodyScale;
     ctx.drawImage(sprite.canvas, -s / 2, -s / 2, s, s);
     for (const mount of sprite.rotors ?? []) {
       const r = mount.radius * sizePx;

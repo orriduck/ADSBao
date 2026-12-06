@@ -745,10 +745,11 @@ export class Aircraft3DRenderer {
         this.endFlatPass();
       }
 
-      // 2. Painted white airframe
+      // 2. Painted airframe (selection emphasizes the body itself, never the shadow)
+      const bodyScale = item.sizePx * (item.selected ? look.selectedScale : 1);
       gl.uniform2f(u.u_center, item.x, item.y);
-      gl.uniform1f(u.u_scale, item.sizePx);
-      const albedo = look.albedo[item.tone];
+      gl.uniform1f(u.u_scale, bodyScale);
+      const albedo = item.selected ? look.selectedAlbedo : look.albedo[item.tone];
       gl.uniform4f(u.u_color, albedo[0], albedo[1], albedo[2], item.opacity);
       this.draw(gpu);
 
