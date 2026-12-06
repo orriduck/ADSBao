@@ -1,7 +1,7 @@
 {
   "name": "adsbao",
   "private": true,
-  "version": "3.34.13",
+  "version": "3.34.14",
   "type": "module",
   "scripts": {
     "dev": "vite",

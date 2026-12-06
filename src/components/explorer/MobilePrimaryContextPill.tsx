@@ -511,7 +511,7 @@ function MobilePrimaryContextPill({
                       <span>{locale.startsWith("zh") ? "标高" : "Elev"}</span>
                     </span>
                     <div className="mobile-status-card__stat-value notranslate tabular-nums" translate="no">
-                      {elevationDisplay || airportDetailsLine}
+                      <AnimatedNumber value={elevationDisplay || airportDetailsLine || "—"} />
                     </div>
                   </div>
                 )}

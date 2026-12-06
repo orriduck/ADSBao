@@ -843,6 +843,9 @@
 }
 
 .mobile-status-card__stat-value {
+    display: flex;
+    align-items: center;
+    min-height: 24px;
     font-size: 14.5px;
     font-weight: 600;
     line-height: 1.15;
