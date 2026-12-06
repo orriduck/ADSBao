@@ -329,11 +329,12 @@ function MobilePrimaryContextPill({
       <div className="mobile-primary-pill-anchor mobile-primary-pill-anchor--expanded">
         <Glass
           ref={island.cardRef}
-          variant="regular"
+          variant="clear"
+          data-glisse-refraction="on"
           role="dialog"
           aria-label={isFlight ? summary.code : fullAirportName}
           data-ui="mobile-status-card"
-          className="mobile-status-card"
+          className="mobile-status-card glass-solid"
         >
           {isFlight ? (
             <>
@@ -532,7 +533,8 @@ function MobilePrimaryContextPill({
         <Glass
           ref={island.pillRef}
           interactive
-          variant="regular"
+          variant="clear"
+          data-glisse-refraction="on"
           role="button"
           tabIndex={0}
           data-ui="mobile-primary-pill"
@@ -547,7 +549,7 @@ function MobilePrimaryContextPill({
               island.toggle();
             }
           }}
-          className="mobile-primary-pill"
+          className="mobile-primary-pill glass-solid"
         >
           {isFlight && airlineIconUrl ? (
             <img
