@@ -33,6 +33,7 @@ type NearbyVirtualRowProps = {
   selected: boolean;
   onSelectAircraft?: (...args: any[]) => void;
   onSelectAirport?: (...args: any[]) => void;
+  altimInHg?: number | null;
 };
 
 // Progressive reveal: only the first slice of the (already filtered/sorted)
@@ -59,6 +60,7 @@ export default function VirtualNearbyList({
   onSelectAircraft,
   onSelectAirport,
   resetSignal,
+  altimInHg = null,
 }) {
   // The list does NOT own a scroll container. The whole sidebar scrolls as
   // one region (the shell panel), so the list windows against that shared
@@ -269,6 +271,7 @@ export default function VirtualNearbyList({
               selected={selected}
               onSelectAircraft={onSelectAircraft}
               onSelectAirport={onSelectAirport}
+              altimInHg={altimInHg}
             />
           );
         })}
@@ -285,6 +288,7 @@ const NearbyVirtualRow = memo(function NearbyVirtualRow({
   selected,
   onSelectAircraft,
   onSelectAirport,
+  altimInHg = null,
 }: NearbyVirtualRowProps) {
   // `entering` toggles the keyframes class. It's initialised from the parent's
   // flag at mount, but rows can also be reused across filter changes (same key,
@@ -326,6 +330,7 @@ const NearbyVirtualRow = memo(function NearbyVirtualRow({
             aircraftId={item.id}
             selected={selected}
             onSelectAircraft={onSelectAircraft}
+            altimInHg={altimInHg}
           />
         ) : (
           <AirportRow

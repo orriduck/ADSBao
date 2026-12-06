@@ -50,6 +50,7 @@ export default function AircraftPreviewCard({
   clientDeviceProfile = null,
   preferMobilePreview = false,
   safeAreaInsets = null,
+  altimInHg = null,
 }) {
   const { t } = useI18n();
   const selectedTrace = useSelectedAircraftTrace();
@@ -361,6 +362,7 @@ export default function AircraftPreviewCard({
               aircraft={aircraft}
               photo={isMobile ? photo : null}
               traceStatusState={traceStatusVisible ? traceAsyncState : null}
+              altimInHg={altimInHg}
             />
           )}
         </MobilePreviewCard>

@@ -274,6 +274,7 @@ const en = {
     airborne: "Airborne",
     ground: "Ground",
     gnd: "GND",
+    uncorrectedAltitudeNote: "Standard barometric altitude (no local METAR)",
   },
   preview: {
     aircraftPreview: "Aircraft",

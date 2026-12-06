@@ -10,6 +10,7 @@ import { useI18n } from "@/hooks/useI18n";
 import { useUnitPreferences } from "@/providers/UnitPreferencesProvider";
 import { getAircraftPreviewTypeDisplay } from "@/models/aircraft/aircraftPreviewTypeModel";
 import { formatAltitude } from "@/utils/units";
+import { resolveDisplayAltitude } from "@/models/aircraft/barometricAltitudeModel";
 import type { AsyncStatusState } from "@/hooks/useAsyncStatus";
 import { MobilePreviewIdentityBand } from "./previewCardChrome";
 
@@ -17,6 +18,7 @@ type AircraftPreviewMobileCardProps = {
   aircraft?: Record<string, any> | null;
   photo?: { src?: string | null } | null;
   traceStatusState?: AsyncStatusState | null;
+  altimInHg?: number | null;
 };
 
 // Compact touch aircraft sign: on phones the thumbnail anchors the whole
@@ -26,6 +28,7 @@ export default function AircraftPreviewMobileCard({
   aircraft,
   photo,
   traceStatusState = null,
+  altimInHg = null,
 }: AircraftPreviewMobileCardProps) {
   const { t } = useI18n();
   const { preferences: units } = useUnitPreferences();
@@ -47,13 +50,15 @@ export default function AircraftPreviewMobileCard({
   const destinationLabel = showPlaces ? places.destination : destination;
 
   const speed = toFiniteNumber(aircraft?.velocity);
-  const altitude = toFiniteNumber(aircraft?.altitude);
+  const resolvedAltitude = resolveDisplayAltitude(aircraft, altimInHg);
   const vs = toFiniteNumber(aircraft?.baroRate);
   const onGround = Boolean(aircraft?.onGround);
   const altDisplay =
-    altitude == null
+    resolvedAltitude.altitudeFt == null
       ? null
-      : formatAltitude(altitude, units.altitude, { kind: "cruise" });
+      : formatAltitude(resolvedAltitude.altitudeFt, units.altitude, {
+          kind: "cruise",
+        });
   const vsArrow = vs == null || vs === 0 ? "" : vs > 0 ? "↑" : "↓";
 
   return (
@@ -136,6 +141,7 @@ export default function AircraftPreviewMobileCard({
           <Metric
             prefix={altDisplay?.prefix}
             value={altDisplay ? altDisplay.value.toLocaleString() : "—"}
+            superscript={resolvedAltitude.uncorrectedBaro ? "*" : undefined}
             unit={altDisplay?.unit ?? "ft"}
           />
         )}
@@ -149,6 +155,11 @@ export default function AircraftPreviewMobileCard({
           </>
         ) : null}
       </div>
+      {resolvedAltitude.uncorrectedBaro ? (
+        <p className="mt-1 text-[10px] leading-snug text-atc-faint">
+          * {t("aircraft.uncorrectedAltitudeNote")}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -165,10 +176,12 @@ function Metric({
   value,
   unit,
   prefix,
+  superscript,
 }: {
   value: string;
   unit?: string;
   prefix?: string;
+  superscript?: string;
 }) {
   return (
     <span className="inline-flex items-baseline gap-[2px] tabular-nums">
@@ -177,7 +190,14 @@ function Metric({
           {prefix}
         </span>
       ) : null}
-      <AnimatedNumber value={value} />
+      <span className="inline-flex items-baseline">
+        <AnimatedNumber value={value} />
+        {superscript ? (
+          <sup className="ml-[0.5px] text-[0.68em] leading-none text-atc-faint">
+            {superscript}
+          </sup>
+        ) : null}
+      </span>
       {unit ? (
         <span translate="no" className="notranslate text-[9px] text-atc-faint">
           {unit}

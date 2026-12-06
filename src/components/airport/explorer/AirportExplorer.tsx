@@ -29,6 +29,7 @@ import { useAirportExplorerData } from "@/hooks/useAirportExplorerData";
 import { AirportMapInteractionMode } from "@/models/airport/mapInteractionMode";
 import { useNearbyAirports } from "@/hooks/useNearbyAirports";
 import { shouldShowNearMeSidebarLoading } from "@/models/airport/nearMeRefreshModel";
+import { normalizeAltimeterInHg } from "@/models/aircraft/barometricAltitudeModel";
 import { SelectedAircraftTraceProvider } from "../../aircraft/trace/SelectedAircraftTraceContext";
 import {
   areCriticalLoadingRequestsSettled,
@@ -638,6 +639,7 @@ function AirportExplorerContent({
               clientDeviceLayout.useDesktopMobileLandscapeLayout
             }
             safeAreaInsets={clientDeviceLayout.safeAreaInsets}
+            altimInHg={normalizeAltimeterInHg(weather.metar?.rawAltim)}
           />
         </Suspense>
       )}

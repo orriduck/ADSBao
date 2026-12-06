@@ -5,6 +5,7 @@ import { useUnitPreferences } from "@/providers/UnitPreferencesProvider";
 import { formatFlightTelemetryMetric } from "@/models/aircraft/flightTelemetryDisplayModel";
 import { formatNearbyDistanceDisplay } from "@/models/aviation/distanceDisplayModel";
 import { formatAltitude } from "@/utils/units";
+import { resolveDisplayAltitude } from "@/models/aircraft/barometricAltitudeModel";
 import { useCardInteraction } from "@/hooks/useCardInteraction";
 import { rowPropsEqual } from "./rowPropsEqual";
 
@@ -29,6 +30,7 @@ function AircraftRow({
   aircraftId,
   selected,
   onSelectAircraft,
+  altimInHg = null,
 }: Record<string, any>) {
   const { t } = useI18n();
   // Press feedback only — the row already changes background on hover, so a
@@ -49,13 +51,17 @@ function AircraftRow({
     : "—";
   const distanceUnit = distanceDisplay?.unit || "";
 
+  const resolvedAltitude = resolveDisplayAltitude(aircraft, altimInHg);
   const rawAltitude = formatFlightTelemetryMetric({
     metric: "altitude",
-    value: aircraft.altitude,
+    value: resolvedAltitude.altitudeFt,
   });
-  const altitudeDisplay = rawAltitude
-    ? formatAltitude(aircraft.altitude, units.altitude, { kind: "cruise" })
-    : null;
+  const altitudeDisplay =
+    rawAltitude && resolvedAltitude.altitudeFt != null
+      ? formatAltitude(resolvedAltitude.altitudeFt, units.altitude, {
+          kind: "cruise",
+        })
+      : null;
   const cue = verticalCue(aircraft);
 
   return (
@@ -114,7 +120,14 @@ function AircraftRow({
                   {altitudeDisplay.prefix}
                 </span>
               ) : null}
-              {altitudeDisplay.value}
+              <span>
+                {altitudeDisplay.value}
+                {resolvedAltitude.uncorrectedBaro ? (
+                  <sup className="ml-[0.5px] text-[0.72em] leading-none text-atc-faint">
+                    *
+                  </sup>
+                ) : null}
+              </span>
               <span className="ml-0.5 text-[calc(7.5px*var(--sb-body-scale))] text-atc-faint">
                 {String(altitudeDisplay.unit).toUpperCase()}
               </span>
@@ -131,7 +144,7 @@ function AircraftRow({
 // tick, so the compare is field-based — see rowPropsEqual).
 export default memo(AircraftRow, (prev, next) =>
   rowPropsEqual(prev, next, {
-    scalarKeys: ["selected", "aircraftId", "onSelectAircraft"],
+    scalarKeys: ["selected", "aircraftId", "onSelectAircraft", "altimInHg"],
     nestedKey: "aircraft",
     nestedFields: [
       "callsign",

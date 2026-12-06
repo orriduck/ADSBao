@@ -38,6 +38,7 @@ import VirtualNearbyList from "./VirtualNearbyList";
 import { SidebarLoadingRows } from "./SidebarLoadingSkeleton";
 import { SidebarScrollContext } from "./SidebarScrollContext";
 import { shouldShowAircraftListLoading } from "@/models/aircraft/aircraftLoadingOverlayModel";
+import { resolveDisplayAltitude } from "@/models/aircraft/barometricAltitudeModel";
 
 type AircraftLike = Record<string, any>;
 type AirportLike = Record<string, any>;
@@ -60,6 +61,7 @@ function AircraftTable({
   aircraftLoading = false,
   surface = "islands",
   hideSearch = false,
+  altimInHg = null,
 }: Record<string, any>) {
   const { t } = useI18n();
   const {
@@ -210,6 +212,13 @@ function AircraftTable({
     return out;
   }, [filteredAirports, hasRouteEndpointAirports, listRows]);
 
+  const showUncorrectedAltitudeNote = useMemo(
+    () =>
+      altimInHg == null &&
+      listRows.some((item) => resolveDisplayAltitude(item, null).uncorrectedBaro),
+    [altimInHg, listRows],
+  );
+
   const hasEmptyResults =
     listRows.length === 0 && filteredAirports.length === 0;
   const showAircraftListLoading = shouldShowAircraftListLoading({
@@ -351,6 +360,7 @@ function AircraftTable({
               onSelectAircraft={onSelectAircraft}
               onSelectAirport={onSelectAirport}
               resetSignal={aircraftListResetKey}
+              altimInHg={altimInHg}
             />
           ) : (
             <>
@@ -360,6 +370,7 @@ function AircraftTable({
                   resetKey={aircraftListResetKey}
                   selectedAircraftId={selectedAircraftId}
                   onSelectAircraft={onSelectAircraft}
+                  altimInHg={altimInHg}
                 />
               )}
               {filteredAirports.length > 0 && (
@@ -392,6 +403,11 @@ function AircraftTable({
               )}
             </>
           )}
+          {showUncorrectedAltitudeNote && !showAircraftListLoading ? (
+            <p className="px-3 pb-2 pt-1.5 text-[10px] leading-snug text-atc-faint">
+              * {t("aircraft.uncorrectedAltitudeNote")}
+            </p>
+          ) : null}
         </div>
       </div>
     </SidebarScrollContext.Provider>
