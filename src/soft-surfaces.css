@@ -6765,44 +6765,15 @@ button.sidebar-telemetry-pill:hover {
     background-size: 100% 100%;
 }
 
-/* Dropdown menus: a clear glass lip on the trigger's side that turns solid
-   where the options start. */
-.adsbao-dropdown {
-    --glass-solid-lip: 26px;
-}
-
-.adsbao-dropdown__surface.lg-glass.glass-solid {
-    --glass-solid-angle: 180deg;
-    --glass-solid-clear: 10px;
-    --glass-solid-mix: 18px;
-    --glass-solid-paper: var(--glass-solid-lip);
-}
-
-.adsbao-dropdown[data-side="top"] > .adsbao-dropdown__surface.lg-glass.glass-solid {
-    --glass-solid-angle: 0deg;
-}
-
-.adsbao-dropdown[data-side="bottom"] > .adsbao-dropdown__list {
-    padding-top: var(--glass-solid-lip);
-    scroll-padding-top: var(--glass-solid-lip);
-}
-
-.adsbao-dropdown[data-side="top"] > .adsbao-dropdown__list {
-    padding-bottom: var(--glass-solid-lip);
-    scroll-padding-bottom: var(--glass-solid-lip);
-}
-
 :root[data-theme="dark"] .lg-glass.glass-solid {
     --glass-chip-fill: linear-gradient(180deg, rgb(66 66 72 / 0.72) 0%, rgb(56 56 62 / 0.68) 100%);
     --glass-hover-fill: linear-gradient(180deg, rgb(80 80 86 / 0.8) 0%, rgb(70 70 76 / 0.76) 100%);
 }
 
 /* Frost without the bend while the map moves (paused), on slow devices
-   (off), on the header island while a focus card bends, and on every other
-   panel while a dropdown menu bends. */
+   (off), and on the header island while a focus card bends. */
 :root[data-glass-bend] .lg-glass.glass-solid,
-:root:has(:is(.aircraft-preview-card, [data-ui="mobile-preview-card"]).glass-solid) .sidebar-header-island.glass-solid,
-:root:has(.adsbao-dropdown__surface.glass-solid) .lg-glass.glass-solid:not(.adsbao-dropdown__surface) {
+:root:has(:is(.aircraft-preview-card, [data-ui="mobile-preview-card"]).glass-solid) .sidebar-header-island.glass-solid {
     -webkit-backdrop-filter: blur(var(--lg-blur)) var(--lg-finish);
     backdrop-filter: blur(var(--lg-blur)) var(--lg-finish);
 }
@@ -6811,7 +6782,7 @@ button.sidebar-telemetry-pill:hover {
     --lg-blur: 6px;
 }
 
-:is(.lg-glass.glass-solid, .adsbao-dropdown) .glass-lens {
+.lg-glass.glass-solid .glass-lens {
     --lg-blur: 0px;
 }
 
@@ -6844,9 +6815,5 @@ button.sidebar-telemetry-pill:hover {
     .lg-glass.glass-solid {
         background-color: var(--soft-paper);
         background-image: var(--lg-rim, none);
-    }
-
-    .adsbao-dropdown {
-        --glass-solid-lip: 6px;
     }
 }

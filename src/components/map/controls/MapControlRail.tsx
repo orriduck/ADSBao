@@ -354,7 +354,8 @@ function MapControlRail({
           getAnchor={getMapMenuAnchor}
           align="end"
           prefer={menuPlacement === "bottom" ? "bottom" : "top"}
-          minWidth={224}
+          minWidth={mobileLayout ? 268 : 244}
+          maxHeight={480}
         />
       ) : null}
 
