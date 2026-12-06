@@ -6344,6 +6344,8 @@ button.sidebar-telemetry-pill:hover {
     color: var(--soft-reading-ink);
 }
 
+.airport-overlay-label:not(.airport-overlay-label--map-badge) .airport-overlay-label__code.atc-code-pill,
+.airport-overlay-label--map-badge .airport-overlay-label__code.atc-code-pill,
 .airport-overlay-label .airport-overlay-label__code.atc-code-pill {
     font-family: var(--font-mono);
     font-size: 10.5px;
