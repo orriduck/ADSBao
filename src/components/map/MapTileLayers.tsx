@@ -1114,23 +1114,27 @@ function attachLightTerrainCastShadowCanvas(
     const dataUrl = off.toDataURL("image/png");
     if (stopped || seq !== renderSeq) return;
 
-    const nextOverlay = L.imageOverlay(dataUrl, overlayBounds, {
-      pane: paneName,
-      interactive: false,
-      opacity: 1,
-    });
-    nextOverlay.addTo(map);
-    // Keep previous overlay alive until next is mounted so there is zero blink
-    const prev = activeOverlay;
-    activeOverlay = nextOverlay;
-    if (prev) {
-      window.setTimeout(() => {
-        try {
-          prev.remove();
-        } catch {
-          // Ignore teardown races
-        }
-      }, 60);
+    // Pre-decode the tiny PNG before swapping so the single L.imageOverlay
+    // updates atomically in one frame — zero blink and zero 2x multiply stacking.
+    const preload = new Image();
+    preload.src = dataUrl;
+    try {
+      await preload.decode();
+    } catch {
+      // Fallback: proceed immediately
+    }
+    if (stopped || seq !== renderSeq) return;
+
+    if (activeOverlay) {
+      activeOverlay.setBounds(overlayBounds);
+      activeOverlay.setUrl(dataUrl);
+    } else {
+      activeOverlay = L.imageOverlay(dataUrl, overlayBounds, {
+        pane: paneName,
+        interactive: false,
+        opacity: 1,
+      });
+      activeOverlay.addTo(map);
     }
   };
 
