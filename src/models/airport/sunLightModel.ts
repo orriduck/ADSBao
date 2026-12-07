@@ -124,6 +124,8 @@ const rgba = (r: number, g: number, b: number, a: number) =>
 /**
  * Computes physically inspired atmospheric Rayleigh/refractive terrain shading
  * for light-mode hillshade layers from the live solar azimuth and elevation.
+ * When the user forces light mode at night (sun below horizon), falls back to
+ * a crisp afternoon oblique sun angle so terrain relief stays vivid.
  * Returns null for dark theme or when sun position is unavailable.
  */
 export function resolveTerrainAtmosphericShading(
@@ -135,34 +137,33 @@ export function resolveTerrainAtmosphericShading(
     return null;
   }
 
-  const normalizedAzimuth = ((sun.azimuthDeg % 360) + 360) % 360;
-  // Below -4° the sun is below the horizon; keep a calm twilight compass angle.
-  const direction =
-    sun.elevationDeg > -4 ? Math.round(normalizedAzimuth * 10) / 10 : 315;
+  const isDaytime = sun.elevationDeg > 2;
+  const effectiveAzimuth = isDaytime ? ((sun.azimuthDeg % 360) + 360) % 360 : 295;
+  const effectiveElevation = isDaytime ? sun.elevationDeg : 22;
+
+  const direction = Math.round(effectiveAzimuth * 10) / 10;
   const detailDirection = Math.round(((direction + 345) % 360) * 10) / 10;
 
   // Grazing low-angle sunlight produces stronger, cooler Rayleigh-scattered shadows
   // on back-lit terrain slopes and warmer refracted highlights on sun-facing slopes.
-  const daylight = smoothstep(-6, 4, sun.elevationDeg);
-  const lowSun = (1 - smoothstep(8, 44, sun.elevationDeg)) * daylight;
-  const golden = resolveGoldenHourWeight(sun.elevationDeg);
-  const blue = resolveBlueHourWeight(sun.elevationDeg);
+  const lowSun = 1 - smoothstep(10, 48, effectiveElevation);
+  const golden = resolveGoldenHourWeight(effectiveElevation);
 
-  // Shaded slopes: cool slate at noon -> deeper Rayleigh blue-indigo at low sun
-  const shadowR = lerp(54, 36, Math.max(lowSun, blue));
-  const shadowG = lerp(68, 55, Math.max(lowSun, blue));
-  const shadowB = lerp(74, 92, Math.max(lowSun, blue));
-  const shadowAlpha = clamp(0.18 + lowSun * 0.15 + blue * 0.08, 0.16, 0.35);
+  // Shaded slopes: crisp atmospheric blue-slate dark face (deeper & cooler at low sun)
+  const shadowR = lerp(42, 26, lowSun);
+  const shadowG = lerp(60, 46, lowSun);
+  const shadowB = lerp(84, 88, lowSun);
+  const shadowAlpha = clamp(0.36 + lowSun * 0.18, 0.34, 0.54);
 
-  // Sun-facing slopes: clean warm ivory at noon -> warm refracted gold at low sun
-  const warmMix = Math.max(golden, lowSun * 0.65);
+  // Sun-facing slopes: bright sunlit face warming toward refracted amber-gold at low sun
+  const warmMix = Math.max(golden, lowSun * 0.7);
   const hiR = 255;
-  const hiG = lerp(253, 228, warmMix);
-  const hiB = lerp(246, 176, warmMix);
-  const hiAlpha = clamp(0.26 * daylight + warmMix * 0.12, 0.08, 0.38);
+  const hiG = lerp(252, 232, warmMix);
+  const hiB = lerp(242, 184, warmMix);
+  const hiAlpha = clamp(0.36 + warmMix * 0.14, 0.34, 0.5);
 
-  const accentAlpha = clamp(0.08 + lowSun * 0.04, 0.07, 0.13);
-  const exaggeration = Math.round(clamp(0.78 + lowSun * 0.22, 0.75, 1.0) * 100) / 100;
+  const accentAlpha = clamp(0.14 + lowSun * 0.08, 0.12, 0.22);
+  const exaggeration = Math.round(clamp(0.86 + lowSun * 0.14, 0.85, 1.0) * 100) / 100;
 
   return {
     direction,
@@ -170,9 +171,9 @@ export function resolveTerrainAtmosphericShading(
     exaggeration,
     shadowColor: rgba(shadowR, shadowG, shadowB, shadowAlpha),
     highlightColor: rgba(hiR, hiG, hiB, hiAlpha),
-    accentColor: rgba(66, 86, 108, accentAlpha),
-    detailShadowColor: rgba(shadowR, shadowG, shadowB, shadowAlpha * 0.58),
+    accentColor: rgba(54, 76, 106, accentAlpha),
+    detailShadowColor: rgba(shadowR, shadowG, shadowB, shadowAlpha * 0.56),
     detailHighlightColor: rgba(hiR, hiG, hiB, hiAlpha * 0.52),
-    detailAccentColor: rgba(66, 86, 108, accentAlpha * 0.55),
+    detailAccentColor: rgba(54, 76, 106, accentAlpha * 0.55),
   };
 }
