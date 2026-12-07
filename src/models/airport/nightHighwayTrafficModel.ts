@@ -1,232 +1,206 @@
-// GPU-native aerial night lighting for dark vector base maps:
-//   1. Soft warm sodium-amber bloom under motorways and major arterials
-//   2. Four directional irregular-dasharray highway traffic glint layers
-//      (warm-white headlights on +offset, ruby-amber taillights on -offset)
+// Lightweight screen-space highway traffic particle model for night mode.
 //
-// Designed for near-zero FPS impact:
-//   - All geometry comes directly from existing `transportation` vector tiles.
-//   - Animation only updates scalar `line-opacity` GPU uniforms at ~10 Hz
-//     (no dasharray rebuilds, no GeoJSON churn, no Canvas 2D overhead).
+// Extracts visible motorway / trunk polylines ONCE when the map settles,
+// spawns a sparse set of headlights (warm-white) and taillights (ruby-amber),
+// and advances them smoothly along real road curves on a standalone 2D canvas
+// with ZERO MapLibre repaints.
 
-export type NightTrafficGlintSpec = {
-  id: string;
-  color: string;
-  offsetPx: number;
-  dasharray: number[];
-  blurPx: number;
-  periodSec: number;
-  secondaryPeriodSec: number;
-  phaseRad: number;
-  minOpacity: number;
-  maxOpacity: number;
+export type ScreenPoint = { x: number; y: number };
+
+export type HighwayPolyline = {
+  points: ScreenPoint[];
+  cumDist: number[];
+  totalLen: number;
 };
 
-export const NIGHT_ARTERIAL_GLOW_LAYER_ID = "adsbao_night_arterial_glow";
-export const NIGHT_MOTORWAY_GLOW_LAYER_ID = "adsbao_night_motorway_glow";
-
-export const NIGHT_TRAFFIC_GLINT_SPECS: readonly NightTrafficGlintSpec[] = Object.freeze([
-  {
-    id: "adsbao_night_traffic_head_a",
-    color: "#fff5d6",
-    offsetPx: 1.15,
-    dasharray: [0.18, 6.3, 0.14, 13.7, 0.22, 9.1],
-    blurPx: 0.7,
-    periodSec: 3.9,
-    secondaryPeriodSec: 7.3,
-    phaseRad: 0.0,
-    minOpacity: 0.16,
-    maxOpacity: 0.88,
-  },
-  {
-    id: "adsbao_night_traffic_head_b",
-    color: "#ffe6a8",
-    offsetPx: 1.15,
-    dasharray: [0.15, 11.4, 0.2, 5.2, 0.14, 15.8],
-    blurPx: 0.8,
-    periodSec: 5.7,
-    secondaryPeriodSec: 9.1,
-    phaseRad: 2.1,
-    minOpacity: 0.12,
-    maxOpacity: 0.78,
-  },
-  {
-    id: "adsbao_night_traffic_tail_a",
-    color: "#ff5c33",
-    offsetPx: -1.15,
-    dasharray: [0.16, 7.9, 0.14, 14.3, 0.2, 6.7],
-    blurPx: 0.85,
-    periodSec: 4.6,
-    secondaryPeriodSec: 8.2,
-    phaseRad: 1.1,
-    minOpacity: 0.15,
-    maxOpacity: 0.84,
-  },
-  {
-    id: "adsbao_night_traffic_tail_b",
-    color: "#ff8247",
-    offsetPx: -1.15,
-    dasharray: [0.14, 12.6, 0.18, 5.8, 0.15, 10.9],
-    blurPx: 0.9,
-    periodSec: 6.3,
-    secondaryPeriodSec: 10.7,
-    phaseRad: 3.7,
-    minOpacity: 0.12,
-    maxOpacity: 0.74,
-  },
-]);
-
-export const NIGHT_AERIAL_LAYER_IDS: readonly string[] = Object.freeze([
-  NIGHT_ARTERIAL_GLOW_LAYER_ID,
-  NIGHT_MOTORWAY_GLOW_LAYER_ID,
-  ...NIGHT_TRAFFIC_GLINT_SPECS.map((spec) => spec.id),
-]);
-
-const NIGHT_AERIAL_LAYER_ID_SET = new Set(NIGHT_AERIAL_LAYER_IDS);
-
-export function computeNightTrafficLayerOpacity(
-  spec: NightTrafficGlintSpec,
-  elapsedSec: number,
-): number {
-  const wave1 = Math.sin((elapsedSec * Math.PI * 2) / spec.periodSec + spec.phaseRad);
-  const wave2 = Math.sin(
-    (elapsedSec * Math.PI * 2) / spec.secondaryPeriodSec + spec.phaseRad * 1.7,
-  );
-  // Blend two incommensurate harmonics for organic non-repeating shimmer
-  const normalized = (wave1 * 0.65 + wave2 * 0.35 + 1) * 0.5;
-  const eased = normalized * normalized * (3 - 2 * normalized);
-  return Number(
-    (spec.minOpacity + (spec.maxOpacity - spec.minOpacity) * eased).toFixed(3),
-  );
-}
-
-type MapLibreStyleLike = {
-  sources?: Record<string, Record<string, unknown>>;
-  layers?: Record<string, unknown>[];
-  [key: string]: unknown;
+export type HighwayLightParticle = {
+  polyIndex: number;
+  distancePx: number;
+  speedPxPerSec: number;
+  direction: 1 | -1;
+  kind: "head" | "tail";
+  sizePx: number;
+  alpha: number;
+  laneOffsetPx: number;
 };
 
-function findTransportationSourceId(style: MapLibreStyleLike): string | null {
-  const layers = Array.isArray(style?.layers) ? style.layers : [];
-  for (const layer of layers) {
-    if (layer?.["source-layer"] === "transportation" && typeof layer.source === "string") {
-      return layer.source;
+const MIN_POLYLINE_PX = 28;
+const MAX_POLYLINES = 180;
+const MAX_PARTICLES = 56;
+
+export function isHighwayMotorwayLayer(layer: Record<string, any> | null | undefined): boolean {
+  if (!layer || layer.type !== "line") return false;
+  const id = String(layer.id || "").toLowerCase();
+  const srcLayer = String(layer["source-layer"] || "").toLowerCase();
+  if (id.includes("casing") || id.includes("label") || id.includes("name") || id.includes("shield")) {
+    return false;
+  }
+  if (id.includes("tunnel")) return false;
+  if (srcLayer === "transportation") {
+    return id.includes("motorway") || id.includes("trunk");
+  }
+  return id.includes("motorway") || id.includes("trunk");
+}
+
+export function buildHighwayPolyline(points: ScreenPoint[]): HighwayPolyline | null {
+  if (points.length < 2) return null;
+  const cumDist: number[] = [0];
+  let total = 0;
+  for (let i = 1; i < points.length; i += 1) {
+    const dx = points[i].x - points[i - 1].x;
+    const dy = points[i].y - points[i - 1].y;
+    total += Math.hypot(dx, dy);
+    cumDist.push(total);
+  }
+  if (total < MIN_POLYLINE_PX) return null;
+  return { points, cumDist, totalLen: total };
+}
+
+export function extractHighwayPolylinesFromFeatures(
+  features: readonly Record<string, any>[],
+  project: (lngLat: [number, number]) => ScreenPoint,
+): HighwayPolyline[] {
+  const polylines: HighwayPolyline[] = [];
+  const seenKeys = new Set<string>();
+
+  for (const feature of features) {
+    if (polylines.length >= MAX_POLYLINES) break;
+    const props = feature?.properties || {};
+    if (props.brunnel === "tunnel") continue;
+    const cls = String(props.class || "").toLowerCase();
+    if (cls && cls !== "motorway" && cls !== "trunk") continue;
+
+    const geom = feature?.geometry;
+    if (!geom) continue;
+    const lines: number[][][] =
+      geom.type === "LineString"
+        ? [geom.coordinates]
+        : geom.type === "MultiLineString"
+          ? geom.coordinates
+          : [];
+
+    for (const rawLine of lines) {
+      if (polylines.length >= MAX_POLYLINES) break;
+      if (!Array.isArray(rawLine) || rawLine.length < 2) continue;
+
+      const projected: ScreenPoint[] = [];
+      for (const coord of rawLine) {
+        if (!Array.isArray(coord) || coord.length < 2) continue;
+        const pt = project([Number(coord[0]), Number(coord[1])]);
+        if (Number.isFinite(pt.x) && Number.isFinite(pt.y)) {
+          projected.push(pt);
+        }
+      }
+      const poly = buildHighwayPolyline(projected);
+      if (!poly) continue;
+
+      // Deduplicate overlapping tile segments by quantized endpoints
+      const first = poly.points[0];
+      const last = poly.points[poly.points.length - 1];
+      const key = `${Math.round(first.x / 6)},${Math.round(first.y / 6)}-${Math.round(last.x / 6)},${Math.round(last.y / 6)}`;
+      if (seenKeys.has(key)) continue;
+      seenKeys.add(key);
+
+      polylines.push(poly);
     }
   }
-  const sources = style?.sources;
-  if (sources && typeof sources === "object") {
-    if (sources.openmaptiles) return "openmaptiles";
-    const firstVector = Object.entries(sources).find(([, src]) => src?.type === "vector");
-    if (firstVector) return firstVector[0];
-  }
-  return null;
+
+  return polylines;
 }
 
-function resolveGlowInsertIndex(layers: Record<string, unknown>[]): number {
-  const firstRoadIdx = layers.findIndex((layer) => {
-    if (layer?.type !== "line") return false;
-    const id = String(layer?.id || "").toLowerCase();
-    const srcLayer = String(layer?.["source-layer"] || "").toLowerCase();
-    return srcLayer === "transportation" || id.includes("road") || id.includes("highway");
-  });
-  return firstRoadIdx >= 0 ? firstRoadIdx : layers.length;
-}
+export function spawnHighwayParticles(
+  polylines: readonly HighwayPolyline[],
+  zoom: number,
+  rand: () => number = Math.random,
+): HighwayLightParticle[] {
+  if (!polylines.length) return [];
 
-function resolveTrafficInsertIndex(layers: Record<string, unknown>[]): number {
-  let lastRoadIdx = -1;
-  for (let i = 0; i < layers.length; i += 1) {
-    const layer = layers[i];
-    if (layer?.type !== "line") continue;
-    const id = String(layer?.id || "").toLowerCase();
-    const srcLayer = String(layer?.["source-layer"] || "").toLowerCase();
-    if (srcLayer === "transportation" || id.includes("road") || id.includes("highway")) {
-      lastRoadIdx = i;
-    }
-  }
-  if (lastRoadIdx >= 0) return lastRoadIdx + 1;
-  const firstSymbol = layers.findIndex((layer) => layer?.type === "symbol");
-  return firstSymbol >= 0 ? firstSymbol : layers.length;
-}
+  const totalLength = polylines.reduce((sum, p) => sum + p.totalLen, 0);
+  if (totalLength < MIN_POLYLINE_PX) return [];
 
-export function injectNightAerialLightLayers<T extends MapLibreStyleLike>(
-  style: T,
-  { theme = "dark" }: { theme?: string } = {},
-): T {
-  if (theme !== "dark" || !style || !Array.isArray(style.layers)) return style;
-
-  const sourceId = findTransportationSourceId(style);
-  if (!sourceId) return style;
-
-  const cleaned = style.layers.filter(
-    (layer) => !NIGHT_AERIAL_LAYER_ID_SET.has(String(layer?.id || "")),
+  // Keep traffic intentionally sparse — pinprick lights gliding along darkened highways
+  const targetCount = Math.min(
+    MAX_PARTICLES,
+    Math.max(10, Math.round(totalLength / 150)),
   );
+  const zoomSpeedScale = Math.max(0.55, Math.min(1.6, (zoom - 7) * 0.22));
+  const particles: HighwayLightParticle[] = [];
 
-  const glowLayers: Record<string, unknown>[] = [
-    {
-      id: NIGHT_ARTERIAL_GLOW_LAYER_ID,
-      type: "line",
-      source: sourceId,
-      "source-layer": "transportation",
-      minzoom: 9,
-      filter: ["all", ["in", "class", "primary", "secondary"], ["!=", "brunnel", "tunnel"]],
-      layout: { "line-cap": "round", "line-join": "round" },
-      paint: {
-        "line-color": "#d8923e",
-        "line-width": ["interpolate", ["linear"], ["zoom"], 9, 2.2, 12, 4.5, 15, 9],
-        "line-blur": ["interpolate", ["linear"], ["zoom"], 9, 3.5, 14, 6.5],
-        "line-opacity": ["interpolate", ["linear"], ["zoom"], 9, 0.06, 12, 0.11, 15, 0.14],
-      },
-    },
-    {
-      id: NIGHT_MOTORWAY_GLOW_LAYER_ID,
-      type: "line",
-      source: sourceId,
-      "source-layer": "transportation",
-      minzoom: 7,
-      filter: ["all", ["in", "class", "motorway", "trunk"], ["!=", "brunnel", "tunnel"]],
-      layout: { "line-cap": "round", "line-join": "round" },
-      paint: {
-        "line-color": "#f2a849",
-        "line-width": ["interpolate", ["linear"], ["zoom"], 7, 3.5, 11, 8.5, 15, 17],
-        "line-blur": ["interpolate", ["linear"], ["zoom"], 7, 4.5, 12, 7.5, 15, 11],
-        "line-opacity": ["interpolate", ["linear"], ["zoom"], 7, 0.14, 11, 0.24, 15, 0.3],
-      },
-    },
-  ];
+  // Build weighted cumulative picker by polyline length so longer highways get proportional traffic
+  const cumWeights: number[] = [];
+  let acc = 0;
+  for (const p of polylines) {
+    acc += p.totalLen;
+    cumWeights.push(acc);
+  }
 
-  const trafficLayers: Record<string, unknown>[] = NIGHT_TRAFFIC_GLINT_SPECS.map((spec) => ({
-    id: spec.id,
-    type: "line",
-    source: sourceId,
-    "source-layer": "transportation",
-    minzoom: 8,
-    filter: ["all", ["in", "class", "motorway", "trunk"], ["!=", "brunnel", "tunnel"]],
-    layout: { "line-cap": "round", "line-join": "round" },
-    paint: {
-      "line-color": spec.color,
-      "line-width": ["interpolate", ["linear"], ["zoom"], 8, 1.1, 11, 1.65, 14, 2.3],
-      "line-offset": ["interpolate", ["linear"], ["zoom"], 8, spec.offsetPx * 0.65, 12, spec.offsetPx, 15, spec.offsetPx * 1.45],
-      "line-dasharray": spec.dasharray,
-      "line-blur": spec.blurPx,
-      "line-opacity": computeNightTrafficLayerOpacity(spec, 0),
-    },
-  }));
+  for (let i = 0; i < targetCount; i += 1) {
+    const r = rand() * totalLength;
+    let polyIndex = cumWeights.findIndex((w) => w >= r);
+    if (polyIndex < 0) polyIndex = polylines.length - 1;
+    const poly = polylines[polyIndex];
+    const direction: 1 | -1 = rand() < 0.5 ? 1 : -1;
+    const kind: "head" | "tail" = direction === 1 ? "head" : "tail";
 
-  const glowIdx = resolveGlowInsertIndex(cleaned);
-  const withGlow = [
-    ...cleaned.slice(0, glowIdx),
-    ...glowLayers,
-    ...cleaned.slice(glowIdx),
-  ];
+    particles.push({
+      polyIndex,
+      distancePx: rand() * poly.totalLen,
+      speedPxPerSec: (14 + rand() * 18) * zoomSpeedScale,
+      direction,
+      kind,
+      sizePx: kind === "head" ? 1.5 + rand() * 0.7 : 1.4 + rand() * 0.6,
+      alpha: kind === "head" ? 0.55 + rand() * 0.35 : 0.45 + rand() * 0.35,
+      laneOffsetPx: direction === 1 ? 1.15 : -1.15,
+    });
+  }
 
-  const trafficIdx = resolveTrafficInsertIndex(withGlow);
-  const withTraffic = [
-    ...withGlow.slice(0, trafficIdx),
-    ...trafficLayers,
-    ...withGlow.slice(trafficIdx),
-  ];
+  return particles;
+}
 
+export function advanceHighwayParticle(
+  particle: HighwayLightParticle,
+  polyLength: number,
+  dtSec: number,
+): void {
+  if (polyLength <= 0 || dtSec <= 0) return;
+  let next = particle.distancePx + particle.direction * particle.speedPxPerSec * dtSec;
+  if (next > polyLength) next %= polyLength;
+  if (next < 0) next = polyLength + (next % polyLength);
+  particle.distancePx = next;
+}
+
+export function samplePolylinePosition(
+  poly: HighwayPolyline,
+  distancePx: number,
+  laneOffsetPx = 0,
+): ScreenPoint {
+  const clamped = Math.max(0, Math.min(poly.totalLen, distancePx));
+  const { points, cumDist } = poly;
+
+  // Binary search for segment containing clamped distance
+  let lo = 0;
+  let hi = cumDist.length - 2;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (cumDist[mid + 1] < clamped) lo = mid + 1;
+    else hi = mid;
+  }
+
+  const segStart = cumDist[lo];
+  const segLen = Math.max(1e-6, cumDist[lo + 1] - segStart);
+  const t = (clamped - segStart) / segLen;
+  const p0 = points[lo];
+  const p1 = points[lo + 1];
+  const x = p0.x + (p1.x - p0.x) * t;
+  const y = p0.y + (p1.y - p0.y) * t;
+
+  if (laneOffsetPx === 0) return { x, y };
+  const dx = p1.x - p0.x;
+  const dy = p1.y - p0.y;
+  const len = Math.hypot(dx, dy) || 1;
+  // Perpendicular right-hand normal
   return {
-    ...style,
-    layers: withTraffic,
+    x: x + (-dy / len) * laneOffsetPx,
+    y: y + (dx / len) * laneOffsetPx,
   };
 }
