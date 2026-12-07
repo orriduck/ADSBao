@@ -2,12 +2,15 @@
 //
 // Combines:
 //   1. AGL glideslope + descent-rate arrival consensus (>= 2 distinct aircraft in
-//      window, or 1 aircraft on tight short final < 3.5 NM / < 1,400 ft AGL)
+//      window, or 1 aircraft tightly established on ILS/short final)
 //   2. Ground-to-air liftoff transition + tight initial-climb departure consensus
 //      (>= 2 distinct aircraft in window, or 1 confirmed liftoff < 900 ft AGL)
 //   3. 12-minute sliding memory with opposing-end conflict resolution so active
 //      runways stay rock-steady between arrivals/departures without flickering
-//   4. METAR headwind fallback (arrival side only) when no traffic evidence exists.
+//   4. Vertical rate from baroRate -> geomRate -> Δalt/Δt so transponders that
+//      omit baro_rate are never dropped
+//   5. No blind METAR wind guessing: if no live traffic confirms an active
+//      runway yet, return source = "none" instead of drawing misleading guides.
 
 const EARTH_RADIUS_NM = 3440.065;
 const DEG_TO_RAD = Math.PI / 180;
@@ -22,10 +25,12 @@ const ARRIVAL_MAX_HDG_ERR_DEG = 16;
 const ARRIVAL_MAX_ALT_AGL_FT = 6000;
 const GLIDESLOPE_FT_PER_NM = 318;
 
-const SHORT_FINAL_MAX_DIST_NM = 3.5;
-const SHORT_FINAL_MAX_ALT_AGL_FT = 1400;
+const SHORT_FINAL_MAX_DIST_NM = 7.5;
+const SHORT_FINAL_MAX_ALT_AGL_FT = 2800;
 const SHORT_FINAL_MAX_XTE_NM = 0.25;
-const SHORT_FINAL_MAX_HDG_ERR_DEG = 12;
+const SHORT_FINAL_MAX_HDG_ERR_DEG = 10;
+const SHORT_FINAL_MAX_VR_FPM = -250;
+const MAX_ARRIVAL_TAILWIND_KT = 12;
 
 const DEPARTURE_MAX_DIST_NM = 3.0;
 const DEPARTURE_MAX_XTE_NM = 0.3;
@@ -39,7 +44,6 @@ const LIFTOFF_MAX_ALT_AGL_FT = 900;
 const LIFTOFF_MAX_XTE_NM = 0.2;
 
 const MIN_WIND_SPEED_KT = 3;
-const PARALLEL_HEADING_TOLERANCE_DEG = 18;
 
 export type ActiveRunwayRole = "arrival" | "departure" | "both" | "wind" | "standby";
 
@@ -295,13 +299,37 @@ export class ActiveRunwayTracker {
       const onGround = Boolean(ac.onGround) || rawAlt === "ground";
       const altMsl = Number(rawAlt);
       const altAglFt = Number.isFinite(altMsl) ? Math.max(0, altMsl - elevFt) : 0;
-      const vr = Number(ac.baroRate ?? ac.baro_rate ?? 0);
-
+      const rawBaroRate = ac.baroRate ?? ac.baro_rate;
+      const rawGeomRate = ac.geomRate ?? ac.geom_rate;
       const prev = this.aircraftHistory.get(acId);
+
+      let vr: number | null = null;
+      if (
+        rawBaroRate !== null &&
+        rawBaroRate !== undefined &&
+        rawBaroRate !== "" &&
+        Number.isFinite(Number(rawBaroRate))
+      ) {
+        vr = Number(rawBaroRate);
+      } else if (
+        rawGeomRate !== null &&
+        rawGeomRate !== undefined &&
+        rawGeomRate !== "" &&
+        Number.isFinite(Number(rawGeomRate))
+      ) {
+        vr = Number(rawGeomRate);
+      } else if (prev && !prev.onGround && !onGround && nowMs > prev.lastSeenMs) {
+        const dtSec = (nowMs - prev.lastSeenMs) / 1000;
+        if (dtSec >= 2 && dtSec <= 45) {
+          vr = ((altAglFt - prev.altAglFt) / dtSec) * 60;
+        }
+      }
+
       const liftoffTransition = Boolean(
         !onGround &&
           prev &&
           (prev.onGround || (prev.altAglFt <= 250 && altAglFt > 250)) &&
+          vr !== null &&
           vr >= DEPARTURE_MIN_VR_FPM,
       );
 
@@ -328,8 +356,10 @@ export class ActiveRunwayTracker {
       for (const c of candidates) {
         // 1. Arrival glideslope + descent check
         if (
+          vr !== null &&
           altAglFt <= ARRIVAL_MAX_ALT_AGL_FT &&
-          ((vr <= -180 && vr >= -2400) || (altAglFt <= SHORT_FINAL_MAX_ALT_AGL_FT && vr <= -80))
+          (c.headwindKt === null || c.headwindKt >= -MAX_ARRIVAL_TAILWIND_KT) &&
+          ((vr <= -180 && vr >= -2400) || (altAglFt <= 1400 && vr <= -80))
         ) {
           const hdgErr = angleDiffDeg(track, c.inboundHeadingDeg);
           if (hdgErr <= ARRIVAL_MAX_HDG_ERR_DEG) {
@@ -344,7 +374,8 @@ export class ActiveRunwayTracker {
                 alongNm <= SHORT_FINAL_MAX_DIST_NM &&
                 altAglFt <= SHORT_FINAL_MAX_ALT_AGL_FT &&
                 xteNm <= SHORT_FINAL_MAX_XTE_NM &&
-                hdgErr <= SHORT_FINAL_MAX_HDG_ERR_DEG;
+                hdgErr <= SHORT_FINAL_MAX_HDG_ERR_DEG &&
+                (vr <= SHORT_FINAL_MAX_VR_FPM || (alongNm <= 3.5 && altAglFt <= 1400 && vr <= -80));
               const weight =
                 (1 - xteNm / ARRIVAL_MAX_XTE_NM) * 0.55 +
                 (1 - hdgErr / ARRIVAL_MAX_HDG_ERR_DEG) * 0.25 +
@@ -359,6 +390,7 @@ export class ActiveRunwayTracker {
 
         // 2. Departure initial-climb / liftoff check (reject strong tailwind runways)
         if (
+          vr !== null &&
           altAglFt <= DEPARTURE_MAX_ALT_AGL_FT &&
           vr >= DEPARTURE_MIN_VR_FPM &&
           (c.headwindKt === null || c.headwindKt >= -MAX_DEPARTURE_TAILWIND_KT)
@@ -491,29 +523,6 @@ export class ActiveRunwayTracker {
         activeEndKeys.add(c.key);
         activeRunwayIds.add(c.runwayId);
         confirmedDepartureKeys.add(c.key);
-      }
-    } else if (hasUsableWind) {
-      source = "wind";
-      const byHeadwind = [...candidates].sort((a, b) => {
-        const hwDiff = (b.headwindKt ?? -999) - (a.headwindKt ?? -999);
-        if (Math.abs(hwDiff) > 1.5) return hwDiff;
-        return b.lengthNm - a.lengthNm;
-      });
-      const best = byHeadwind[0];
-      if (best && (best.headwindKt ?? 0) > 0) {
-        activeEndKeys.add(best.key);
-        activeRunwayIds.add(best.runwayId);
-        for (const other of byHeadwind.slice(1)) {
-          if (activeEndKeys.size >= 2) break;
-          if (other.runwayId === best.runwayId) continue;
-          if (
-            angleDiffDeg(other.inboundHeadingDeg, best.inboundHeadingDeg) <=
-            PARALLEL_HEADING_TOLERANCE_DEG
-          ) {
-            activeEndKeys.add(other.key);
-            activeRunwayIds.add(other.runwayId);
-          }
-        }
       }
     }
 
