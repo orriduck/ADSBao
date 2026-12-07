@@ -30,7 +30,7 @@ import {
   advanceHighwayParticle,
   extractHighwayPolylinesFromFeatures,
   isHighwayMotorwayLayer,
-  samplePolylinePosition,
+  samplePolylinePose,
   spawnHighwayParticles,
   type HighwayLightParticle,
   type HighwayPolyline,
@@ -568,30 +568,13 @@ function hasWebGlContext() {
 
 const NIGHT_TRAFFIC_FRAME_MS = 33; // ~30 fps cap — < 0.15 ms/frame on standalone 2D canvas
 
-function createTrafficLightSprite(innerColor: string, outerColor: string) {
-  const size = 16;
-  const sprite = document.createElement("canvas");
-  sprite.width = size;
-  sprite.height = size;
-  const ctx = sprite.getContext("2d");
-  if (!ctx) return sprite;
-  const half = size / 2;
-  const grad = ctx.createRadialGradient(half, half, 0.5, half, half, half);
-  grad.addColorStop(0, innerColor);
-  grad.addColorStop(0.35, outerColor);
-  grad.addColorStop(1, "rgba(0,0,0,0)");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, size, size);
-  return sprite;
-}
-
 function attachNightHighwayTrafficCanvas(map: any, maplibreMap: any, theme: string) {
   if (
     theme !== "dark" ||
     !map ||
     !maplibreMap ||
+    typeof map.latLngToContainerPoint !== "function" ||
     typeof maplibreMap.queryRenderedFeatures !== "function" ||
-    typeof maplibreMap.project !== "function" ||
     typeof window === "undefined"
   ) {
     return null;
@@ -620,9 +603,6 @@ function attachNightHighwayTrafficCanvas(map: any, maplibreMap: any, theme: stri
     canvas.remove();
     return null;
   }
-
-  const headSprite = createTrafficLightSprite("rgba(255, 248, 224, 0.95)", "rgba(255, 226, 155, 0.32)");
-  const tailSprite = createTrafficLightSprite("rgba(255, 118, 72, 0.92)", "rgba(255, 68, 42, 0.28)");
 
   let polylines: HighwayPolyline[] = [];
   let particles: HighwayLightParticle[] = [];
@@ -670,8 +650,10 @@ function attachNightHighwayTrafficCanvas(map: any, maplibreMap: any, theme: stri
       const features = maplibreMap.queryRenderedFeatures(undefined, {
         layers: motorwayLayerIds,
       });
-      polylines = extractHighwayPolylinesFromFeatures(features || [], (lngLat) => {
-        const pt = maplibreMap.project(lngLat);
+      // Project via Leaflet's latLngToContainerPoint so screen coordinates match
+      // the exact container pixel position of the rendered road network (1:1).
+      polylines = extractHighwayPolylinesFromFeatures(features || [], ([lng, lat]) => {
+        const pt = map.latLngToContainerPoint([lat, lng]);
         return { x: pt.x, y: pt.y };
       });
       particles = spawnHighwayParticles(polylines, zoom);
@@ -722,28 +704,45 @@ function attachNightHighwayTrafficCanvas(map: any, maplibreMap: any, theme: stri
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
-    ctx.globalCompositeOperation = "lighter";
+    ctx.lineCap = "round";
 
     for (let i = 0; i < particles.length; i += 1) {
       const p = particles[i];
       const poly = polylines[p.polyIndex];
       if (!poly) continue;
       advanceHighwayParticle(p, poly.totalLen, dtSec);
-      const pos = samplePolylinePosition(poly, p.distancePx, p.laneOffsetPx);
-      const diameter = p.sizePx * 5.2;
-      const radius = diameter * 0.5;
-      ctx.globalAlpha = p.alpha;
-      ctx.drawImage(
-        p.kind === "head" ? headSprite : tailSprite,
-        pos.x - radius,
-        pos.y - radius,
-        diameter,
-        diameter,
-      );
-    }
+      const pose = samplePolylinePose(poly, p.distancePx);
+      const alpha = p.alpha * pose.edgeFade;
+      if (alpha <= 0.02) continue;
 
-    ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = "source-over";
+      const halfLen = p.streakLenPx * 0.5;
+      const x0 = pose.x - pose.dx * halfLen;
+      const y0 = pose.y - pose.dy * halfLen;
+      const x1 = pose.x + pose.dx * halfLen;
+      const y1 = pose.y + pose.dy * halfLen;
+
+      // Soft outer halo hugging the road tangent
+      ctx.strokeStyle =
+        p.kind === "head"
+          ? `rgba(255, 228, 165, ${(alpha * 0.28).toFixed(3)})`
+          : `rgba(255, 82, 48, ${(alpha * 0.26).toFixed(3)})`;
+      ctx.lineWidth = p.widthPx * 3.1;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+
+      // Crisp bright car light core strictly on the highway centerline
+      ctx.strokeStyle =
+        p.kind === "head"
+          ? `rgba(255, 248, 224, ${alpha.toFixed(3)})`
+          : `rgba(255, 112, 68, ${alpha.toFixed(3)})`;
+      ctx.lineWidth = p.widthPx;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+    }
   };
 
   map.on?.("movestart", handleMoveStart);
