@@ -1002,10 +1002,11 @@ function attachLightTerrainCastShadowCanvas(
       return;
     }
 
-    const demZoom = Math.min(10, Math.max(7, Math.floor(zoom) - 1));
-    const gridW = 168;
-    const gridH = Math.max(84, Math.round((h / w) * gridW));
-    const pad = 28;
+    // Use 2 zoom levels below Leaflet so even 4K viewports need only ~6-12 DEM tiles
+    const demZoom = Math.min(9, Math.max(6, Math.floor(zoom) - 2));
+    const gridW = 128;
+    const gridH = Math.max(72, Math.round((h / w) * gridW));
+    const pad = 24;
     const fullW = gridW + pad * 2;
     const fullH = gridH + pad * 2;
 
@@ -1034,7 +1035,7 @@ function attachLightTerrainCastShadowCanvas(
     }
 
     // Cap tile fan-out for safety
-    if (neededTiles.size > 24) {
+    if (neededTiles.size > 40) {
       canvas.style.opacity = "0";
       return;
     }
@@ -1101,14 +1102,14 @@ function attachLightTerrainCastShadowCanvas(
     }
     octx.putImageData(imgData, 0, 0);
 
-    // Draw softly upscaled onto the viewport canvas (static until next pan/zoom!)
+    // Draw smoothly upscaled onto the viewport canvas (static until next pan/zoom;
+    // uses high-quality bilinear upscaling instead of ctx.filter for 100% Safari support).
     canvas.width = w;
     canvas.height = h;
     ctx.clearRect(0, 0, w, h);
-    ctx.save();
-    ctx.filter = "blur(7px)";
-    ctx.drawImage(off, -10, -10, w + 20, h + 20);
-    ctx.restore();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(off, 0, 0, w, h);
     canvas.style.opacity = "1";
   };
 

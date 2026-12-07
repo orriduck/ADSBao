@@ -68,16 +68,16 @@ export function resolveCastShadowSun(
   sun: SunPosition | null | undefined,
 ): ResolvedCastShadowSun {
   if (!sun || !Number.isFinite(sun.azimuthDeg) || !Number.isFinite(sun.elevationDeg)) {
-    return { azimuthDeg: 265, elevationDeg: 12, maxOpacity: 0.28 };
+    return { azimuthDeg: 265, elevationDeg: 7.5, maxOpacity: 0.42 };
   }
   const isDaytime = sun.elevationDeg > 2;
   const azimuthDeg = isDaytime ? ((sun.azimuthDeg % 360) + 360) % 360 : 265;
-  // Cap elevation at 28° so even midday terrain retains subtle long-range atmospheric shadow depth
+  // Keep oblique grazing angle (6°..18°) so mountain ranges cast sweeping valley-wide shadows
   const elevationDeg = isDaytime
-    ? Math.max(6, Math.min(28, sun.elevationDeg))
-    : 12;
-  const lowSun = 1 - smoothstep(10, 28, elevationDeg);
-  const maxOpacity = 0.22 + lowSun * 0.12;
+    ? Math.max(6, Math.min(18, sun.elevationDeg * 0.5))
+    : 7.5;
+  const lowSun = 1 - smoothstep(7, 18, elevationDeg);
+  const maxOpacity = 0.34 + lowSun * 0.12;
   return { azimuthDeg, elevationDeg, maxOpacity };
 }
 
@@ -92,7 +92,7 @@ export function computeTerrainCastShadowField({
   metersPerPixel,
   azimuthDeg,
   elevationDeg,
-  verticalExaggeration = 2.6,
+  verticalExaggeration = 4.5,
 }: CastShadowFieldParams): Float32Array {
   const out = new Float32Array(width * height);
   if (width < 2 || height < 2 || metersPerPixel <= 0) return out;
@@ -134,11 +134,11 @@ export function computeTerrainCastShadowField({
         }
       }
 
-      if (bestExcess > -0.025) {
+      if (bestExcess > -0.02) {
         // Soft atmospheric penumbra + gentle Rayleigh scatter attenuation over distance
-        const penumbra = smoothstep(-0.025, 0.085, bestExcess);
-        const distanceFade = Math.exp(-bestStep / 34);
-        out[rowOffset + x] = penumbra * (0.45 + 0.55 * distanceFade);
+        const penumbra = smoothstep(-0.02, 0.06, bestExcess);
+        const distanceFade = Math.exp(-bestStep / 42);
+        out[rowOffset + x] = penumbra * (0.52 + 0.48 * distanceFade);
       }
     }
   }

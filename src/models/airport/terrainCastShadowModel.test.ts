@@ -45,11 +45,11 @@ test("mountain ridge casts a broad shadow across the leeward valley away from th
 test("resolveCastShadowSun falls back to oblique western afternoon sun when local sun is down", () => {
   const night = resolveCastShadowSun({ azimuthDeg: 10, elevationDeg: -45 });
   assert.equal(night.azimuthDeg, 265);
-  assert.equal(night.elevationDeg, 12);
+  assert.equal(night.elevationDeg, 7.5);
 
-  const day = resolveCastShadowSun({ azimuthDeg: 245, elevationDeg: 14 });
+  const day = resolveCastShadowSun({ azimuthDeg: 245, elevationDeg: 16 });
   assert.equal(day.azimuthDeg, 245);
-  assert.equal(day.elevationDeg, 14);
+  assert.equal(day.elevationDeg, 8);
 });
 
 test("latLonToTilePixel stays within valid 0..255 tile bounds", () => {
