@@ -33,10 +33,10 @@ export type SampledRoadPose = {
   edgeFade: number; // 0..1 smooth fade near polyline ends
 };
 
-const MIN_POLYLINE_PX = 36;
-const MAX_POLYLINES = 180;
-const MAX_PARTICLES = 54;
-const EDGE_FADE_PX = 14;
+const MIN_POLYLINE_PX = 32;
+const MAX_POLYLINES = 220;
+const MAX_PARTICLES = 135;
+const EDGE_FADE_PX = 16;
 
 export function isHighwayMotorwayLayer(layer: Record<string, any> | null | undefined): boolean {
   if (!layer || layer.type !== "line") return false;
@@ -136,7 +136,7 @@ export function spawnHighwayParticles(
 
   const targetCount = Math.min(
     MAX_PARTICLES,
-    Math.max(10, Math.round(totalLength / 150)),
+    Math.max(24, Math.round(totalLength / 68)),
   );
   const zoomSpeedScale = Math.max(0.55, Math.min(1.5, (zoom - 7.5) * 0.22));
   const particles: HighwayLightParticle[] = [];
@@ -155,17 +155,38 @@ export function spawnHighwayParticles(
     const poly = polylines[polyIndex];
     const direction: 1 | -1 = rand() < 0.5 ? 1 : -1;
     const kind: "head" | "tail" = direction === 1 ? "head" : "tail";
+    const baseDist = rand() * poly.totalLen;
+    const speed = (12 + rand() * 16) * zoomSpeedScale;
 
     particles.push({
       polyIndex,
-      distancePx: rand() * poly.totalLen,
-      speedPxPerSec: (15 + rand() * 17) * zoomSpeedScale,
+      distancePx: baseDist,
+      speedPxPerSec: speed,
       direction,
       kind,
-      streakLenPx: kind === "head" ? 4.5 + rand() * 3.5 : 3.8 + rand() * 2.8,
-      widthPx: kind === "head" ? 1.5 : 1.35,
-      alpha: kind === "head" ? 0.65 + rand() * 0.3 : 0.52 + rand() * 0.3,
+      streakLenPx: kind === "head" ? 13 + rand() * 7 : 10 + rand() * 5,
+      widthPx: kind === "head" ? 5.5 + rand() * 2.5 : 4.8 + rand() * 2.0,
+      alpha: kind === "head" ? 0.52 + rand() * 0.34 : 0.44 + rand() * 0.32,
     });
+
+    // Occasional tight 2-car platoon for organic highway flow
+    if (i + 1 < targetCount && rand() < 0.26 && poly.totalLen > 60) {
+      i += 1;
+      const offset = (9 + rand() * 14) * -direction;
+      let followDist = baseDist + offset;
+      if (followDist > poly.totalLen) followDist %= poly.totalLen;
+      if (followDist < 0) followDist = poly.totalLen + (followDist % poly.totalLen);
+      particles.push({
+        polyIndex,
+        distancePx: followDist,
+        speedPxPerSec: speed * (0.94 + rand() * 0.12),
+        direction,
+        kind,
+        streakLenPx: kind === "head" ? 12 + rand() * 6 : 9 + rand() * 5,
+        widthPx: kind === "head" ? 5.0 + rand() * 2.2 : 4.4 + rand() * 1.8,
+        alpha: kind === "head" ? 0.45 + rand() * 0.32 : 0.38 + rand() * 0.28,
+      });
+    }
   }
 
   return particles;

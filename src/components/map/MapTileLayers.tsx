@@ -568,6 +568,79 @@ function hasWebGlContext() {
 
 const NIGHT_TRAFFIC_FRAME_MS = 33; // ~30 fps cap — < 0.15 ms/frame on standalone 2D canvas
 
+function createDirectionalCarLightSprite(kind: "head" | "tail") {
+  // 48×24 offscreen sprite oriented along +X (direction of travel).
+  // Lamp origin sits at (14, 12): headlights throw a soft forward warm cone (+X),
+  // taillights cast a soft trailing ruby-amber glow (-X).
+  const w = 48;
+  const h = 24;
+  const sprite = document.createElement("canvas");
+  sprite.width = w;
+  sprite.height = h;
+  const ctx = sprite.getContext("2d");
+  if (!ctx) return sprite;
+
+  const cy = h / 2;
+
+  if (kind === "head") {
+    const ox = 14;
+    // 1. Soft forward-throwing conical headlight beam (+X)
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(ox, cy - 1.4);
+    ctx.lineTo(w - 2, cy - 8.5);
+    ctx.quadraticCurveTo(w, cy, w - 2, cy + 8.5);
+    ctx.lineTo(ox, cy + 1.4);
+    ctx.closePath();
+    const beamGrad = ctx.createLinearGradient(ox, cy, w - 2, cy);
+    beamGrad.addColorStop(0, "rgba(255, 244, 210, 0.58)");
+    beamGrad.addColorStop(0.35, "rgba(255, 224, 152, 0.26)");
+    beamGrad.addColorStop(0.75, "rgba(255, 198, 108, 0.08)");
+    beamGrad.addColorStop(1, "rgba(255, 190, 96, 0)");
+    ctx.fillStyle = beamGrad;
+    ctx.fill();
+    ctx.restore();
+
+    // 2. Soft radial ambient bloom around the lamp source
+    const haloGrad = ctx.createRadialGradient(ox + 1.5, cy, 0.5, ox + 1.5, cy, 8.5);
+    haloGrad.addColorStop(0, "rgba(255, 250, 232, 0.92)");
+    haloGrad.addColorStop(0.28, "rgba(255, 230, 168, 0.42)");
+    haloGrad.addColorStop(0.65, "rgba(255, 200, 118, 0.10)");
+    haloGrad.addColorStop(1, "rgba(255, 190, 96, 0)");
+    ctx.fillStyle = haloGrad;
+    ctx.fillRect(0, 0, w, h);
+  } else {
+    const ox = 34;
+    // 1. Soft trailing ruby-red taillight wash (-X)
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(ox, cy - 1.3);
+    ctx.lineTo(4, cy - 7.0);
+    ctx.quadraticCurveTo(1, cy, 4, cy + 7.0);
+    ctx.lineTo(ox, cy + 1.3);
+    ctx.closePath();
+    const trailGrad = ctx.createLinearGradient(ox, cy, 4, cy);
+    trailGrad.addColorStop(0, "rgba(255, 92, 52, 0.52)");
+    trailGrad.addColorStop(0.4, "rgba(255, 64, 38, 0.22)");
+    trailGrad.addColorStop(0.8, "rgba(225, 42, 26, 0.06)");
+    trailGrad.addColorStop(1, "rgba(220, 36, 22, 0)");
+    ctx.fillStyle = trailGrad;
+    ctx.fill();
+    ctx.restore();
+
+    // 2. Tight crimson-amber lamp core
+    const haloGrad = ctx.createRadialGradient(ox - 1.2, cy, 0.5, ox - 1.2, cy, 7.5);
+    haloGrad.addColorStop(0, "rgba(255, 148, 108, 0.90)");
+    haloGrad.addColorStop(0.3, "rgba(255, 76, 46, 0.40)");
+    haloGrad.addColorStop(0.7, "rgba(225, 42, 26, 0.09)");
+    haloGrad.addColorStop(1, "rgba(220, 36, 22, 0)");
+    ctx.fillStyle = haloGrad;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  return sprite;
+}
+
 function attachNightHighwayTrafficCanvas(map: any, maplibreMap: any, theme: string) {
   if (
     theme !== "dark" ||
@@ -603,6 +676,9 @@ function attachNightHighwayTrafficCanvas(map: any, maplibreMap: any, theme: stri
     canvas.remove();
     return null;
   }
+
+  const headSprite = createDirectionalCarLightSprite("head");
+  const tailSprite = createDirectionalCarLightSprite("tail");
 
   let polylines: HighwayPolyline[] = [];
   let particles: HighwayLightParticle[] = [];
@@ -704,7 +780,7 @@ function attachNightHighwayTrafficCanvas(map: any, maplibreMap: any, theme: stri
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
-    ctx.lineCap = "round";
+    ctx.globalCompositeOperation = "lighter";
 
     for (let i = 0; i < particles.length; i += 1) {
       const p = particles[i];
@@ -715,34 +791,31 @@ function attachNightHighwayTrafficCanvas(map: any, maplibreMap: any, theme: stri
       const alpha = p.alpha * pose.edgeFade;
       if (alpha <= 0.02) continue;
 
-      const halfLen = p.streakLenPx * 0.5;
-      const x0 = pose.x - pose.dx * halfLen;
-      const y0 = pose.y - pose.dy * halfLen;
-      const x1 = pose.x + pose.dx * halfLen;
-      const y1 = pose.y + pose.dy * halfLen;
+      // Orient sprite along actual travel direction along the highway
+      const travelDx = pose.dx * p.direction;
+      const travelDy = pose.dy * p.direction;
+      const angle = Math.atan2(travelDy, travelDx);
+      const drawW = p.streakLenPx;
+      const drawH = p.widthPx;
+      // Align sprite's lamp origin (14/48 for head, 34/48 for tail) directly on the road centerline
+      const anchorX = p.kind === "head" ? -drawW * (14 / 48) : -drawW * (34 / 48);
 
-      // Soft outer halo hugging the road tangent
-      ctx.strokeStyle =
-        p.kind === "head"
-          ? `rgba(255, 228, 165, ${(alpha * 0.28).toFixed(3)})`
-          : `rgba(255, 82, 48, ${(alpha * 0.26).toFixed(3)})`;
-      ctx.lineWidth = p.widthPx * 3.1;
-      ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      ctx.lineTo(x1, y1);
-      ctx.stroke();
-
-      // Crisp bright car light core strictly on the highway centerline
-      ctx.strokeStyle =
-        p.kind === "head"
-          ? `rgba(255, 248, 224, ${alpha.toFixed(3)})`
-          : `rgba(255, 112, 68, ${alpha.toFixed(3)})`;
-      ctx.lineWidth = p.widthPx;
-      ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      ctx.lineTo(x1, y1);
-      ctx.stroke();
+      ctx.save();
+      ctx.translate(pose.x, pose.y);
+      ctx.rotate(angle);
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(
+        p.kind === "head" ? headSprite : tailSprite,
+        anchorX,
+        -drawH * 0.5,
+        drawW,
+        drawH,
+      );
+      ctx.restore();
     }
+
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
   };
 
   map.on?.("movestart", handleMoveStart);
