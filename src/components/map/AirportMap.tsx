@@ -31,7 +31,7 @@ import {
   resolveRunwayAnnotationVisibility,
 } from "@/models/airport/runwayAnnotationModel";
 import {
-  resolveActiveRunways,
+  ActiveRunwayTracker,
   type ActiveRunwayAnalysis,
 } from "@/models/airport/activeRunwayModel";
 import { AIRPORT_MAP_FALLBACK_CENTER } from "../../config/airportMap";
@@ -1035,15 +1035,20 @@ export default function AirportMap({
     () => buildRunwayMapFromSurfaceMap(surfaceMap, runwayMap) || runwayMap,
     [runwayMap, surfaceMap],
   );
+  const activeRunwayTrackerRef = useRef<ActiveRunwayTracker | null>(null);
   const stableActiveRunwaysRef = useRef<ActiveRunwayAnalysis | null>(null);
   const activeRunways = useMemo(() => {
     if (!runwayAnnotationVisibility.showBeams || !effectiveRunwayMap?.runways?.length) {
       return null;
     }
-    const next = resolveActiveRunways({
+    if (!activeRunwayTrackerRef.current) {
+      activeRunwayTrackerRef.current = new ActiveRunwayTracker();
+    }
+    const next = activeRunwayTrackerRef.current.update({
       runwayMap: effectiveRunwayMap,
       aircraft,
       metar: hazeWeather,
+      airportElevationFt,
     });
     if (
       stableActiveRunwaysRef.current &&
@@ -1053,7 +1058,13 @@ export default function AirportMap({
     }
     stableActiveRunwaysRef.current = next;
     return next;
-  }, [aircraft, effectiveRunwayMap, hazeWeather, runwayAnnotationVisibility.showBeams]);
+  }, [
+    aircraft,
+    airportElevationFt,
+    effectiveRunwayMap,
+    hazeWeather,
+    runwayAnnotationVisibility.showBeams,
+  ]);
   const nearbyAirportLayerDisplay = resolveNearbyAirportLayerDisplay({
     nearbyAirports,
     zoom: leafletZoom,

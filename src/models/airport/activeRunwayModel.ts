@@ -1,26 +1,42 @@
-// Active runway inference model.
-// Combines live terminal aircraft alignment (highest authority) with METAR
-// headwind scoring (fallback/tiebreaker) to classify each runway and runway end
-// as active (arrival / departure / wind) or inactive (standby).
+// Active runway inference model with sliding-window multi-aircraft consensus.
+//
+// Combines:
+//   1. AGL glideslope + descent-rate arrival consensus (>= 2 distinct aircraft in
+//      window, or 1 aircraft on tight short final < 3.5 NM / < 1,400 ft AGL)
+//   2. Ground-to-air liftoff transition + tight initial-climb departure consensus
+//      (>= 2 distinct aircraft in window, or 1 confirmed liftoff < 900 ft AGL)
+//   3. 12-minute sliding memory with opposing-end conflict resolution so active
+//      runways stay rock-steady between arrivals/departures without flickering
+//   4. METAR headwind fallback (arrival side only) when no traffic evidence exists.
 
 const EARTH_RADIUS_NM = 3440.065;
 const DEG_TO_RAD = Math.PI / 180;
 const RAD_TO_DEG = 180 / Math.PI;
 
-const ARRIVAL_MAX_DIST_NM = 18;
-const ARRIVAL_MAX_XTE_NM = 0.85;
-const ARRIVAL_MAX_HDG_ERR_DEG = 16;
-const ARRIVAL_MAX_ALT_FT = 6500;
+const EVIDENCE_WINDOW_MS = 12 * 60_000;
+const AIRCRAFT_STATE_TTL_MS = 3 * 60_000;
 
-// Departure detection must only fire on initial runway-heading climb-out
-// (liftoff -> first turn). Loose gates let a jet that departed 22R and turned
-// left onto ~130° over the harbor falsely trigger a crosswind runway like 14.
-const DEPARTURE_MAX_DIST_NM = 3.5;
-const DEPARTURE_MAX_XTE_NM = 0.35;
+const ARRIVAL_MAX_DIST_NM = 16;
+const ARRIVAL_MAX_XTE_NM = 0.75;
+const ARRIVAL_MAX_HDG_ERR_DEG = 16;
+const ARRIVAL_MAX_ALT_AGL_FT = 6000;
+const GLIDESLOPE_FT_PER_NM = 318;
+
+const SHORT_FINAL_MAX_DIST_NM = 3.5;
+const SHORT_FINAL_MAX_ALT_AGL_FT = 1400;
+const SHORT_FINAL_MAX_XTE_NM = 0.25;
+const SHORT_FINAL_MAX_HDG_ERR_DEG = 12;
+
+const DEPARTURE_MAX_DIST_NM = 3.0;
+const DEPARTURE_MAX_XTE_NM = 0.3;
 const DEPARTURE_MAX_HDG_ERR_DEG = 14;
 const DEPARTURE_MIN_VR_FPM = 400;
-const DEPARTURE_MAX_ALT_FT = 2800;
+const DEPARTURE_MAX_ALT_AGL_FT = 2400;
 const MAX_DEPARTURE_TAILWIND_KT = 8;
+
+const LIFTOFF_MAX_DIST_NM = 1.6;
+const LIFTOFF_MAX_ALT_AGL_FT = 900;
+const LIFTOFF_MAX_XTE_NM = 0.2;
 
 const MIN_WIND_SPEED_KT = 3;
 const PARALLEL_HEADING_TOLERANCE_DEG = 18;
@@ -80,12 +96,6 @@ function haversineNm(lat1: number, lon1: number, lat2: number, lon2: number): nu
   return 2 * EARTH_RADIUS_NM * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
-/**
- * Projects a point onto an infinite ray starting at (originLat, originLon)
- * along `rayHeadingDeg`. Returns:
- *   alongNm: distance along the ray (>0 means in front of origin along ray)
- *   xteNm:   perpendicular cross-track distance in NM (>=0)
- */
 function projectOntoRayNm(
   lat: number,
   lon: number,
@@ -104,260 +114,459 @@ function projectOntoRayNm(
   return { alongNm, xteNm: Math.abs(crossNm) };
 }
 
+function aircraftIdentityKey(ac: Record<string, any>, fallbackIndex: number): string {
+  const raw = ac.icao24 || ac.hex || ac.id || ac.callsign || ac.flight;
+  return raw ? String(raw).trim().toUpperCase() : `anon-${fallbackIndex}`;
+}
+
+function isWithinGlideslopeAgl(alongNm: number, altAglFt: number): boolean {
+  if (altAglFt < 80 || altAglFt > ARRIVAL_MAX_ALT_AGL_FT) return false;
+  const expectedAgl = alongNm * GLIDESLOPE_FT_PER_NM;
+  const minAgl = Math.max(80, expectedAgl * 0.42 - 300);
+  const maxAgl = expectedAgl * 1.6 + 1100;
+  return altAglFt >= minAgl && altAglFt <= maxAgl;
+}
+
 export function runwayEndKey(runwayId: unknown, ident: unknown): string {
   return `${String(runwayId ?? "")}:${String(ident ?? "").trim().toUpperCase()}`;
 }
 
-export function resolveActiveRunways({
-  runwayMap,
-  aircraft = [],
-  metar = null,
-}: {
-  runwayMap: Record<string, any> | null | undefined;
-  aircraft?: readonly Record<string, any>[];
-  metar?: Record<string, any> | null;
-}): ActiveRunwayAnalysis {
-  const runways = Array.isArray(runwayMap?.runways) ? runwayMap.runways : [];
-  const endsByKey: Record<string, RunwayEndActivity> = {};
-  const activeRunwayIds = new Set<string>();
-  const activeEndKeys = new Set<string>();
+type AircraftHistoryEntry = {
+  onGround: boolean;
+  altAglFt: number;
+  lastSeenMs: number;
+};
 
-  if (!runways.length) {
+type EvidenceEntry = {
+  lastSeenMs: number;
+  weight: number;
+  strong: boolean; // short-final (<3.5NM) for arrival, or liftoff (<900ft AGL / ground->air) for departure
+};
+
+type RunwayEndEvidence = {
+  arrivals: Map<string, EvidenceEntry>;
+  departures: Map<string, EvidenceEntry>;
+};
+
+export class ActiveRunwayTracker {
+  private airportKey = "";
+  private aircraftHistory = new Map<string, AircraftHistoryEntry>();
+  private evidenceByEnd = new Map<string, RunwayEndEvidence>();
+  private lastActiveEndKeys = new Set<string>();
+
+  reset() {
+    this.airportKey = "";
+    this.aircraftHistory.clear();
+    this.evidenceByEnd.clear();
+    this.lastActiveEndKeys.clear();
+  }
+
+  private getOrCreateEvidence(endKey: string): RunwayEndEvidence {
+    let bucket = this.evidenceByEnd.get(endKey);
+    if (!bucket) {
+      bucket = { arrivals: new Map(), departures: new Map() };
+      this.evidenceByEnd.set(endKey, bucket);
+    }
+    return bucket;
+  }
+
+  private pruneStale(nowMs: number) {
+    for (const [id, entry] of this.aircraftHistory) {
+      if (nowMs - entry.lastSeenMs > AIRCRAFT_STATE_TTL_MS) {
+        this.aircraftHistory.delete(id);
+      }
+    }
+    for (const bucket of this.evidenceByEnd.values()) {
+      for (const [id, ev] of bucket.arrivals) {
+        if (nowMs - ev.lastSeenMs > EVIDENCE_WINDOW_MS) bucket.arrivals.delete(id);
+      }
+      for (const [id, ev] of bucket.departures) {
+        if (nowMs - ev.lastSeenMs > EVIDENCE_WINDOW_MS) bucket.departures.delete(id);
+      }
+    }
+  }
+
+  update({
+    runwayMap,
+    aircraft = [],
+    metar = null,
+    airportElevationFt = 0,
+    nowMs = Date.now(),
+  }: {
+    runwayMap: Record<string, any> | null | undefined;
+    aircraft?: readonly Record<string, any>[];
+    metar?: Record<string, any> | null;
+    airportElevationFt?: number | null;
+    nowMs?: number;
+  }): ActiveRunwayAnalysis {
+    const runways = Array.isArray(runwayMap?.runways) ? runwayMap.runways : [];
+    const endsByKey: Record<string, RunwayEndActivity> = {};
+    const activeRunwayIds = new Set<string>();
+    const activeEndKeys = new Set<string>();
+
+    const nextAirportKey = String(runwayMap?.airport || "");
+    if (nextAirportKey && nextAirportKey !== this.airportKey) {
+      this.reset();
+      this.airportKey = nextAirportKey;
+    }
+
+    if (!runways.length) {
+      return {
+        endsByKey,
+        activeRunwayIds,
+        activeEndKeys,
+        signature: "empty",
+        source: "none",
+      };
+    }
+
+    this.pruneStale(nowMs);
+
+    const elevFt = Number.isFinite(Number(airportElevationFt))
+      ? Number(airportElevationFt)
+      : 0;
+
+    const windDir =
+      metar && !metar.rawWvrb && Number.isFinite(Number(metar.rawWdir))
+        ? normalizeDeg(Number(metar.rawWdir))
+        : null;
+    const windSpeed =
+      metar && Number.isFinite(Number(metar.rawWspd))
+        ? Number(metar.rawWspd)
+        : null;
+    const hasUsableWind =
+      windDir !== null && windSpeed !== null && windSpeed >= MIN_WIND_SPEED_KT;
+
+    type EndCandidate = {
+      key: string;
+      runwayId: string;
+      ident: string;
+      lat: number;
+      lon: number;
+      oppositeLat: number;
+      oppositeLon: number;
+      inboundHeadingDeg: number;
+      approachRayDeg: number;
+      lengthNm: number;
+      headwindKt: number | null;
+    };
+
+    const candidates: EndCandidate[] = [];
+    for (const runway of runways) {
+      const ends = (runway?.ends || []).filter(
+        (end: any) => Number.isFinite(end?.lat) && Number.isFinite(end?.lon),
+      );
+      if (ends.length < 2) continue;
+
+      const lengthNm = haversineNm(ends[0].lat, ends[0].lon, ends[1].lat, ends[1].lon);
+      for (let i = 0; i < 2; i += 1) {
+        const end = ends[i];
+        const opp = ends[i === 0 ? 1 : 0];
+        const inboundHeadingDeg = bearingDeg(end.lat, end.lon, opp.lat, opp.lon);
+        const approachRayDeg = normalizeDeg(inboundHeadingDeg + 180);
+        const headwindKt = hasUsableWind
+          ? windSpeed! * Math.cos(angleDiffDeg(windDir!, inboundHeadingDeg) * DEG_TO_RAD)
+          : null;
+        candidates.push({
+          key: runwayEndKey(runway.id, end.ident),
+          runwayId: String(runway.id ?? ""),
+          ident: String(end.ident ?? "").trim().toUpperCase(),
+          lat: end.lat,
+          lon: end.lon,
+          oppositeLat: opp.lat,
+          oppositeLon: opp.lon,
+          inboundHeadingDeg,
+          approachRayDeg,
+          lengthNm,
+          headwindKt,
+        });
+      }
+    }
+
+    // Ingest current aircraft frame into sliding-window evidence
+    for (let idx = 0; idx < aircraft.length; idx += 1) {
+      const ac = aircraft[idx];
+      if (!ac) continue;
+      const acId = aircraftIdentityKey(ac, idx);
+      const lat = Number(ac.lat);
+      const lon = Number(ac.lon);
+      const track = Number(ac.track);
+      const rawAlt = ac.altitude ?? ac.alt_baro;
+      const onGround = Boolean(ac.onGround) || rawAlt === "ground";
+      const altMsl = Number(rawAlt);
+      const altAglFt = Number.isFinite(altMsl) ? Math.max(0, altMsl - elevFt) : 0;
+      const vr = Number(ac.baroRate ?? ac.baro_rate ?? 0);
+
+      const prev = this.aircraftHistory.get(acId);
+      const liftoffTransition = Boolean(
+        !onGround &&
+          prev &&
+          (prev.onGround || (prev.altAglFt <= 250 && altAglFt > 250)) &&
+          vr >= DEPARTURE_MIN_VR_FPM,
+      );
+
+      this.aircraftHistory.set(acId, {
+        onGround,
+        altAglFt,
+        lastSeenMs: nowMs,
+      });
+
+      if (
+        onGround ||
+        !Number.isFinite(lat) ||
+        !Number.isFinite(lon) ||
+        !Number.isFinite(track) ||
+        !Number.isFinite(altMsl) ||
+        altAglFt < 80
+      ) {
+        continue;
+      }
+
+      let bestArrival: { candidate: EndCandidate; weight: number; strong: boolean } | null = null;
+      let bestDeparture: { candidate: EndCandidate; weight: number; strong: boolean } | null = null;
+
+      for (const c of candidates) {
+        // 1. Arrival glideslope + descent check
+        if (
+          altAglFt <= ARRIVAL_MAX_ALT_AGL_FT &&
+          ((vr <= -180 && vr >= -2400) || (altAglFt <= SHORT_FINAL_MAX_ALT_AGL_FT && vr <= -80))
+        ) {
+          const hdgErr = angleDiffDeg(track, c.inboundHeadingDeg);
+          if (hdgErr <= ARRIVAL_MAX_HDG_ERR_DEG) {
+            const { alongNm, xteNm } = projectOntoRayNm(lat, lon, c.lat, c.lon, c.approachRayDeg);
+            if (
+              alongNm >= 0.2 &&
+              alongNm <= ARRIVAL_MAX_DIST_NM &&
+              xteNm <= ARRIVAL_MAX_XTE_NM &&
+              isWithinGlideslopeAgl(alongNm, altAglFt)
+            ) {
+              const strong =
+                alongNm <= SHORT_FINAL_MAX_DIST_NM &&
+                altAglFt <= SHORT_FINAL_MAX_ALT_AGL_FT &&
+                xteNm <= SHORT_FINAL_MAX_XTE_NM &&
+                hdgErr <= SHORT_FINAL_MAX_HDG_ERR_DEG;
+              const weight =
+                (1 - xteNm / ARRIVAL_MAX_XTE_NM) * 0.55 +
+                (1 - hdgErr / ARRIVAL_MAX_HDG_ERR_DEG) * 0.25 +
+                (1 - alongNm / ARRIVAL_MAX_DIST_NM) * 0.2 +
+                (strong ? 0.5 : 0);
+              if (!bestArrival || weight > bestArrival.weight) {
+                bestArrival = { candidate: c, weight, strong };
+              }
+            }
+          }
+        }
+
+        // 2. Departure initial-climb / liftoff check (reject strong tailwind runways)
+        if (
+          altAglFt <= DEPARTURE_MAX_ALT_AGL_FT &&
+          vr >= DEPARTURE_MIN_VR_FPM &&
+          (c.headwindKt === null || c.headwindKt >= -MAX_DEPARTURE_TAILWIND_KT)
+        ) {
+          const hdgErr = angleDiffDeg(track, c.inboundHeadingDeg);
+          if (hdgErr <= DEPARTURE_MAX_HDG_ERR_DEG) {
+            const { alongNm, xteNm } = projectOntoRayNm(
+              lat,
+              lon,
+              c.oppositeLat,
+              c.oppositeLon,
+              c.inboundHeadingDeg,
+            );
+            if (
+              alongNm >= 0.05 &&
+              alongNm <= DEPARTURE_MAX_DIST_NM &&
+              xteNm <= DEPARTURE_MAX_XTE_NM
+            ) {
+              const strong =
+                liftoffTransition ||
+                (alongNm <= LIFTOFF_MAX_DIST_NM &&
+                  altAglFt <= LIFTOFF_MAX_ALT_AGL_FT &&
+                  xteNm <= LIFTOFF_MAX_XTE_NM);
+              const weight =
+                (1 - xteNm / DEPARTURE_MAX_XTE_NM) * 0.55 +
+                (1 - hdgErr / DEPARTURE_MAX_HDG_ERR_DEG) * 0.25 +
+                (1 - alongNm / DEPARTURE_MAX_DIST_NM) * 0.2 +
+                (strong ? 0.6 : 0);
+              if (!bestDeparture || weight > bestDeparture.weight) {
+                bestDeparture = { candidate: c, weight, strong };
+              }
+            }
+          }
+        }
+      }
+
+      if (bestArrival) {
+        const bucket = this.getOrCreateEvidence(bestArrival.candidate.key);
+        const existing = bucket.arrivals.get(acId);
+        bucket.arrivals.set(acId, {
+          lastSeenMs: nowMs,
+          weight: Math.max(existing?.weight ?? 0, bestArrival.weight),
+          strong: Boolean(existing?.strong || bestArrival.strong),
+        });
+      } else if (bestDeparture) {
+        const bucket = this.getOrCreateEvidence(bestDeparture.candidate.key);
+        const existing = bucket.departures.get(acId);
+        bucket.departures.set(acId, {
+          lastSeenMs: nowMs,
+          weight: Math.max(existing?.weight ?? 0, bestDeparture.weight),
+          strong: Boolean(existing?.strong || bestDeparture.strong),
+        });
+      }
+    }
+
+    // Aggregate sliding-window consensus per candidate end
+    const arrivalStats = new Map<
+      string,
+      { count: number; strongCount: number; score: number }
+    >();
+    const departureStats = new Map<
+      string,
+      { count: number; strongCount: number; score: number }
+    >();
+
+    for (const c of candidates) {
+      const bucket = this.evidenceByEnd.get(c.key);
+      if (!bucket) continue;
+      if (bucket.arrivals.size > 0) {
+        let score = 0;
+        let strongCount = 0;
+        for (const ev of bucket.arrivals.values()) {
+          const decay = Math.max(0.25, 1 - (nowMs - ev.lastSeenMs) / EVIDENCE_WINDOW_MS);
+          score += ev.weight * decay;
+          if (ev.strong) strongCount += 1;
+        }
+        // Small hysteresis bonus for already-active ends
+        if (this.lastActiveEndKeys.has(c.key)) score += 0.25;
+        arrivalStats.set(c.key, { count: bucket.arrivals.size, strongCount, score });
+      }
+      if (bucket.departures.size > 0) {
+        let score = 0;
+        let strongCount = 0;
+        for (const ev of bucket.departures.values()) {
+          const decay = Math.max(0.25, 1 - (nowMs - ev.lastSeenMs) / EVIDENCE_WINDOW_MS);
+          score += ev.weight * decay;
+          if (ev.strong) strongCount += 1;
+        }
+        if (this.lastActiveEndKeys.has(c.key)) score += 0.25;
+        departureStats.set(c.key, { count: bucket.departures.size, strongCount, score });
+      }
+    }
+
+    // Consensus threshold: >= 2 distinct aircraft in window, OR >= 1 strong
+    // (tight short final / confirmed liftoff).
+    const confirmedArrivals = candidates
+      .filter((c) => {
+        const st = arrivalStats.get(c.key);
+        return Boolean(st && (st.count >= 2 || st.strongCount >= 1));
+      })
+      .sort((a, b) => (arrivalStats.get(b.key)?.score ?? 0) - (arrivalStats.get(a.key)?.score ?? 0));
+
+    const confirmedDepartures = candidates
+      .filter((c) => {
+        const st = departureStats.get(c.key);
+        return Boolean(st && (st.count >= 2 || st.strongCount >= 1));
+      })
+      .sort(
+        (a, b) =>
+          (departureStats.get(b.key)?.score ?? 0) - (departureStats.get(a.key)?.score ?? 0),
+      );
+
+    let source: "traffic" | "wind" | "none" = "none";
+    const confirmedArrivalKeys = new Set<string>();
+    const confirmedDepartureKeys = new Set<string>();
+
+    if (confirmedArrivals.length > 0 || confirmedDepartures.length > 0) {
+      source = "traffic";
+      for (const c of confirmedArrivals) {
+        if (confirmedArrivalKeys.size >= 2) break;
+        // Avoid opposing ends of the same runway
+        if (activeRunwayIds.has(c.runwayId) && !activeEndKeys.has(c.key)) continue;
+        activeEndKeys.add(c.key);
+        activeRunwayIds.add(c.runwayId);
+        confirmedArrivalKeys.add(c.key);
+      }
+      for (const c of confirmedDepartures) {
+        if (confirmedDepartureKeys.size >= 2) break;
+        if (activeRunwayIds.has(c.runwayId) && !activeEndKeys.has(c.key)) continue;
+        activeEndKeys.add(c.key);
+        activeRunwayIds.add(c.runwayId);
+        confirmedDepartureKeys.add(c.key);
+      }
+    } else if (hasUsableWind) {
+      source = "wind";
+      const byHeadwind = [...candidates].sort((a, b) => {
+        const hwDiff = (b.headwindKt ?? -999) - (a.headwindKt ?? -999);
+        if (Math.abs(hwDiff) > 1.5) return hwDiff;
+        return b.lengthNm - a.lengthNm;
+      });
+      const best = byHeadwind[0];
+      if (best && (best.headwindKt ?? 0) > 0) {
+        activeEndKeys.add(best.key);
+        activeRunwayIds.add(best.runwayId);
+        for (const other of byHeadwind.slice(1)) {
+          if (activeEndKeys.size >= 2) break;
+          if (other.runwayId === best.runwayId) continue;
+          if (
+            angleDiffDeg(other.inboundHeadingDeg, best.inboundHeadingDeg) <=
+            PARALLEL_HEADING_TOLERANCE_DEG
+          ) {
+            activeEndKeys.add(other.key);
+            activeRunwayIds.add(other.runwayId);
+          }
+        }
+      }
+    }
+
+    this.lastActiveEndKeys = new Set(activeEndKeys);
+
+    for (const c of candidates) {
+      const isActive = activeEndKeys.has(c.key);
+      const isArr = confirmedArrivalKeys.has(c.key);
+      const isDep = confirmedDepartureKeys.has(c.key);
+      let role: ActiveRunwayRole = "standby";
+      if (isActive) {
+        if (isArr && isDep) role = "both";
+        else if (isArr) role = "arrival";
+        else if (isDep) role = "departure";
+        else role = "wind";
+      }
+      endsByKey[c.key] = {
+        runwayId: c.runwayId,
+        ident: c.ident,
+        active: isActive,
+        role,
+        arrivalCount: arrivalStats.get(c.key)?.count ?? 0,
+        departureCount: departureStats.get(c.key)?.count ?? 0,
+        headwindKt: c.headwindKt,
+        inboundHeadingDeg: c.inboundHeadingDeg,
+      };
+    }
+
+    const signature =
+      source === "none"
+        ? "none"
+        : `${source}:${Array.from(activeEndKeys)
+            .sort()
+            .map((k) => `${k}=${endsByKey[k]?.role}`)
+            .join("|")}`;
+
     return {
       endsByKey,
       activeRunwayIds,
       activeEndKeys,
-      signature: "empty",
-      source: "none",
+      signature,
+      source,
     };
   }
+}
 
-  // Extract METAR wind if directional and >= 3 kt
-  const windDir =
-    metar && !metar.rawWvrb && Number.isFinite(Number(metar.rawWdir))
-      ? normalizeDeg(Number(metar.rawWdir))
-      : null;
-  const windSpeed =
-    metar && Number.isFinite(Number(metar.rawWspd))
-      ? Number(metar.rawWspd)
-      : null;
-  const hasUsableWind =
-    windDir !== null && windSpeed !== null && windSpeed >= MIN_WIND_SPEED_KT;
-
-  type EndCandidate = {
-    key: string;
-    runwayId: string;
-    ident: string;
-    lat: number;
-    lon: number;
-    oppositeLat: number;
-    oppositeLon: number;
-    inboundHeadingDeg: number; // Direction aircraft fly when landing on this end (end -> oppositeEnd)
-    approachRayDeg: number; // Opposite of inboundHeadingDeg (extends outward from threshold)
-    lengthNm: number;
-    headwindKt: number | null;
-    arrivalScore: number;
-    arrivalCount: number;
-    departureScore: number;
-    departureCount: number;
-  };
-
-  const candidates: EndCandidate[] = [];
-
-  for (const runway of runways) {
-    const ends = (runway?.ends || []).filter(
-      (end: any) => Number.isFinite(end?.lat) && Number.isFinite(end?.lon),
-    );
-    if (ends.length < 2) continue;
-
-    const lengthNm = haversineNm(ends[0].lat, ends[0].lon, ends[1].lat, ends[1].lon);
-    for (let i = 0; i < 2; i += 1) {
-      const end = ends[i];
-      const opp = ends[i === 0 ? 1 : 0];
-      const inboundHeadingDeg = bearingDeg(end.lat, end.lon, opp.lat, opp.lon);
-      const approachRayDeg = normalizeDeg(inboundHeadingDeg + 180);
-      const headwindKt = hasUsableWind
-        ? windSpeed! * Math.cos(angleDiffDeg(windDir!, inboundHeadingDeg) * DEG_TO_RAD)
-        : null;
-      candidates.push({
-        key: runwayEndKey(runway.id, end.ident),
-        runwayId: String(runway.id ?? ""),
-        ident: String(end.ident ?? "").trim().toUpperCase(),
-        lat: end.lat,
-        lon: end.lon,
-        oppositeLat: opp.lat,
-        oppositeLon: opp.lon,
-        inboundHeadingDeg,
-        approachRayDeg,
-        lengthNm,
-        headwindKt,
-        arrivalScore: 0,
-        arrivalCount: 0,
-        departureScore: 0,
-        departureCount: 0,
-      });
-    }
-  }
-
-  // Score live airborne traffic against each runway end
-  for (const ac of aircraft) {
-    if (!ac || ac.onGround) continue;
-    const lat = Number(ac.lat);
-    const lon = Number(ac.lon);
-    const track = Number(ac.track);
-    const alt = Number(ac.altitude ?? ac.alt_baro);
-    const vr = Number(ac.baroRate ?? ac.baro_rate ?? 0);
-    if (
-      !Number.isFinite(lat) ||
-      !Number.isFinite(lon) ||
-      !Number.isFinite(track) ||
-      !Number.isFinite(alt) ||
-      alt < 150
-    ) {
-      continue;
-    }
-
-    // Find best arrival match for this aircraft (so parallel runways don't double-count one plane)
-    let bestArrival: { candidate: EndCandidate; weight: number } | null = null;
-    let bestDeparture: { candidate: EndCandidate; weight: number } | null = null;
-
-    for (const c of candidates) {
-      // Arrival check: aircraft is on approach ray (in front of threshold) flying inboundHeadingDeg
-      if (alt <= ARRIVAL_MAX_ALT_FT && (vr <= -120 || alt <= 3500)) {
-        const hdgErr = angleDiffDeg(track, c.inboundHeadingDeg);
-        if (hdgErr <= ARRIVAL_MAX_HDG_ERR_DEG) {
-          const { alongNm, xteNm } = projectOntoRayNm(lat, lon, c.lat, c.lon, c.approachRayDeg);
-          if (alongNm >= 0.2 && alongNm <= ARRIVAL_MAX_DIST_NM && xteNm <= ARRIVAL_MAX_XTE_NM) {
-            const weight =
-              (1 - xteNm / ARRIVAL_MAX_XTE_NM) * 0.55 +
-              (1 - hdgErr / ARRIVAL_MAX_HDG_ERR_DEG) * 0.25 +
-              (1 - alongNm / ARRIVAL_MAX_DIST_NM) * 0.2;
-            if (!bestArrival || weight > bestArrival.weight) {
-              bestArrival = { candidate: c, weight };
-            }
-          }
-        }
-      }
-
-      // Departure check: initial runway-heading climb-out right past the far end
-      // (before first SID/vector turn), rejecting strong tailwind runways.
-      if (
-        alt <= DEPARTURE_MAX_ALT_FT &&
-        vr >= DEPARTURE_MIN_VR_FPM &&
-        (c.headwindKt === null || c.headwindKt >= -MAX_DEPARTURE_TAILWIND_KT)
-      ) {
-        const hdgErr = angleDiffDeg(track, c.inboundHeadingDeg);
-        if (hdgErr <= DEPARTURE_MAX_HDG_ERR_DEG) {
-          const { alongNm, xteNm } = projectOntoRayNm(
-            lat,
-            lon,
-            c.oppositeLat,
-            c.oppositeLon,
-            c.inboundHeadingDeg,
-          );
-          if (alongNm >= 0.15 && alongNm <= DEPARTURE_MAX_DIST_NM && xteNm <= DEPARTURE_MAX_XTE_NM) {
-            const weight =
-              (1 - xteNm / DEPARTURE_MAX_XTE_NM) * 0.55 +
-              (1 - hdgErr / DEPARTURE_MAX_HDG_ERR_DEG) * 0.25 +
-              (1 - alongNm / DEPARTURE_MAX_DIST_NM) * 0.2;
-            if (!bestDeparture || weight > bestDeparture.weight) {
-              bestDeparture = { candidate: c, weight };
-            }
-          }
-        }
-      }
-    }
-
-    if (bestArrival) {
-      bestArrival.candidate.arrivalCount += 1;
-      bestArrival.candidate.arrivalScore += bestArrival.weight;
-    } else if (bestDeparture) {
-      bestDeparture.candidate.departureCount += 1;
-      bestDeparture.candidate.departureScore += bestDeparture.weight;
-    }
-  }
-
-  const trafficArrivals = candidates
-    .filter((c) => c.arrivalCount > 0)
-    .sort((a, b) => b.arrivalScore - a.arrivalScore);
-  const trafficDepartures = candidates
-    .filter((c) => c.departureCount > 0)
-    .sort((a, b) => b.departureScore - a.departureScore);
-
-  let source: "traffic" | "wind" | "none" = "none";
-
-  if (trafficArrivals.length > 0 || trafficDepartures.length > 0) {
-    source = "traffic";
-    // Mark confirmed traffic arrival ends (up to top 2)
-    for (const c of trafficArrivals.slice(0, 2)) {
-      activeEndKeys.add(c.key);
-      activeRunwayIds.add(c.runwayId);
-    }
-    // Mark confirmed departure ends (including same-direction mixed-use runways,
-    // while avoiding opposing-direction conflicts on the same runway)
-    for (const c of trafficDepartures.slice(0, 2)) {
-      if (activeEndKeys.has(c.key) || !activeRunwayIds.has(c.runwayId)) {
-        activeEndKeys.add(c.key);
-        activeRunwayIds.add(c.runwayId);
-      }
-    }
-  } else if (hasUsableWind) {
-    source = "wind";
-    const byHeadwind = [...candidates].sort((a, b) => {
-      const hwDiff = (b.headwindKt ?? -999) - (a.headwindKt ?? -999);
-      if (Math.abs(hwDiff) > 1.5) return hwDiff;
-      return b.lengthNm - a.lengthNm;
-    });
-    const best = byHeadwind[0];
-    if (best && (best.headwindKt ?? 0) > 0) {
-      activeEndKeys.add(best.key);
-      activeRunwayIds.add(best.runwayId);
-      // Include a parallel runway end with similar heading (e.g., 04L + 04R)
-      for (const other of byHeadwind.slice(1)) {
-        if (activeEndKeys.size >= 2) break;
-        if (other.runwayId === best.runwayId) continue;
-        if (angleDiffDeg(other.inboundHeadingDeg, best.inboundHeadingDeg) <= PARALLEL_HEADING_TOLERANCE_DEG) {
-          activeEndKeys.add(other.key);
-          activeRunwayIds.add(other.runwayId);
-        }
-      }
-    }
-  }
-
-  for (const c of candidates) {
-    const isActive = activeEndKeys.has(c.key);
-    let role: ActiveRunwayRole = "standby";
-    if (isActive) {
-      if (c.arrivalCount > 0 && c.departureCount > 0) role = "both";
-      else if (c.arrivalCount > 0) role = "arrival";
-      else if (c.departureCount > 0) role = "departure";
-      else role = "wind";
-    }
-    endsByKey[c.key] = {
-      runwayId: c.runwayId,
-      ident: c.ident,
-      active: isActive,
-      role,
-      arrivalCount: c.arrivalCount,
-      departureCount: c.departureCount,
-      headwindKt: c.headwindKt,
-      inboundHeadingDeg: c.inboundHeadingDeg,
-    };
-  }
-
-  const signature =
-    source === "none"
-      ? "none"
-      : `${source}:${Array.from(activeEndKeys)
-          .sort()
-          .map((k) => `${k}=${endsByKey[k]?.role}`)
-          .join("|")}`;
-
-  return {
-    endsByKey,
-    activeRunwayIds,
-    activeEndKeys,
-    signature,
-    source,
-  };
+/** Stateless convenience wrapper for one-shot evaluation / unit tests. */
+export function resolveActiveRunways(params: {
+  runwayMap: Record<string, any> | null | undefined;
+  aircraft?: readonly Record<string, any>[];
+  metar?: Record<string, any> | null;
+  airportElevationFt?: number | null;
+  nowMs?: number;
+}): ActiveRunwayAnalysis {
+  return new ActiveRunwayTracker().update(params);
 }
