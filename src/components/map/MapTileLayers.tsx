@@ -960,6 +960,7 @@ function attachLightTerrainCastShadowCanvas(
     !shouldApplyReadableTerrain(baseLayer) ||
     !map ||
     typeof map.containerPointToLatLng !== "function" ||
+    typeof L.imageOverlay !== "function" ||
     typeof window === "undefined"
   ) {
     return null;
@@ -968,28 +969,34 @@ function attachLightTerrainCastShadowCanvas(
   const container = map.getContainer?.();
   if (!container) return null;
 
-  const canvas = document.createElement("canvas");
-  canvas.className = "adsbao-terrain-cast-shadows";
-  canvas.style.position = "absolute";
-  canvas.style.inset = "0";
-  canvas.style.width = "100%";
-  canvas.style.height = "100%";
-  canvas.style.pointerEvents = "none";
-  canvas.style.mixBlendMode = "multiply";
-  canvas.style.zIndex = "240";
-  canvas.style.opacity = "0";
-  canvas.style.transition = "opacity 300ms ease";
-  container.appendChild(canvas);
-
-  const ctx = canvas.getContext("2d");
-  if (!ctx) {
-    canvas.remove();
-    return null;
+  // Dedicated Leaflet pane between tilePane (200) and overlayPane (400).
+  // Placing L.imageOverlay in a map pane makes pan, inertia, and zoom
+  // 100% GPU CSS-transformed in lockstep with the map at 0.00 ms/frame.
+  const paneName = "adsbaoTerrainCastShadowPane";
+  let pane = map.getPane?.(paneName);
+  if (!pane && typeof map.createPane === "function") {
+    pane = map.createPane(paneName);
   }
+  if (!pane) return null;
+  pane.style.zIndex = "240";
+  pane.style.pointerEvents = "none";
+  pane.style.mixBlendMode = "multiply";
 
   let stopped = false;
   let renderSeq = 0;
   let rebuildTimer = 0;
+  let activeOverlay: any = null;
+
+  const removeActiveOverlay = () => {
+    if (activeOverlay) {
+      try {
+        activeOverlay.remove();
+      } catch {
+        // Ignore teardown races
+      }
+      activeOverlay = null;
+    }
+  };
 
   const recomputeCastShadows = async () => {
     if (stopped) return;
@@ -998,30 +1005,38 @@ function attachLightTerrainCastShadowCanvas(
     const h = container.clientHeight || 0;
     const zoom = typeof map.getZoom === "function" ? map.getZoom() : 10;
     if (w < 64 || h < 64 || zoom < 6) {
-      canvas.style.opacity = "0";
+      removeActiveOverlay();
       return;
     }
 
-    // Use 2 zoom levels below Leaflet so even 4K viewports need only ~6-12 DEM tiles
+    // Overscan 30% beyond viewport so panning/zooming never exposes clipped edges
+    const overscanFrac = 0.3;
+    const ox = w * overscanFrac;
+    const oy = h * overscanFrac;
+    const nwLatLng = map.containerPointToLatLng([-ox, -oy]);
+    const seLatLng = map.containerPointToLatLng([w + ox, h + oy]);
+    const overlayBounds = L.latLngBounds(nwLatLng, seLatLng);
+
     const demZoom = Math.min(9, Math.max(6, Math.floor(zoom) - 2));
-    const gridW = 128;
-    const gridH = Math.max(72, Math.round((h / w) * gridW));
-    const pad = 24;
+    const gridW = 144;
+    const gridH = Math.max(80, Math.round(((h + oy * 2) / (w + ox * 2)) * gridW));
+    const pad = 22;
     const fullW = gridW + pad * 2;
     const fullH = gridH + pad * 2;
 
-    const cellPxX = w / gridW;
-    const cellPxY = h / gridH;
+    const totalPxW = w + ox * 2;
+    const totalPxH = h + oy * 2;
+    const cellPxX = totalPxW / gridW;
+    const cellPxY = totalPxH / gridH;
 
-    // Collect required DEM tiles covering the padded viewport
     const neededTiles = new Map<string, { x: number; y: number }>();
     const sampleCoords = new Array<{ tileKey: string; px: number; py: number }>(fullW * fullH);
     const nTiles = 2 ** demZoom;
 
     for (let gy = 0; gy < fullH; gy += 1) {
-      const sy = (gy - pad + 0.5) * cellPxY;
+      const sy = -oy + (gy - pad + 0.5) * cellPxY;
       for (let gx = 0; gx < fullW; gx += 1) {
-        const sx = (gx - pad + 0.5) * cellPxX;
+        const sx = -ox + (gx - pad + 0.5) * cellPxX;
         const ll = map.containerPointToLatLng([sx, sy]);
         const tp = latLonToTilePixel(ll.lat, ll.lng, demZoom);
         const wrappedX = ((tp.tileX % nTiles) + nTiles) % nTiles;
@@ -1034,11 +1049,7 @@ function attachLightTerrainCastShadowCanvas(
       }
     }
 
-    // Cap tile fan-out for safety
-    if (neededTiles.size > 40) {
-      canvas.style.opacity = "0";
-      return;
-    }
+    if (neededTiles.size > 48) return;
 
     const loadedTiles = new Map<string, Uint8ClampedArray>();
     await Promise.all(
@@ -1074,7 +1085,6 @@ function attachLightTerrainCastShadowCanvas(
       elevationDeg: sunParams.elevationDeg,
     });
 
-    // Write cropped viewport shadow grid into an offscreen RGBA ImageData
     const off = document.createElement("canvas");
     off.width = gridW;
     off.height = gridH;
@@ -1090,10 +1100,9 @@ function attachLightTerrainCastShadowCanvas(
         const s = fullShadow[srcRow + x];
         const o = (dstRow + x) * 4;
         if (s > 0.01) {
-          // Cool Rayleigh atmospheric shadow wash (blended via CSS multiply)
-          buf[o] = 28;
-          buf[o + 1] = 52;
-          buf[o + 2] = 94;
+          buf[o] = 30;
+          buf[o + 1] = 54;
+          buf[o + 2] = 92;
           buf[o + 3] = Math.round(s * sunParams.maxOpacity * 255);
         } else {
           buf[o + 3] = 0;
@@ -1102,51 +1111,56 @@ function attachLightTerrainCastShadowCanvas(
     }
     octx.putImageData(imgData, 0, 0);
 
-    // Draw smoothly upscaled onto the viewport canvas (static until next pan/zoom;
-    // uses high-quality bilinear upscaling instead of ctx.filter for 100% Safari support).
-    canvas.width = w;
-    canvas.height = h;
-    ctx.clearRect(0, 0, w, h);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(off, 0, 0, w, h);
-    canvas.style.opacity = "1";
+    const dataUrl = off.toDataURL("image/png");
+    if (stopped || seq !== renderSeq) return;
+
+    const nextOverlay = L.imageOverlay(dataUrl, overlayBounds, {
+      pane: paneName,
+      interactive: false,
+      opacity: 1,
+    });
+    nextOverlay.addTo(map);
+    // Keep previous overlay alive until next is mounted so there is zero blink
+    const prev = activeOverlay;
+    activeOverlay = nextOverlay;
+    if (prev) {
+      window.setTimeout(() => {
+        try {
+          prev.remove();
+        } catch {
+          // Ignore teardown races
+        }
+      }, 60);
+    }
   };
 
-  const scheduleRecompute = (delayMs = 220) => {
+  const scheduleRecompute = (delayMs = 240) => {
     window.clearTimeout(rebuildTimer);
     rebuildTimer = window.setTimeout(() => {
       void recomputeCastShadows();
     }, delayMs);
   };
 
-  const handleMoveStart = () => {
-    renderSeq += 1;
-    window.clearTimeout(rebuildTimer);
-    canvas.style.opacity = "0";
-  };
-
+  // Never hide on movestart/zoomstart: the L.imageOverlay stays 100% locked
+  // to the terrain via Leaflet's GPU CSS transform, then refreshes seamlessly
+  // after moveend/zoomend.
   const handleMoveEnd = () => {
-    scheduleRecompute(220);
+    scheduleRecompute(240);
   };
 
-  map.on?.("movestart", handleMoveStart);
-  map.on?.("zoomstart", handleMoveStart);
   map.on?.("moveend", handleMoveEnd);
   map.on?.("zoomend", handleMoveEnd);
   map.on?.("resize", handleMoveEnd);
 
-  scheduleRecompute(320);
+  scheduleRecompute(280);
 
   return () => {
     stopped = true;
     renderSeq += 1;
     window.clearTimeout(rebuildTimer);
-    map.off?.("movestart", handleMoveStart);
-    map.off?.("zoomstart", handleMoveStart);
     map.off?.("moveend", handleMoveEnd);
     map.off?.("zoomend", handleMoveEnd);
     map.off?.("resize", handleMoveEnd);
-    canvas.remove();
+    removeActiveOverlay();
   };
 }

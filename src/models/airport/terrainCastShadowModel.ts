@@ -68,7 +68,7 @@ export function resolveCastShadowSun(
   sun: SunPosition | null | undefined,
 ): ResolvedCastShadowSun {
   if (!sun || !Number.isFinite(sun.azimuthDeg) || !Number.isFinite(sun.elevationDeg)) {
-    return { azimuthDeg: 265, elevationDeg: 7.5, maxOpacity: 0.42 };
+    return { azimuthDeg: 265, elevationDeg: 7.5, maxOpacity: 0.25 };
   }
   const isDaytime = sun.elevationDeg > 2;
   const azimuthDeg = isDaytime ? ((sun.azimuthDeg % 360) + 360) % 360 : 265;
@@ -77,7 +77,7 @@ export function resolveCastShadowSun(
     ? Math.max(6, Math.min(18, sun.elevationDeg * 0.5))
     : 7.5;
   const lowSun = 1 - smoothstep(7, 18, elevationDeg);
-  const maxOpacity = 0.34 + lowSun * 0.12;
+  const maxOpacity = 0.19 + lowSun * 0.08;
   return { azimuthDeg, elevationDeg, maxOpacity };
 }
 
