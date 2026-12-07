@@ -24,8 +24,12 @@ import {
 } from "@/models/airport/atmosphericHazeModel";
 import {
   SUN_LIGHT_LAYER_ID,
+  TERRAIN_HILLSHADE_DETAIL_LAYER_ID,
+  TERRAIN_HILLSHADE_LAYER_ID,
+  resolveTerrainAtmosphericShading,
   type SunLightTint,
 } from "@/models/airport/sunLightModel";
+import type { SunPosition } from "@/models/airport/sunPositionModel";
 import {
   advanceHighwayParticle,
   extractHighwayPolylinesFromFeatures,
@@ -49,6 +53,7 @@ export default function MapTileLayers({
   atmosphericHaze = true,
   hazeDensity = 1,
   sunTint = null,
+  sunLight = null,
   onReadinessChange = null,
 }: Record<string, any>) {
   const map = useMapInstance();
@@ -57,6 +62,7 @@ export default function MapTileLayers({
   const atmosphericHazeRef = useRef(atmosphericHaze);
   const hazeDensityRef = useRef(hazeDensity);
   const sunTintRef = useRef<SunLightTint | null>(sunTint);
+  const sunLightRef = useRef<SunPosition | null>(sunLight);
   const hiddenSinceRef = useRef(0);
   const [resumeRevision, setResumeRevision] = useState(0);
 
@@ -139,6 +145,11 @@ export default function MapTileLayers({
             theme,
             selectionActiveRef.current,
           );
+          applyTerrainAtmosphericShading(
+            layerRef.current,
+            sunLightRef.current,
+            theme,
+          );
         } catch (error) {
           removeLayer(nextLayer, map);
           layerRef.current = null;
@@ -206,6 +217,11 @@ export default function MapTileLayers({
       );
     });
   }, [sunTint]);
+
+  useEffect(() => {
+    sunLightRef.current = sunLight;
+    applyTerrainAtmosphericShading(layerRef.current, sunLight, theme);
+  }, [sunLight, theme]);
 
   useEffect(() => {
     const refreshCurrentLayer = () => {
@@ -469,6 +485,33 @@ function applyToStyleLayer(layer, layerId: string, apply: (maplibreMap: any) => 
     return;
   }
   maplibreMap.once?.("style.load", run);
+}
+
+function applyTerrainAtmosphericShading(
+  layer: any,
+  sunLight: SunPosition | null,
+  theme: string,
+) {
+  const shading = resolveTerrainAtmosphericShading(sunLight, theme);
+  if (!shading) return;
+
+  applyToStyleLayer(layer, TERRAIN_HILLSHADE_LAYER_ID, (maplibreMap) => {
+    maplibreMap.setPaintProperty(TERRAIN_HILLSHADE_LAYER_ID, "hillshade-illumination-anchor", "map");
+    maplibreMap.setPaintProperty(TERRAIN_HILLSHADE_LAYER_ID, "hillshade-illumination-direction", shading.direction);
+    maplibreMap.setPaintProperty(TERRAIN_HILLSHADE_LAYER_ID, "hillshade-exaggeration", shading.exaggeration);
+    maplibreMap.setPaintProperty(TERRAIN_HILLSHADE_LAYER_ID, "hillshade-shadow-color", shading.shadowColor);
+    maplibreMap.setPaintProperty(TERRAIN_HILLSHADE_LAYER_ID, "hillshade-highlight-color", shading.highlightColor);
+    maplibreMap.setPaintProperty(TERRAIN_HILLSHADE_LAYER_ID, "hillshade-accent-color", shading.accentColor);
+  });
+
+  applyToStyleLayer(layer, TERRAIN_HILLSHADE_DETAIL_LAYER_ID, (maplibreMap) => {
+    maplibreMap.setPaintProperty(TERRAIN_HILLSHADE_DETAIL_LAYER_ID, "hillshade-illumination-anchor", "map");
+    maplibreMap.setPaintProperty(TERRAIN_HILLSHADE_DETAIL_LAYER_ID, "hillshade-illumination-direction", shading.detailDirection);
+    maplibreMap.setPaintProperty(TERRAIN_HILLSHADE_DETAIL_LAYER_ID, "hillshade-exaggeration", shading.exaggeration);
+    maplibreMap.setPaintProperty(TERRAIN_HILLSHADE_DETAIL_LAYER_ID, "hillshade-shadow-color", shading.detailShadowColor);
+    maplibreMap.setPaintProperty(TERRAIN_HILLSHADE_DETAIL_LAYER_ID, "hillshade-highlight-color", shading.detailHighlightColor);
+    maplibreMap.setPaintProperty(TERRAIN_HILLSHADE_DETAIL_LAYER_ID, "hillshade-accent-color", shading.detailAccentColor);
+  });
 }
 
 function guardMapLibreLayerLifecycle(layer: any) {

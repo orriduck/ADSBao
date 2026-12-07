@@ -12,6 +12,7 @@ import {
   resolveSunLight,
   resolveSunLightTint,
   resolveSunTimeOverride,
+  resolveTerrainAtmosphericShading,
 } from "@/models/airport/sunLightModel";
 
 const near = (actual: number, expected: number, tolerance: number, label: string) =>
@@ -107,4 +108,21 @@ test("sun light layer hides itself when there is nothing to tint", () => {
   assert.equal(off.layout.visibility, "none");
   const on = buildSunLightLayer(resolveSunLightTint(3, "light"));
   assert.equal(on.layout.visibility, "visible");
+});
+
+test("terrain atmospheric shading tracks sun azimuth and deepens Rayleigh shadow at low sun", () => {
+  assert.equal(resolveTerrainAtmosphericShading({ azimuthDeg: 240, elevationDeg: 10 }, "dark"), null);
+  assert.equal(resolveTerrainAtmosphericShading(null, "light"), null);
+
+  const noon = resolveTerrainAtmosphericShading({ azimuthDeg: 180, elevationDeg: 58 }, "light")!;
+  const golden = resolveTerrainAtmosphericShading({ azimuthDeg: 255, elevationDeg: 7 }, "light")!;
+
+  assert.equal(noon.direction, 180);
+  assert.equal(golden.direction, 255);
+  assert.ok(golden.exaggeration > noon.exaggeration, "low sun increases grazing relief");
+
+  const [, , nb, na] = noon.shadowColor.match(/[\d.]+/g)!.map(Number);
+  const [gr, , gb, ga] = golden.shadowColor.match(/[\d.]+/g)!.map(Number);
+  assert.ok(ga > na, "low sun casts deeper localized slope shadow");
+  assert.ok(gb > gr && gb > nb, "low sun shifts shadow toward Rayleigh cool blue");
 });
