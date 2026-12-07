@@ -26,8 +26,12 @@ import {
   SUN_LIGHT_LAYER_ID,
   type SunLightTint,
 } from "@/models/airport/sunLightModel";
+import {
+  NIGHT_TRAFFIC_GLINT_SPECS,
+  computeNightTrafficLayerOpacity,
+} from "@/models/airport/nightHighwayTrafficModel";
 
-const MAP_STYLE_THEME_REVISION = "muted-natural-v24";
+const MAP_STYLE_THEME_REVISION = "aerial-night-v25";
 const MAP_TILE_REBUILD_AFTER_HIDDEN_MS = 15_000;
 
 export default function MapTileLayers({
@@ -72,6 +76,7 @@ export default function MapTileLayers({
     let cancelled = false;
     let cleanupReadinessWatcher: (() => void) | null = null;
     let cleanupDarkRoadShields: (() => void) | null = null;
+    let cleanupNightTrafficLights: (() => void) | null = null;
     onReadinessChange?.({ ready: false, reason: "loading" });
 
     loadLocalizedMapStyle({
@@ -105,6 +110,10 @@ export default function MapTileLayers({
           layerRef.current.getContainer()?.classList.add("atc-tile-base");
           const maplibreMap = nextLayer.getMaplibreMap?.();
           cleanupDarkRoadShields = attachDarkRoadShieldImages(
+            maplibreMap,
+            theme,
+          );
+          cleanupNightTrafficLights = attachNightHighwayTrafficShimmer(
             maplibreMap,
             theme,
           );
@@ -143,6 +152,7 @@ export default function MapTileLayers({
       abort.abort();
       cleanupReadinessWatcher?.();
       cleanupDarkRoadShields?.();
+      cleanupNightTrafficLights?.();
       removeLayer(layerRef.current, map);
       layerRef.current = null;
     };
@@ -548,4 +558,51 @@ function hasWebGlContext() {
     canvas.getContext("webgl") ||
     canvas.getContext("experimental-webgl");
   return Boolean(context);
+}
+
+const NIGHT_TRAFFIC_SHIMMER_INTERVAL_MS = 110;
+
+function attachNightHighwayTrafficShimmer(maplibreMap: any, theme: string) {
+  if (
+    theme !== "dark" ||
+    !maplibreMap ||
+    typeof maplibreMap.setPaintProperty !== "function" ||
+    typeof window === "undefined"
+  ) {
+    return null;
+  }
+
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
+    return null;
+  }
+
+  const startedAt = performance.now();
+  let stopped = false;
+
+  const tick = () => {
+    if (stopped || document.visibilityState === "hidden") return;
+    if (typeof maplibreMap.isStyleLoaded === "function" && !maplibreMap.isStyleLoaded()) {
+      return;
+    }
+    const elapsedSec = (performance.now() - startedAt) / 1000;
+    for (const spec of NIGHT_TRAFFIC_GLINT_SPECS) {
+      try {
+        if (maplibreMap.getLayer?.(spec.id)) {
+          maplibreMap.setPaintProperty(
+            spec.id,
+            "line-opacity",
+            computeNightTrafficLayerOpacity(spec, elapsedSec),
+          );
+        }
+      } catch {
+        // Ignore transient style swaps / teardown races
+      }
+    }
+  };
+
+  const intervalId = window.setInterval(tick, NIGHT_TRAFFIC_SHIMMER_INTERVAL_MS);
+  return () => {
+    stopped = true;
+    window.clearInterval(intervalId);
+  };
 }

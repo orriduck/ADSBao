@@ -8,6 +8,7 @@ import {
   normalizeMapLabelLevel,
   type MapLabelLevel,
 } from "@/models/airport/mapLabelLevelModel";
+import { injectNightAerialLightLayers } from "@/models/airport/nightHighwayTrafficModel";
 
 const DEFAULT_BASE_LAYER = "terrain";
 
@@ -168,27 +169,27 @@ type StandardDetailPalette = {
 const STANDARD_DETAIL_PALETTES: Record<"dark" | "light", StandardDetailPalette> =
   Object.freeze({
     dark: Object.freeze({
-      background: "#14171a",
-      building: "#20252b",
-      buildingOutline: "#2b323a",
-      buildingOpacity: 0.82,
-      water: "#0d1824",
-      landuse: "#19241e",
-      landuseOpacity: 0.68,
-      landcover: "#16211b",
-      landcoverOpacity: 0.56,
-      motorway: "#473c2a",
-      motorwayCasing: "#2b2419",
+      background: "#0b0e14",
+      building: "#1a2029",
+      buildingOutline: "#252d39",
+      buildingOpacity: 0.84,
+      water: "#050a12",
+      landuse: "#0e1613",
+      landuseOpacity: 0.66,
+      landcover: "#0b1210",
+      landcoverOpacity: 0.54,
+      motorway: "#8a6130",
+      motorwayCasing: "#2c1e0e",
       motorwayOpacity: 1,
-      motorwayCasingOpacity: 0.92,
-      road: "#2b3038",
-      roadCasing: "#1c2026",
-      roadOpacity: 1,
-      roadCasingOpacity: 0.85,
-      minorRoad: "#20242a",
-      minorRoadCasing: "#15181d",
-      minorRoadOpacity: 0.9,
-      minorRoadCasingOpacity: 0.65,
+      motorwayCasingOpacity: 0.94,
+      road: "#35322f",
+      roadCasing: "#17191f",
+      roadOpacity: 0.96,
+      roadCasingOpacity: 0.86,
+      minorRoad: "#1b1f27",
+      minorRoadCasing: "#101319",
+      minorRoadOpacity: 0.85,
+      minorRoadCasingOpacity: 0.6,
     }),
     light: Object.freeze({
       background: "#f3f4f2",
@@ -218,45 +219,45 @@ const STANDARD_DETAIL_PALETTES: Record<"dark" | "light", StandardDetailPalette> 
 const READABLE_TERRAIN_PALETTES: Record<"dark" | "light", TerrainPalette> =
   Object.freeze({
     dark: Object.freeze({
-      background: "#14171a",
-      water: "#0d1824",
-      waterLabel: "#5d7b96",
-      waterLabelHalo: "#0d1824",
-      terrain: "#19241e",
-      terrainOpacity: 0.68,
-      terrainSecondary: "#16211b",
-      terrainSecondaryOpacity: 0.56,
-      residential: "#181b1f",
-      building: "#20252b",
-      buildingOutline: "#2b323a",
-      motorway: "#473c2a",
-      motorwayCasing: "#2b2419",
+      background: "#0b0e14",
+      water: "#050a12",
+      waterLabel: "#53728f",
+      waterLabelHalo: "#050a12",
+      terrain: "#0e1613",
+      terrainOpacity: 0.66,
+      terrainSecondary: "#0b1210",
+      terrainSecondaryOpacity: 0.54,
+      residential: "#12161d",
+      building: "#1a2029",
+      buildingOutline: "#252d39",
+      motorway: "#8a6130",
+      motorwayCasing: "#2c1e0e",
       motorwayOpacity: 1,
-      motorwayCasingOpacity: 0.92,
-      road: "#2b3038",
-      roadCasing: "#1c2026",
-      roadOpacity: 1,
-      roadCasingOpacity: 0.85,
-      minorRoad: "#20242a",
-      minorRoadCasing: "#15181d",
-      minorRoadOpacity: 0.9,
-      minorRoadCasingOpacity: 0.65,
-      roadLabel: "#8a929c",
-      roadLabelHalo: "#14171a",
-      roadLabelOpacity: 0.68,
-      aeroway: "#242930",
-      aerowayOpacity: 0.78,
-      boundary: "#4f5862",
-      boundaryOpacity: 0.38,
-      label: "#d4d8dd",
-      labelHalo: "#14171a",
+      motorwayCasingOpacity: 0.94,
+      road: "#35322f",
+      roadCasing: "#17191f",
+      roadOpacity: 0.96,
+      roadCasingOpacity: 0.86,
+      minorRoad: "#1b1f27",
+      minorRoadCasing: "#101319",
+      minorRoadOpacity: 0.85,
+      minorRoadCasingOpacity: 0.6,
+      roadLabel: "#8c95a3",
+      roadLabelHalo: "#0b0e14",
+      roadLabelOpacity: 0.66,
+      aeroway: "#1d232c",
+      aerowayOpacity: 0.8,
+      boundary: "#47515c",
+      boundaryOpacity: 0.34,
+      label: "#c8d1dc",
+      labelHalo: "#090c11",
       hillshadeExaggeration: 1,
-      hillshadeShadow: "rgba(5, 9, 12, 0.62)",
-      hillshadeHighlight: "rgba(176, 196, 182, 0.17)",
-      hillshadeAccent: "rgba(92, 118, 104, 0.10)",
-      hillshadeDetailShadow: "rgba(5, 9, 12, 0.34)",
-      hillshadeDetailHighlight: "rgba(176, 196, 182, 0.09)",
-      hillshadeDetailAccent: "rgba(92, 118, 104, 0.06)",
+      hillshadeShadow: "rgba(2, 5, 10, 0.70)",
+      hillshadeHighlight: "rgba(148, 174, 168, 0.13)",
+      hillshadeAccent: "rgba(74, 102, 96, 0.08)",
+      hillshadeDetailShadow: "rgba(2, 5, 10, 0.38)",
+      hillshadeDetailHighlight: "rgba(148, 174, 168, 0.07)",
+      hillshadeDetailAccent: "rgba(74, 102, 96, 0.05)",
     }),
     light: Object.freeze({
       background: "#f3f4f2",
@@ -783,7 +784,7 @@ export function buildReadableTerrainMapLibreStyle(
       ? READABLE_TERRAIN_PALETTES.light
       : READABLE_TERRAIN_PALETTES.dark;
 
-  return {
+  const styled = {
     ...style,
     sources: injectReadableTerrainSources(style.sources || {}),
     layers: injectReadableTerrainLayers(style.layers.map((layer) => {
@@ -791,6 +792,8 @@ export function buildReadableTerrainMapLibreStyle(
       return paint ? { ...layer, paint } : layer;
     }), style, palette),
   };
+
+  return injectNightAerialLightLayers(styled, { theme });
 }
 
 // ── Standard detail processing ────────────────────────────────────
@@ -808,7 +811,7 @@ export function buildStandardDetailMapLibreStyle(
       ? STANDARD_DETAIL_PALETTES.light
       : STANDARD_DETAIL_PALETTES.dark;
 
-  return {
+  const styled = {
     ...style,
     layers: injectStandardDetailLayers(
       style.layers.map((layer) => {
@@ -824,6 +827,8 @@ export function buildStandardDetailMapLibreStyle(
       palette,
     ),
   };
+
+  return injectNightAerialLightLayers(styled, { theme });
 }
 
 const STANDARD_DETAIL_LAYER_IDS = Object.freeze([
