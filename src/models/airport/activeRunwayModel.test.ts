@@ -61,10 +61,10 @@ test("infers active arrival runway from two aligned descending aircraft on glide
   assert.equal(result.activeEndKeys.has(key33L), false);
 });
 
-test("single distant descending aircraft does not override wind until second aircraft or short final confirms", () => {
+test("does not fabricate wind-guessed active runways before traffic confirms", () => {
   const tracker = new ActiveRunwayTracker();
   const t0 = 1_000_000;
-  // Single aircraft 9 NM out: weak evidence, falls back to wind
+  // Single aircraft 9 NM out: weak evidence, must stay "none" instead of guessing from wind
   const r1 = tracker.update({
     runwayMap: SAMPLE_RUNWAY_MAP,
     aircraft: [
@@ -78,10 +78,11 @@ test("single distant descending aircraft does not override wind until second air
         onGround: false,
       },
     ],
-    metar: { rawWdir: 330, rawWspd: 10, rawWvrb: false },
+    metar: { rawWdir: 160, rawWspd: 7, rawWvrb: false },
     nowMs: t0,
   });
-  assert.equal(r1.source, "wind");
+  assert.equal(r1.source, "none");
+  assert.equal(r1.activeEndKeys.size, 0);
 
   // Two minutes later a second aircraft descends along the same 04R glideslope -> consensus!
   const r2 = tracker.update({
@@ -97,11 +98,73 @@ test("single distant descending aircraft does not override wind until second air
         onGround: false,
       },
     ],
-    metar: { rawWdir: 330, rawWspd: 10, rawWvrb: false },
+    metar: { rawWdir: 160, rawWspd: 7, rawWvrb: false },
     nowMs: t0 + 120_000,
   });
   assert.equal(r2.source, "traffic");
   assert.equal(r2.activeEndKeys.has(runwayEndKey("04R-22L", "04R")), true);
+});
+
+test("uses geomRate and delta-altitude fallback when baroRate is null", () => {
+  // Reproduces live adsb.fi transponders (e.g. BAW239 on 22L final) that omit baro_rate
+  const geomResult = resolveActiveRunways({
+    runwayMap: SAMPLE_RUNWAY_MAP,
+    aircraft: [
+      {
+        icao24: "BAW239",
+        lat: 42.456,
+        lon: -70.937,
+        track: 206,
+        altitude: 1800,
+        baroRate: null,
+        geomRate: -960,
+        onGround: false,
+      },
+    ],
+    metar: { rawWdir: 160, rawWspd: 7, rawWvrb: false },
+  });
+  const key22L = runwayEndKey("04R-22L", "22L");
+  assert.equal(geomResult.source, "traffic");
+  assert.equal(geomResult.activeEndKeys.has(key22L), true);
+  assert.equal(geomResult.endsByKey[key22L].role, "arrival");
+
+  // When both baroRate and geomRate are absent, infer descent from consecutive altitude frames
+  const tracker = new ActiveRunwayTracker();
+  const t0 = 5_000_000;
+  tracker.update({
+    runwayMap: SAMPLE_RUNWAY_MAP,
+    aircraft: [
+      {
+        icao24: "NVR001",
+        lat: 42.468,
+        lon: -70.929,
+        track: 206,
+        altitude: 2000,
+        baroRate: null,
+        geomRate: null,
+        onGround: false,
+      },
+    ],
+    nowMs: t0,
+  });
+  const deltaResult = tracker.update({
+    runwayMap: SAMPLE_RUNWAY_MAP,
+    aircraft: [
+      {
+        icao24: "NVR001",
+        lat: 42.456,
+        lon: -70.937,
+        track: 206,
+        altitude: 1800,
+        baroRate: null,
+        geomRate: null,
+        onGround: false,
+      },
+    ],
+    nowMs: t0 + 15_000,
+  });
+  assert.equal(deltaResult.source, "traffic");
+  assert.equal(deltaResult.activeEndKeys.has(key22L), true);
 });
 
 test("confirms departure runway from ground-to-air liftoff and retains memory during lulls", () => {
