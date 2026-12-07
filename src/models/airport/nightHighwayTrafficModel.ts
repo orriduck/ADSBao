@@ -23,6 +23,7 @@ export type HighwayLightParticle = {
   streakLenPx: number;
   widthPx: number;
   alpha: number;
+  ageSec: number;
 };
 
 export type SampledRoadPose = {
@@ -36,7 +37,13 @@ export type SampledRoadPose = {
 const MIN_POLYLINE_PX = 28;
 const MAX_POLYLINES = 260;
 const MAX_PARTICLES = 240;
-const EDGE_FADE_PX = 16;
+const EDGE_FADE_PX = 28;
+const SPAWN_FADE_SEC = 0.65;
+
+function smoothstep(t: number): number {
+  const c = Math.max(0, Math.min(1, t));
+  return c * c * (3 - 2 * c);
+}
 
 export function isHighwayMotorwayLayer(layer: Record<string, any> | null | undefined): boolean {
   if (!layer || layer.type !== "line") return false;
@@ -167,6 +174,7 @@ export function spawnHighwayParticles(
       streakLenPx: kind === "head" ? 13 + rand() * 7 : 10 + rand() * 5,
       widthPx: kind === "head" ? 5.5 + rand() * 2.5 : 4.8 + rand() * 2.0,
       alpha: kind === "head" ? 0.52 + rand() * 0.34 : 0.44 + rand() * 0.32,
+      ageSec: 0,
     });
 
     // Occasional tight 2-car platoon for organic highway flow
@@ -185,6 +193,7 @@ export function spawnHighwayParticles(
         streakLenPx: kind === "head" ? 12 + rand() * 6 : 9 + rand() * 5,
         widthPx: kind === "head" ? 5.0 + rand() * 2.2 : 4.4 + rand() * 1.8,
         alpha: kind === "head" ? 0.45 + rand() * 0.32 : 0.38 + rand() * 0.28,
+        ageSec: 0,
       });
     }
   }
@@ -198,10 +207,15 @@ export function advanceHighwayParticle(
   dtSec: number,
 ): void {
   if (polyLength <= 0 || dtSec <= 0) return;
+  particle.ageSec += dtSec;
   let next = particle.distancePx + particle.direction * particle.speedPxPerSec * dtSec;
   if (next > polyLength) next %= polyLength;
   if (next < 0) next = polyLength + (next % polyLength);
   particle.distancePx = next;
+}
+
+export function particleSpawnFade(particle: HighwayLightParticle): number {
+  return smoothstep(particle.ageSec / SPAWN_FADE_SEC);
 }
 
 export function samplePolylinePose(
@@ -230,8 +244,9 @@ export function samplePolylinePose(
   const dy = p1.y - p0.y;
   const len = Math.hypot(dx, dy) || 1;
 
+  const fadeWindowPx = Math.min(EDGE_FADE_PX, totalLen * 0.3);
   const distToEdge = Math.min(clamped, totalLen - clamped);
-  const edgeFade = Math.min(1, distToEdge / EDGE_FADE_PX);
+  const edgeFade = fadeWindowPx > 0 ? smoothstep(distToEdge / fadeWindowPx) : 1;
 
   return {
     x,

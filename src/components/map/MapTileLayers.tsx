@@ -30,6 +30,7 @@ import {
   advanceHighwayParticle,
   extractHighwayPolylinesFromFeatures,
   isHighwayMotorwayLayer,
+  particleSpawnFade,
   samplePolylinePose,
   spawnHighwayParticles,
   type HighwayLightParticle,
@@ -669,6 +670,8 @@ function attachNightHighwayTrafficCanvas(map: any, maplibreMap: any, theme: stri
   canvas.style.pointerEvents = "none";
   // Above tilePane (200), below overlayPane (400), runways, and aircraft
   canvas.style.zIndex = "250";
+  canvas.style.opacity = "0";
+  canvas.style.transition = "opacity 240ms ease";
   container.appendChild(canvas);
 
   const ctx = canvas.getContext("2d");
@@ -733,9 +736,11 @@ function attachNightHighwayTrafficCanvas(map: any, maplibreMap: any, theme: stri
         return { x: pt.x, y: pt.y };
       });
       particles = spawnHighwayParticles(polylines, zoom);
+      canvas.style.opacity = particles.length > 0 ? "1" : "0";
     } catch {
       polylines = [];
       particles = [];
+      canvas.style.opacity = "0";
     }
   };
 
@@ -746,11 +751,12 @@ function attachNightHighwayTrafficCanvas(map: any, maplibreMap: any, theme: stri
 
   const handleMoveStart = () => {
     isInteracting = true;
-    clearCanvas();
+    canvas.style.opacity = "0";
   };
 
   const handleMoveEnd = () => {
     isInteracting = false;
+    clearCanvas();
     scheduleRebuild(160);
   };
 
@@ -788,8 +794,8 @@ function attachNightHighwayTrafficCanvas(map: any, maplibreMap: any, theme: stri
       if (!poly) continue;
       advanceHighwayParticle(p, poly.totalLen, dtSec);
       const pose = samplePolylinePose(poly, p.distancePx);
-      const alpha = p.alpha * pose.edgeFade;
-      if (alpha <= 0.02) continue;
+      const alpha = p.alpha * pose.edgeFade * particleSpawnFade(p);
+      if (alpha <= 0.015) continue;
 
       // Orient sprite along actual travel direction along the highway
       const travelDx = pose.dx * p.direction;
