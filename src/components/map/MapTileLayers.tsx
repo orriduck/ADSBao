@@ -31,6 +31,13 @@ import {
 } from "@/models/airport/sunLightModel";
 import type { SunPosition } from "@/models/airport/sunPositionModel";
 import {
+  TERRARIUM_TILE_URL_TEMPLATE,
+  computeTerrainCastShadowField,
+  decodeTerrariumElevationMeters,
+  latLonToTilePixel,
+  resolveCastShadowSun,
+} from "@/models/airport/terrainCastShadowModel";
+import {
   advanceHighwayParticle,
   extractHighwayPolylinesFromFeatures,
   isHighwayMotorwayLayer,
@@ -89,6 +96,7 @@ export default function MapTileLayers({
     let cleanupReadinessWatcher: (() => void) | null = null;
     let cleanupDarkRoadShields: (() => void) | null = null;
     let cleanupNightTrafficLights: (() => void) | null = null;
+    let cleanupTerrainCastShadows: (() => void) | null = null;
     onReadinessChange?.({ ready: false, reason: "loading" });
 
     loadLocalizedMapStyle({
@@ -129,6 +137,12 @@ export default function MapTileLayers({
             map,
             maplibreMap,
             theme,
+          );
+          cleanupTerrainCastShadows = attachLightTerrainCastShadowCanvas(
+            map,
+            theme,
+            baseLayer,
+            sunLightRef,
           );
           if (
             maplibreMap &&
@@ -171,6 +185,7 @@ export default function MapTileLayers({
       cleanupReadinessWatcher?.();
       cleanupDarkRoadShields?.();
       cleanupNightTrafficLights?.();
+      cleanupTerrainCastShadows?.();
       removeLayer(layerRef.current, map);
       layerRef.current = null;
     };
@@ -887,6 +902,250 @@ function attachNightHighwayTrafficCanvas(map: any, maplibreMap: any, theme: stri
     map.off?.("zoomend", handleMoveEnd);
     map.off?.("resize", handleMoveEnd);
     maplibreMap.off?.("idle", handleIdle);
+    canvas.remove();
+  };
+}
+
+const MAX_DEM_TILE_CACHE = 48;
+const demTileCache = new Map<string, Uint8ClampedArray>();
+
+function loadTerrariumTilePixels(z: number, x: number, y: number): Promise<Uint8ClampedArray | null> {
+  const key = `${z}/${x}/${y}`;
+  const cached = demTileCache.get(key);
+  if (cached) return Promise.resolve(cached);
+
+  const url = TERRARIUM_TILE_URL_TEMPLATE
+    .replace("{z}", String(z))
+    .replace("{x}", String(x))
+    .replace("{y}", String(y));
+
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      try {
+        const off = document.createElement("canvas");
+        off.width = 256;
+        off.height = 256;
+        const octx = off.getContext("2d");
+        if (!octx) {
+          resolve(null);
+          return;
+        }
+        octx.drawImage(img, 0, 0, 256, 256);
+        const pixels = octx.getImageData(0, 0, 256, 256).data;
+        if (demTileCache.size >= MAX_DEM_TILE_CACHE) {
+          const oldest = demTileCache.keys().next().value;
+          if (oldest) demTileCache.delete(oldest);
+        }
+        demTileCache.set(key, pixels);
+        resolve(pixels);
+      } catch {
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+
+function attachLightTerrainCastShadowCanvas(
+  map: any,
+  theme: string,
+  baseLayer: string,
+  sunLightRef: { current: SunPosition | null },
+) {
+  if (
+    !isLightMapTheme(theme) ||
+    !shouldApplyReadableTerrain(baseLayer) ||
+    !map ||
+    typeof map.containerPointToLatLng !== "function" ||
+    typeof window === "undefined"
+  ) {
+    return null;
+  }
+
+  const container = map.getContainer?.();
+  if (!container) return null;
+
+  const canvas = document.createElement("canvas");
+  canvas.className = "adsbao-terrain-cast-shadows";
+  canvas.style.position = "absolute";
+  canvas.style.inset = "0";
+  canvas.style.width = "100%";
+  canvas.style.height = "100%";
+  canvas.style.pointerEvents = "none";
+  canvas.style.mixBlendMode = "multiply";
+  canvas.style.zIndex = "240";
+  canvas.style.opacity = "0";
+  canvas.style.transition = "opacity 300ms ease";
+  container.appendChild(canvas);
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    canvas.remove();
+    return null;
+  }
+
+  let stopped = false;
+  let renderSeq = 0;
+  let rebuildTimer = 0;
+
+  const recomputeCastShadows = async () => {
+    if (stopped) return;
+    const seq = ++renderSeq;
+    const w = container.clientWidth || 0;
+    const h = container.clientHeight || 0;
+    const zoom = typeof map.getZoom === "function" ? map.getZoom() : 10;
+    if (w < 64 || h < 64 || zoom < 6) {
+      canvas.style.opacity = "0";
+      return;
+    }
+
+    const demZoom = Math.min(10, Math.max(7, Math.floor(zoom) - 1));
+    const gridW = 168;
+    const gridH = Math.max(84, Math.round((h / w) * gridW));
+    const pad = 28;
+    const fullW = gridW + pad * 2;
+    const fullH = gridH + pad * 2;
+
+    const cellPxX = w / gridW;
+    const cellPxY = h / gridH;
+
+    // Collect required DEM tiles covering the padded viewport
+    const neededTiles = new Map<string, { x: number; y: number }>();
+    const sampleCoords = new Array<{ tileKey: string; px: number; py: number }>(fullW * fullH);
+    const nTiles = 2 ** demZoom;
+
+    for (let gy = 0; gy < fullH; gy += 1) {
+      const sy = (gy - pad + 0.5) * cellPxY;
+      for (let gx = 0; gx < fullW; gx += 1) {
+        const sx = (gx - pad + 0.5) * cellPxX;
+        const ll = map.containerPointToLatLng([sx, sy]);
+        const tp = latLonToTilePixel(ll.lat, ll.lng, demZoom);
+        const wrappedX = ((tp.tileX % nTiles) + nTiles) % nTiles;
+        const clampedY = Math.max(0, Math.min(nTiles - 1, tp.tileY));
+        const tileKey = `${demZoom}/${wrappedX}/${clampedY}`;
+        if (!neededTiles.has(tileKey)) {
+          neededTiles.set(tileKey, { x: wrappedX, y: clampedY });
+        }
+        sampleCoords[gy * fullW + gx] = { tileKey, px: tp.px, py: tp.py };
+      }
+    }
+
+    // Cap tile fan-out for safety
+    if (neededTiles.size > 24) {
+      canvas.style.opacity = "0";
+      return;
+    }
+
+    const loadedTiles = new Map<string, Uint8ClampedArray>();
+    await Promise.all(
+      Array.from(neededTiles.entries()).map(async ([key, { x, y }]) => {
+        const pixels = await loadTerrariumTilePixels(demZoom, x, y);
+        if (pixels) loadedTiles.set(key, pixels);
+      }),
+    );
+
+    if (stopped || seq !== renderSeq || loadedTiles.size === 0) return;
+
+    const elevations = new Float32Array(fullW * fullH);
+    for (let i = 0; i < sampleCoords.length; i += 1) {
+      const sc = sampleCoords[i];
+      const pixels = loadedTiles.get(sc.tileKey);
+      if (!pixels) continue;
+      const idx = (sc.py * 256 + sc.px) * 4;
+      elevations[i] = decodeTerrariumElevationMeters(pixels[idx], pixels[idx + 1], pixels[idx + 2]);
+    }
+
+    const center = map.getCenter?.() || { lat: 37.6 };
+    const metersPerScreenPx =
+      (156543.03392 * Math.cos((center.lat * Math.PI) / 180)) / 2 ** zoom;
+    const metersPerGridCell = metersPerScreenPx * ((cellPxX + cellPxY) * 0.5);
+
+    const sunParams = resolveCastShadowSun(sunLightRef.current);
+    const fullShadow = computeTerrainCastShadowField({
+      elevations,
+      width: fullW,
+      height: fullH,
+      metersPerPixel: metersPerGridCell,
+      azimuthDeg: sunParams.azimuthDeg,
+      elevationDeg: sunParams.elevationDeg,
+    });
+
+    // Write cropped viewport shadow grid into an offscreen RGBA ImageData
+    const off = document.createElement("canvas");
+    off.width = gridW;
+    off.height = gridH;
+    const octx = off.getContext("2d");
+    if (!octx) return;
+    const imgData = octx.createImageData(gridW, gridH);
+    const buf = imgData.data;
+
+    for (let y = 0; y < gridH; y += 1) {
+      const srcRow = (y + pad) * fullW + pad;
+      const dstRow = y * gridW;
+      for (let x = 0; x < gridW; x += 1) {
+        const s = fullShadow[srcRow + x];
+        const o = (dstRow + x) * 4;
+        if (s > 0.01) {
+          // Cool Rayleigh atmospheric shadow wash (blended via CSS multiply)
+          buf[o] = 28;
+          buf[o + 1] = 52;
+          buf[o + 2] = 94;
+          buf[o + 3] = Math.round(s * sunParams.maxOpacity * 255);
+        } else {
+          buf[o + 3] = 0;
+        }
+      }
+    }
+    octx.putImageData(imgData, 0, 0);
+
+    // Draw softly upscaled onto the viewport canvas (static until next pan/zoom!)
+    canvas.width = w;
+    canvas.height = h;
+    ctx.clearRect(0, 0, w, h);
+    ctx.save();
+    ctx.filter = "blur(7px)";
+    ctx.drawImage(off, -10, -10, w + 20, h + 20);
+    ctx.restore();
+    canvas.style.opacity = "1";
+  };
+
+  const scheduleRecompute = (delayMs = 220) => {
+    window.clearTimeout(rebuildTimer);
+    rebuildTimer = window.setTimeout(() => {
+      void recomputeCastShadows();
+    }, delayMs);
+  };
+
+  const handleMoveStart = () => {
+    renderSeq += 1;
+    window.clearTimeout(rebuildTimer);
+    canvas.style.opacity = "0";
+  };
+
+  const handleMoveEnd = () => {
+    scheduleRecompute(220);
+  };
+
+  map.on?.("movestart", handleMoveStart);
+  map.on?.("zoomstart", handleMoveStart);
+  map.on?.("moveend", handleMoveEnd);
+  map.on?.("zoomend", handleMoveEnd);
+  map.on?.("resize", handleMoveEnd);
+
+  scheduleRecompute(320);
+
+  return () => {
+    stopped = true;
+    renderSeq += 1;
+    window.clearTimeout(rebuildTimer);
+    map.off?.("movestart", handleMoveStart);
+    map.off?.("zoomstart", handleMoveStart);
+    map.off?.("moveend", handleMoveEnd);
+    map.off?.("zoomend", handleMoveEnd);
+    map.off?.("resize", handleMoveEnd);
     canvas.remove();
   };
 }
