@@ -33,9 +33,9 @@ export type SampledRoadPose = {
   edgeFade: number; // 0..1 smooth fade near polyline ends
 };
 
-const MIN_POLYLINE_PX = 32;
-const MAX_POLYLINES = 220;
-const MAX_PARTICLES = 135;
+const MIN_POLYLINE_PX = 28;
+const MAX_POLYLINES = 260;
+const MAX_PARTICLES = 240;
 const EDGE_FADE_PX = 16;
 
 export function isHighwayMotorwayLayer(layer: Record<string, any> | null | undefined): boolean {
@@ -136,7 +136,7 @@ export function spawnHighwayParticles(
 
   const targetCount = Math.min(
     MAX_PARTICLES,
-    Math.max(24, Math.round(totalLength / 68)),
+    Math.max(40, Math.round(totalLength / 38)),
   );
   const zoomSpeedScale = Math.max(0.55, Math.min(1.5, (zoom - 7.5) * 0.22));
   const particles: HighwayLightParticle[] = [];
@@ -170,7 +170,7 @@ export function spawnHighwayParticles(
     });
 
     // Occasional tight 2-car platoon for organic highway flow
-    if (i + 1 < targetCount && rand() < 0.26 && poly.totalLen > 60) {
+    if (i + 1 < targetCount && rand() < 0.4 && poly.totalLen > 50) {
       i += 1;
       const offset = (9 + rand() * 14) * -direction;
       let followDist = baseDist + offset;

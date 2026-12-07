@@ -584,7 +584,7 @@ function createDirectionalCarLightSprite(kind: "head" | "tail") {
 
   if (kind === "head") {
     const ox = 14;
-    // 1. Soft forward-throwing conical headlight beam (+X)
+    // 1. Soft forward-throwing conical warm-yellow headlight beam (+X)
     ctx.save();
     ctx.beginPath();
     ctx.moveTo(ox, cy - 1.4);
@@ -593,20 +593,20 @@ function createDirectionalCarLightSprite(kind: "head" | "tail") {
     ctx.lineTo(ox, cy + 1.4);
     ctx.closePath();
     const beamGrad = ctx.createLinearGradient(ox, cy, w - 2, cy);
-    beamGrad.addColorStop(0, "rgba(255, 244, 210, 0.58)");
-    beamGrad.addColorStop(0.35, "rgba(255, 224, 152, 0.26)");
-    beamGrad.addColorStop(0.75, "rgba(255, 198, 108, 0.08)");
-    beamGrad.addColorStop(1, "rgba(255, 190, 96, 0)");
+    beamGrad.addColorStop(0, "rgba(255, 206, 74, 0.62)");
+    beamGrad.addColorStop(0.35, "rgba(255, 182, 46, 0.30)");
+    beamGrad.addColorStop(0.75, "rgba(245, 148, 24, 0.10)");
+    beamGrad.addColorStop(1, "rgba(235, 132, 16, 0)");
     ctx.fillStyle = beamGrad;
     ctx.fill();
     ctx.restore();
 
-    // 2. Soft radial ambient bloom around the lamp source
+    // 2. Soft radial warm-amber bloom around the lamp source
     const haloGrad = ctx.createRadialGradient(ox + 1.5, cy, 0.5, ox + 1.5, cy, 8.5);
-    haloGrad.addColorStop(0, "rgba(255, 250, 232, 0.92)");
-    haloGrad.addColorStop(0.28, "rgba(255, 230, 168, 0.42)");
-    haloGrad.addColorStop(0.65, "rgba(255, 200, 118, 0.10)");
-    haloGrad.addColorStop(1, "rgba(255, 190, 96, 0)");
+    haloGrad.addColorStop(0, "rgba(255, 220, 108, 0.94)");
+    haloGrad.addColorStop(0.28, "rgba(255, 188, 52, 0.46)");
+    haloGrad.addColorStop(0.65, "rgba(245, 146, 22, 0.12)");
+    haloGrad.addColorStop(1, "rgba(235, 132, 16, 0)");
     ctx.fillStyle = haloGrad;
     ctx.fillRect(0, 0, w, h);
   } else {
