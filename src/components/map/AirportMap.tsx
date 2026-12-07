@@ -1188,6 +1188,7 @@ export default function AirportMap({
             atmosphericHaze={showAtmosphericHaze}
             hazeDensity={hazeDensity}
             sunTint={sunTint}
+            sunLight={sunLight}
             onReadinessChange={handleMapTileReadinessChange}
           />
           <AirspaceLayer
