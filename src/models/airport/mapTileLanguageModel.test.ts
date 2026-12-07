@@ -480,18 +480,18 @@ import { MAP_LABEL_LEVEL_IDS } from "@/models/airport/mapLabelLevelModel";
   // High-altitude night aerial palette: obsidian earth, warm sodium motorways,
   // muted streetlamp arterials, pitch pine parks, ink-navy water.
   assert.equal(layerById.water.paint["fill-color"], "#050a12");
-  assert.equal(layerById.road_motorway.paint["line-color"], "#8a6130");
-  assert.equal(layerById.road_motorway.paint["line-opacity"], 1);
+  assert.equal(layerById.road_motorway.paint["line-color"], "#3c2f1f");
+  assert.equal(layerById.road_motorway.paint["line-opacity"], 0.94);
   assert.equal(
     layerById["highway-secondary-tertiary"].paint["line-color"],
-    "#35322f",
+    "#24272d",
   );
-  assert.equal(layerById.road_residential.paint["line-color"], "#1b1f27");
-  assert.equal(layerById.road_residential.paint["line-opacity"], 0.85);
-  assert.equal(layerById["tunnel-motorway"].paint["line-color"], "#8a6130");
+  assert.equal(layerById.road_residential.paint["line-color"], "#171a20");
+  assert.equal(layerById.road_residential.paint["line-opacity"], 0.78);
+  assert.equal(layerById["tunnel-motorway"].paint["line-color"], "#3c2f1f");
   assert.equal(
     layerById["bridge-motorway-casing"].paint["line-color"],
-    "#2c1e0e",
+    "#1b150e",
   );
 }
 
@@ -517,10 +517,10 @@ import { MAP_LABEL_LEVEL_IDS } from "@/models/airport/mapLabelLevelModel";
   assert.equal(layerById.background.paint["background-color"], "#0b0e14");
   assert.equal(layerById.landcover_forest.paint["fill-color"], "#0e1613");
   assert.equal(layerById.landcover_forest.paint["fill-opacity"], 0.66);
-  assert.equal(layerById.highway_primary.paint["line-color"], "#35322f");
-  assert.equal(layerById.highway_primary.paint["line-opacity"], 0.96);
-  assert.equal(layerById.road_service.paint["line-color"], "#1b1f27");
-  assert.equal(layerById.road_service.paint["line-opacity"], 0.85);
+  assert.equal(layerById.highway_primary.paint["line-color"], "#24272d");
+  assert.equal(layerById.highway_primary.paint["line-opacity"], 0.9);
+  assert.equal(layerById.road_service.paint["line-color"], "#171a20");
+  assert.equal(layerById.road_service.paint["line-opacity"], 0.78);
 }
 
 // Standard and Terrain must agree on geography without changing source data

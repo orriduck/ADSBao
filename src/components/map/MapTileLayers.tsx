@@ -27,11 +27,16 @@ import {
   type SunLightTint,
 } from "@/models/airport/sunLightModel";
 import {
-  NIGHT_TRAFFIC_GLINT_SPECS,
-  computeNightTrafficLayerOpacity,
+  advanceHighwayParticle,
+  extractHighwayPolylinesFromFeatures,
+  isHighwayMotorwayLayer,
+  samplePolylinePosition,
+  spawnHighwayParticles,
+  type HighwayLightParticle,
+  type HighwayPolyline,
 } from "@/models/airport/nightHighwayTrafficModel";
 
-const MAP_STYLE_THEME_REVISION = "aerial-night-v25";
+const MAP_STYLE_THEME_REVISION = "aerial-night-v26";
 const MAP_TILE_REBUILD_AFTER_HIDDEN_MS = 15_000;
 
 export default function MapTileLayers({
@@ -113,7 +118,8 @@ export default function MapTileLayers({
             maplibreMap,
             theme,
           );
-          cleanupNightTrafficLights = attachNightHighwayTrafficShimmer(
+          cleanupNightTrafficLights = attachNightHighwayTrafficCanvas(
+            map,
             maplibreMap,
             theme,
           );
@@ -560,13 +566,32 @@ function hasWebGlContext() {
   return Boolean(context);
 }
 
-const NIGHT_TRAFFIC_SHIMMER_INTERVAL_MS = 110;
+const NIGHT_TRAFFIC_FRAME_MS = 33; // ~30 fps cap — < 0.15 ms/frame on standalone 2D canvas
 
-function attachNightHighwayTrafficShimmer(maplibreMap: any, theme: string) {
+function createTrafficLightSprite(innerColor: string, outerColor: string) {
+  const size = 16;
+  const sprite = document.createElement("canvas");
+  sprite.width = size;
+  sprite.height = size;
+  const ctx = sprite.getContext("2d");
+  if (!ctx) return sprite;
+  const half = size / 2;
+  const grad = ctx.createRadialGradient(half, half, 0.5, half, half, half);
+  grad.addColorStop(0, innerColor);
+  grad.addColorStop(0.35, outerColor);
+  grad.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  return sprite;
+}
+
+function attachNightHighwayTrafficCanvas(map: any, maplibreMap: any, theme: string) {
   if (
     theme !== "dark" ||
+    !map ||
     !maplibreMap ||
-    typeof maplibreMap.setPaintProperty !== "function" ||
+    typeof maplibreMap.queryRenderedFeatures !== "function" ||
+    typeof maplibreMap.project !== "function" ||
     typeof window === "undefined"
   ) {
     return null;
@@ -576,33 +601,171 @@ function attachNightHighwayTrafficShimmer(maplibreMap: any, theme: string) {
     return null;
   }
 
-  const startedAt = performance.now();
-  let stopped = false;
+  const container = map.getContainer?.();
+  if (!container) return null;
 
-  const tick = () => {
-    if (stopped || document.visibilityState === "hidden") return;
-    if (typeof maplibreMap.isStyleLoaded === "function" && !maplibreMap.isStyleLoaded()) {
-      return;
-    }
-    const elapsedSec = (performance.now() - startedAt) / 1000;
-    for (const spec of NIGHT_TRAFFIC_GLINT_SPECS) {
-      try {
-        if (maplibreMap.getLayer?.(spec.id)) {
-          maplibreMap.setPaintProperty(
-            spec.id,
-            "line-opacity",
-            computeNightTrafficLayerOpacity(spec, elapsedSec),
-          );
-        }
-      } catch {
-        // Ignore transient style swaps / teardown races
-      }
+  const canvas = document.createElement("canvas");
+  canvas.className = "adsbao-night-highway-traffic";
+  canvas.style.position = "absolute";
+  canvas.style.inset = "0";
+  canvas.style.width = "100%";
+  canvas.style.height = "100%";
+  canvas.style.pointerEvents = "none";
+  // Above tilePane (200), below overlayPane (400), runways, and aircraft
+  canvas.style.zIndex = "250";
+  container.appendChild(canvas);
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    canvas.remove();
+    return null;
+  }
+
+  const headSprite = createTrafficLightSprite("rgba(255, 248, 224, 0.95)", "rgba(255, 226, 155, 0.32)");
+  const tailSprite = createTrafficLightSprite("rgba(255, 118, 72, 0.92)", "rgba(255, 68, 42, 0.28)");
+
+  let polylines: HighwayPolyline[] = [];
+  let particles: HighwayLightParticle[] = [];
+  let isInteracting = false;
+  let stopped = false;
+  let rafId = 0;
+  let lastFrameMs = 0;
+  let rebuildTimer = 0;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  const syncCanvasSize = () => {
+    const w = container.clientWidth || 0;
+    const h = container.clientHeight || 0;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const targetW = Math.max(1, Math.round(w * dpr));
+    const targetH = Math.max(1, Math.round(h * dpr));
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
     }
   };
 
-  const intervalId = window.setInterval(tick, NIGHT_TRAFFIC_SHIMMER_INTERVAL_MS);
+  const clearCanvas = () => {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  };
+
+  const rebuildTraffic = () => {
+    if (stopped || isInteracting) return;
+    syncCanvasSize();
+    const zoom = typeof map.getZoom === "function" ? map.getZoom() : 11;
+    if (zoom < 9) {
+      polylines = [];
+      particles = [];
+      clearCanvas();
+      return;
+    }
+    try {
+      const styleLayers = maplibreMap.getStyle?.()?.layers || [];
+      const motorwayLayerIds = styleLayers
+        .filter((layer: any) => isHighwayMotorwayLayer(layer))
+        .map((layer: any) => layer.id);
+      if (!motorwayLayerIds.length) return;
+
+      const features = maplibreMap.queryRenderedFeatures(undefined, {
+        layers: motorwayLayerIds,
+      });
+      polylines = extractHighwayPolylinesFromFeatures(features || [], (lngLat) => {
+        const pt = maplibreMap.project(lngLat);
+        return { x: pt.x, y: pt.y };
+      });
+      particles = spawnHighwayParticles(polylines, zoom);
+    } catch {
+      polylines = [];
+      particles = [];
+    }
+  };
+
+  const scheduleRebuild = (delayMs = 180) => {
+    window.clearTimeout(rebuildTimer);
+    rebuildTimer = window.setTimeout(rebuildTraffic, delayMs);
+  };
+
+  const handleMoveStart = () => {
+    isInteracting = true;
+    clearCanvas();
+  };
+
+  const handleMoveEnd = () => {
+    isInteracting = false;
+    scheduleRebuild(160);
+  };
+
+  const handleIdle = () => {
+    if (!isInteracting && particles.length === 0) {
+      scheduleRebuild(80);
+    }
+  };
+
+  const renderLoop = (nowMs: number) => {
+    if (stopped) return;
+    rafId = window.requestAnimationFrame(renderLoop);
+
+    if (
+      isInteracting ||
+      document.visibilityState === "hidden" ||
+      particles.length === 0
+    ) {
+      lastFrameMs = nowMs;
+      return;
+    }
+
+    const elapsedMs = nowMs - lastFrameMs;
+    if (elapsedMs < NIGHT_TRAFFIC_FRAME_MS) return;
+    const dtSec = Math.min(0.12, Math.max(0.001, elapsedMs / 1000));
+    lastFrameMs = nowMs;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
+    ctx.globalCompositeOperation = "lighter";
+
+    for (let i = 0; i < particles.length; i += 1) {
+      const p = particles[i];
+      const poly = polylines[p.polyIndex];
+      if (!poly) continue;
+      advanceHighwayParticle(p, poly.totalLen, dtSec);
+      const pos = samplePolylinePosition(poly, p.distancePx, p.laneOffsetPx);
+      const diameter = p.sizePx * 5.2;
+      const radius = diameter * 0.5;
+      ctx.globalAlpha = p.alpha;
+      ctx.drawImage(
+        p.kind === "head" ? headSprite : tailSprite,
+        pos.x - radius,
+        pos.y - radius,
+        diameter,
+        diameter,
+      );
+    }
+
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+  };
+
+  map.on?.("movestart", handleMoveStart);
+  map.on?.("zoomstart", handleMoveStart);
+  map.on?.("moveend", handleMoveEnd);
+  map.on?.("zoomend", handleMoveEnd);
+  map.on?.("resize", handleMoveEnd);
+  maplibreMap.on?.("idle", handleIdle);
+
+  scheduleRebuild(400);
+  rafId = window.requestAnimationFrame(renderLoop);
+
   return () => {
     stopped = true;
-    window.clearInterval(intervalId);
+    window.cancelAnimationFrame(rafId);
+    window.clearTimeout(rebuildTimer);
+    map.off?.("movestart", handleMoveStart);
+    map.off?.("zoomstart", handleMoveStart);
+    map.off?.("moveend", handleMoveEnd);
+    map.off?.("zoomend", handleMoveEnd);
+    map.off?.("resize", handleMoveEnd);
+    maplibreMap.off?.("idle", handleIdle);
+    canvas.remove();
   };
 }
