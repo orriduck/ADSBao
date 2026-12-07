@@ -5,7 +5,7 @@ import {
   buildHighwayPolyline,
   extractHighwayPolylinesFromFeatures,
   isHighwayMotorwayLayer,
-  samplePolylinePosition,
+  samplePolylinePose,
   spawnHighwayParticles,
 } from "@/models/airport/nightHighwayTrafficModel";
 
@@ -72,9 +72,12 @@ test("extracts motorway polylines and moves particles smoothly along curves", ()
   advanceHighwayParticle(p, polylines[0].totalLen, 1.0);
   assert.notEqual(p.distancePx, before);
 
-  const pos = samplePolylinePosition(polylines[0], 100, 0);
-  assert.equal(Math.round(pos.x), 100);
-  assert.equal(Math.round(pos.y), 0);
+  const pose = samplePolylinePose(polylines[0], 100);
+  assert.equal(Math.round(pose.x), 100);
+  assert.equal(Math.round(pose.y), 0);
+  assert.equal(Math.round(pose.dx), 1);
+  assert.equal(Math.round(pose.dy), 0);
+  assert.equal(pose.edgeFade, 1);
 });
 
 test("buildHighwayPolyline ignores tiny road fragments", () => {

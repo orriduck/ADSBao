@@ -1,9 +1,10 @@
 // Lightweight screen-space highway traffic particle model for night mode.
 //
-// Extracts visible motorway / trunk polylines ONCE when the map settles,
-// spawns a sparse set of headlights (warm-white) and taillights (ruby-amber),
-// and advances them smoothly along real road curves on a standalone 2D canvas
-// with ZERO MapLibre repaints.
+// Extracts visible motorway / trunk polylines ONCE when the map settles
+// (projected via Leaflet's `latLngToContainerPoint` for exact 1:1 road
+// alignment), spawns a sparse set of headlights (warm-white) and taillights
+// (ruby-amber), and draws crisp tiny tangent-aligned light streaks gliding
+// strictly along real highway curves with ZERO MapLibre repaints.
 
 export type ScreenPoint = { x: number; y: number };
 
@@ -19,23 +20,39 @@ export type HighwayLightParticle = {
   speedPxPerSec: number;
   direction: 1 | -1;
   kind: "head" | "tail";
-  sizePx: number;
+  streakLenPx: number;
+  widthPx: number;
   alpha: number;
-  laneOffsetPx: number;
 };
 
-const MIN_POLYLINE_PX = 28;
+export type SampledRoadPose = {
+  x: number;
+  y: number;
+  dx: number; // unit tangent x
+  dy: number; // unit tangent y
+  edgeFade: number; // 0..1 smooth fade near polyline ends
+};
+
+const MIN_POLYLINE_PX = 36;
 const MAX_POLYLINES = 180;
-const MAX_PARTICLES = 56;
+const MAX_PARTICLES = 54;
+const EDGE_FADE_PX = 14;
 
 export function isHighwayMotorwayLayer(layer: Record<string, any> | null | undefined): boolean {
   if (!layer || layer.type !== "line") return false;
   const id = String(layer.id || "").toLowerCase();
   const srcLayer = String(layer["source-layer"] || "").toLowerCase();
-  if (id.includes("casing") || id.includes("label") || id.includes("name") || id.includes("shield")) {
+  if (
+    id.includes("casing") ||
+    id.includes("label") ||
+    id.includes("name") ||
+    id.includes("shield") ||
+    id.includes("tunnel") ||
+    id.includes("link") ||
+    id.includes("ramp")
+  ) {
     return false;
   }
-  if (id.includes("tunnel")) return false;
   if (srcLayer === "transportation") {
     return id.includes("motorway") || id.includes("trunk");
   }
@@ -66,7 +83,7 @@ export function extractHighwayPolylinesFromFeatures(
   for (const feature of features) {
     if (polylines.length >= MAX_POLYLINES) break;
     const props = feature?.properties || {};
-    if (props.brunnel === "tunnel") continue;
+    if (props.brunnel === "tunnel" || props.ramp === 1) continue;
     const cls = String(props.class || "").toLowerCase();
     if (cls && cls !== "motorway" && cls !== "trunk") continue;
 
@@ -94,7 +111,6 @@ export function extractHighwayPolylinesFromFeatures(
       const poly = buildHighwayPolyline(projected);
       if (!poly) continue;
 
-      // Deduplicate overlapping tile segments by quantized endpoints
       const first = poly.points[0];
       const last = poly.points[poly.points.length - 1];
       const key = `${Math.round(first.x / 6)},${Math.round(first.y / 6)}-${Math.round(last.x / 6)},${Math.round(last.y / 6)}`;
@@ -118,15 +134,13 @@ export function spawnHighwayParticles(
   const totalLength = polylines.reduce((sum, p) => sum + p.totalLen, 0);
   if (totalLength < MIN_POLYLINE_PX) return [];
 
-  // Keep traffic intentionally sparse — pinprick lights gliding along darkened highways
   const targetCount = Math.min(
     MAX_PARTICLES,
     Math.max(10, Math.round(totalLength / 150)),
   );
-  const zoomSpeedScale = Math.max(0.55, Math.min(1.6, (zoom - 7) * 0.22));
+  const zoomSpeedScale = Math.max(0.55, Math.min(1.5, (zoom - 7.5) * 0.22));
   const particles: HighwayLightParticle[] = [];
 
-  // Build weighted cumulative picker by polyline length so longer highways get proportional traffic
   const cumWeights: number[] = [];
   let acc = 0;
   for (const p of polylines) {
@@ -145,12 +159,12 @@ export function spawnHighwayParticles(
     particles.push({
       polyIndex,
       distancePx: rand() * poly.totalLen,
-      speedPxPerSec: (14 + rand() * 18) * zoomSpeedScale,
+      speedPxPerSec: (15 + rand() * 17) * zoomSpeedScale,
       direction,
       kind,
-      sizePx: kind === "head" ? 1.5 + rand() * 0.7 : 1.4 + rand() * 0.6,
-      alpha: kind === "head" ? 0.55 + rand() * 0.35 : 0.45 + rand() * 0.35,
-      laneOffsetPx: direction === 1 ? 1.15 : -1.15,
+      streakLenPx: kind === "head" ? 4.5 + rand() * 3.5 : 3.8 + rand() * 2.8,
+      widthPx: kind === "head" ? 1.5 : 1.35,
+      alpha: kind === "head" ? 0.65 + rand() * 0.3 : 0.52 + rand() * 0.3,
     });
   }
 
@@ -169,15 +183,13 @@ export function advanceHighwayParticle(
   particle.distancePx = next;
 }
 
-export function samplePolylinePosition(
+export function samplePolylinePose(
   poly: HighwayPolyline,
   distancePx: number,
-  laneOffsetPx = 0,
-): ScreenPoint {
+): SampledRoadPose {
   const clamped = Math.max(0, Math.min(poly.totalLen, distancePx));
-  const { points, cumDist } = poly;
+  const { points, cumDist, totalLen } = poly;
 
-  // Binary search for segment containing clamped distance
   let lo = 0;
   let hi = cumDist.length - 2;
   while (lo < hi) {
@@ -193,14 +205,18 @@ export function samplePolylinePosition(
   const p1 = points[lo + 1];
   const x = p0.x + (p1.x - p0.x) * t;
   const y = p0.y + (p1.y - p0.y) * t;
-
-  if (laneOffsetPx === 0) return { x, y };
   const dx = p1.x - p0.x;
   const dy = p1.y - p0.y;
   const len = Math.hypot(dx, dy) || 1;
-  // Perpendicular right-hand normal
+
+  const distToEdge = Math.min(clamped, totalLen - clamped);
+  const edgeFade = Math.min(1, distToEdge / EDGE_FADE_PX);
+
   return {
-    x: x + (-dy / len) * laneOffsetPx,
-    y: y + (dx / len) * laneOffsetPx,
+    x,
+    y,
+    dx: dx / len,
+    dy: dy / len,
+    edgeFade,
   };
 }
