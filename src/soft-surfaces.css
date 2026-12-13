@@ -7680,19 +7680,20 @@ button.sidebar-telemetry-pill:hover {
 
 /* ==========================================================================
    FAA NAS STATUS OPERATIONAL ADVISORY STRIP
-   Monochrome Apple HIG row aligned to the exact 18px card grid & 10px radius
-   of .sidebar-telemetry-pill; hidden (null) under normal airport operations.
+   Compact monochrome Apple HIG pill aligned to the 18px card keyline with
+   clear vertical breathing room; hidden (null) under normal operations.
    ========================================================================== */
 .airport-nas-notice {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    gap: 5px;
+    width: fit-content;
+    max-width: calc(100% - 36px);
     min-width: 0;
-    min-height: 30px;
-    margin: 4px 18px 2px;
-    padding: 0 10px;
-    border-radius: 10px;
+    min-height: 26px;
+    margin: 10px 18px 4px;
+    padding: 3px 9px;
+    border-radius: 9px;
     border: 1px solid transparent;
     background: var(--soft-icon-surface);
     font-size: 11.5px;
@@ -7702,14 +7703,6 @@ button.sidebar-telemetry-pill:hover {
 
 .airport-nas-notice[data-severity="high"] {
     border-color: color-mix(in srgb, var(--soft-reading-ink) 18%, transparent);
-}
-
-.airport-nas-notice__lead {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    min-width: 0;
-    flex: 1 1 auto;
 }
 
 .airport-nas-notice__icon {
@@ -7728,13 +7721,10 @@ button.sidebar-telemetry-pill:hover {
     color: var(--soft-reading-ink);
 }
 
-.airport-nas-notice__reason {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-weight: 400;
+.airport-nas-notice__sep {
+    flex: none;
     color: var(--soft-faint);
+    opacity: 0.7;
 }
 
 .airport-nas-notice__metric {
@@ -7744,7 +7734,21 @@ button.sidebar-telemetry-pill:hover {
     color: var(--soft-reading-ink);
 }
 
+.airport-nas-notice__reason {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 400;
+    color: var(--soft-faint);
+}
+
 .mobile-sheet-header-stack > .airport-nas-notice {
-    margin: 0;
-    min-height: 32px;
+    margin: 6px 12px 8px;
+    max-width: calc(100% - 24px);
+}
+
+.mobile-secondary-sheet .mobile-sheet-header-stack > .airport-nas-notice {
+    margin: 0 0 10px;
+    max-width: 100%;
 }

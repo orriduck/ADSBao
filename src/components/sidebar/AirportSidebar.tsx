@@ -119,26 +119,34 @@ export default function AirportSidebar({
           .filter(Boolean)
           .join(" · ")}
       >
-        <span className="airport-nas-notice__lead">
-          <NasIcon
-            size={12}
-            strokeWidth={2}
-            className="airport-nas-notice__icon"
-            aria-hidden="true"
-          />
-          <span className="airport-nas-notice__label">
-            {primaryNasSummary.label}
-          </span>
-          {primaryNasSummary.detail ? (
-            <span className="airport-nas-notice__reason">
-              · {primaryNasSummary.detail}
-            </span>
-          ) : null}
+        <NasIcon
+          size={12}
+          strokeWidth={2}
+          className="airport-nas-notice__icon"
+          aria-hidden="true"
+        />
+        <span className="airport-nas-notice__label">
+          {primaryNasSummary.label}
         </span>
         {primaryNasSummary.metric ? (
-          <span className="airport-nas-notice__metric tabular-nums">
-            {primaryNasSummary.metric}
-          </span>
+          <>
+            <span className="airport-nas-notice__sep" aria-hidden="true">
+              ·
+            </span>
+            <span className="airport-nas-notice__metric tabular-nums">
+              {primaryNasSummary.metric}
+            </span>
+          </>
+        ) : null}
+        {primaryNasSummary.detail ? (
+          <>
+            <span className="airport-nas-notice__sep" aria-hidden="true">
+              ·
+            </span>
+            <span className="airport-nas-notice__reason">
+              {primaryNasSummary.detail}
+            </span>
+          </>
         ) : null}
       </div>
     ) : null;
