@@ -1,11 +1,15 @@
 // Smooth, Apple-restrained light/dark theme transition using the View Transitions
 // API (radial clip-path reveal from the click origin), with rapid-toggle safety,
-// atomic React/MutationObserver paint alignment, a graceful CSS fade fallback,
-// and full prefers-reduced-motion compliance.
+// zero-freeze transition gating for heavy WebGL/map subscribers, a graceful CSS
+// fade fallback, and full prefers-reduced-motion compliance.
+import {
+  pauseGlassBend,
+  resumeGlassBend,
+} from "@/components/ui/glass-solid/glassBend";
 
-const RADIAL_DURATION_MS = 480;
+const RADIAL_DURATION_MS = 420;
 const RADIAL_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
-const FADE_FALLBACK_MS = 300;
+const FADE_FALLBACK_MS = 280;
 const POINTER_ORIGIN_FRESH_MS = 1_500;
 
 type PointerOrigin = { x: number; y: number; at: number };
@@ -20,7 +24,70 @@ let pointerTrackingInstalled = false;
 let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
 let activeTransition: ViewTransitionLike | null = null;
 let activeAnimation: Animation | null = null;
+let pausedVideos: HTMLVideoElement[] = [];
 let transitionSeq = 0;
+const idleCallbacks = new Set<() => void>();
+
+export function isThemeTransitionActive(): boolean {
+  return activeTransition !== null || fallbackTimer !== null;
+}
+
+/**
+ * Defers heavy work (e.g., MapLibre WebGL style swaps / 10-layer map React
+ * re-renders) until an active theme transition settles so mobile GPUs keep a
+ * locked 60fps radial sweep instead of freezing mid-transition.
+ */
+export function whenThemeTransitionIdle(callback: () => void): () => void {
+  if (!isThemeTransitionActive()) {
+    callback();
+    return () => {};
+  }
+  idleCallbacks.add(callback);
+  return () => {
+    idleCallbacks.delete(callback);
+  };
+}
+
+function flushIdleCallbacks() {
+  if (idleCallbacks.size === 0) return;
+  const queued = Array.from(idleCallbacks);
+  idleCallbacks.clear();
+  for (const cb of queued) {
+    try {
+      cb();
+    } catch {
+      // Isolate subscriber errors during post-transition flush
+    }
+  }
+}
+
+function pauseActiveVideosForTransition() {
+  if (typeof document === "undefined" || typeof document.querySelectorAll !== "function") {
+    return;
+  }
+  const videos = document.querySelectorAll("video");
+  for (const video of videos) {
+    if (!video.paused && !video.ended) {
+      try {
+        video.pause();
+        pausedVideos.push(video);
+      } catch {
+        // Ignore unpausable media elements
+      }
+    }
+  }
+}
+
+function resumePausedVideos() {
+  if (pausedVideos.length === 0) return;
+  const toResume = pausedVideos;
+  pausedVideos = [];
+  for (const video of toResume) {
+    if (video.isConnected) {
+      void video.play().catch(() => {});
+    }
+  }
+}
 
 function installPointerOriginTracker() {
   if (pointerTrackingInstalled || typeof window === "undefined") return;
@@ -62,15 +129,6 @@ export function prefersReducedThemeMotion(): boolean {
 
 export function ensureThemePointerTracking(): void {
   installPointerOriginTracker();
-}
-
-function waitForNextFrame(): Promise<void> {
-  if (typeof window === "undefined" || typeof window.requestAnimationFrame !== "function") {
-    return Promise.resolve();
-  }
-  return new Promise((resolve) => {
-    window.requestAnimationFrame(() => resolve());
-  });
 }
 
 function cancelInFlightTransition() {
@@ -129,21 +187,24 @@ export function runThemeTransition({
       window.innerWidth,
       window.innerHeight,
     );
+    pauseGlassBend();
+    pauseActiveVideosForTransition();
     root.dataset.themeTransition = "radial";
     let transition: ViewTransitionLike | null = null;
     try {
-      transition = startViewTransition.call(document, async () => {
+      // Synchronous callback: captures ::view-transition-new(root) immediately
+      // without stalling the screen on async frames or heavy WebGL map rebuilds.
+      transition = startViewTransition.call(document, () => {
         apply();
-        // Yield one animation frame so React state (closed dropdown, swapped
-        // sun/moon icon) and MutationObserver-driven map overlays (aircraft,
-        // runway markings) commit before ::view-transition-new(root) snapshots.
-        await waitForNextFrame();
       });
     } catch {
       if (seq === transitionSeq && root.dataset.themeTransition === "radial") {
         delete root.dataset.themeTransition;
       }
+      resumeGlassBend();
+      resumePausedVideos();
       apply();
+      flushIdleCallbacks();
       return;
     }
 
@@ -151,6 +212,9 @@ export function runThemeTransition({
       if (seq === transitionSeq && root.dataset.themeTransition === "radial") {
         delete root.dataset.themeTransition;
       }
+      resumeGlassBend();
+      resumePausedVideos();
+      flushIdleCallbacks();
       return;
     }
 
@@ -165,7 +229,6 @@ export function runThemeTransition({
               `circle(0px at ${x}px ${y}px)`,
               `circle(${Math.ceil(maxRadius)}px at ${x}px ${y}px)`,
             ],
-            opacity: [0.92, 1],
           },
           {
             duration: RADIAL_DURATION_MS,
@@ -185,12 +248,16 @@ export function runThemeTransition({
       if (root.dataset.themeTransition === "radial") {
         delete root.dataset.themeTransition;
       }
+      resumeGlassBend();
+      resumePausedVideos();
+      flushIdleCallbacks();
     });
     return;
   }
 
   // Graceful fallback for browsers without View Transitions API
   if (fallbackTimer !== null) clearTimeout(fallbackTimer);
+  pauseGlassBend();
   root.dataset.themeTransition = "fade";
   apply();
   fallbackTimer = setTimeout(() => {
@@ -198,5 +265,7 @@ export function runThemeTransition({
     if (root.dataset.themeTransition === "fade") {
       delete root.dataset.themeTransition;
     }
+    resumeGlassBend();
+    flushIdleCallbacks();
   }, FADE_FALLBACK_MS);
 }

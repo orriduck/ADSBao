@@ -58,6 +58,7 @@ import {
 } from "@/mechanisms/canvas/aircraftSpriteCache";
 import { recordAircraftCanvasFrame } from "@/mechanisms/canvas/aircraftCanvasPerfMonitor";
 import { resolveAircraftCanvasDpr } from "@/mechanisms/canvas/aircraftCanvasResolution";
+import { isThemeTransitionActive } from "@/mechanisms/theme/themeTransition";
 import {
   createAircraftSizer,
   resolveAircraftHitRadiusPx,
@@ -455,7 +456,7 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
     const ctx = this._ctx;
     const b = this._bounds;
     const map = this._map;
-    if (!ctx || !b || !map || map._animatingZoom) return;
+    if (!ctx || !b || !map || map._animatingZoom || isThemeTransitionActive()) return;
     const t0 =
       typeof performance !== "undefined" ? performance.now() : Date.now();
     const size = b.getSize();

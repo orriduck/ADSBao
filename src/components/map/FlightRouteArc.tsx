@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
+import { whenThemeTransitionIdle } from "@/mechanisms/theme/themeTransition";
 import { useMapInstance } from "./MapContext";
 import { AIRPORT_MAP_PANES } from "@/config/airportMap";
 import { resolveDocumentTheme } from "@/models/airport/airportMapModel";
@@ -81,15 +82,23 @@ export default function FlightRouteArc({
   useEffect(() => {
     if (theme) return undefined;
     setDocumentTheme(getCurrentTheme());
+    let cancelDeferred: (() => void) | null = null;
     const observer = new MutationObserver(() => {
       const next = getCurrentTheme();
-      setDocumentTheme((current) => (current === next ? current : next));
+      cancelDeferred?.();
+      cancelDeferred = whenThemeTransitionIdle(() => {
+        cancelDeferred = null;
+        setDocumentTheme((current) => (current === next ? current : next));
+      });
     });
     observer.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ["data-theme"],
     });
-    return () => observer.disconnect();
+    return () => {
+      cancelDeferred?.();
+      observer.disconnect();
+    };
   }, [theme]);
 
   useEffect(() => {

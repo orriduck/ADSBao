@@ -9,6 +9,7 @@ import {
   type HighwayPolyline,
 } from "@/models/airport/nightHighwayTrafficModel";
 import { subscribeMapInteractionGate } from "@/mechanisms/map/mapInteractionGate";
+import { isThemeTransitionActive } from "@/mechanisms/theme/themeTransition";
 
 const NIGHT_TRAFFIC_FRAME_MS = 33; // ~30 fps idle cap — < 0.2 ms/frame
 
@@ -313,7 +314,11 @@ export function attachNightHighwayTrafficCanvas(map: any, maplibreMap: any, them
   const renderLoop = (nowMs: number) => {
     if (stopped) return;
     rafId = window.requestAnimationFrame(renderLoop);
-    if (document.visibilityState === "hidden" || particles.length === 0) {
+    if (
+      document.visibilityState === "hidden" ||
+      particles.length === 0 ||
+      isThemeTransitionActive()
+    ) {
       lastFrameMs = nowMs;
       return;
     }
