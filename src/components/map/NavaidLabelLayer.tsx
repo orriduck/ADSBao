@@ -26,14 +26,12 @@ const navaidMarkerHtml = (label: Record<string, any>) => `
 
 const navaidLabelIcon = (
   label: Record<string, any>,
-  theme: string,
   selectedNavaidKey: string,
 ) => {
   const isSelected = selectedNavaidKey && selectedNavaidKey === label.key;
   return L.divIcon({
     className: [
       "navaid-label-icon",
-      `navaid-label-icon--${theme}`,
       isSelected ? "navaid-label-icon--selected" : "",
     ].filter(Boolean).join(" "),
     html: navaidMarkerHtml(label),
@@ -44,7 +42,6 @@ const navaidLabelIcon = (
 
 export default function NavaidLabelLayer({
   navaids = [],
-  theme = "dark",
   visible = false,
   selectedNavaidKey = "",
   onSelectNavaid = null,
@@ -70,7 +67,7 @@ export default function NavaidLabelLayer({
           autoPanOnFocus: false,
           keyboard: false,
           title: [label.ident, label.name, label.type].filter(Boolean).join(" "),
-          icon: navaidLabelIcon(label, theme, selectedNavaidKey),
+          icon: navaidLabelIcon(label, selectedNavaidKey),
           pane,
         });
         if (interactive) {
@@ -91,7 +88,7 @@ export default function NavaidLabelLayer({
       safeRemoveFromMap(layer, map);
       layerRef.current = null;
     };
-  }, [map, navaids, theme, visible, selectedNavaidKey]);
+  }, [map, navaids, visible, selectedNavaidKey]);
 
   return null;
 }

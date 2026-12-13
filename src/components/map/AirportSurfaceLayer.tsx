@@ -185,13 +185,18 @@ export default function AirportSurfaceLayer({
     [zoom],
   );
 
+  const themeRef = useRef(theme);
+  themeRef.current = theme;
+  const midZoomRef = useRef(midZoom);
+  midZoomRef.current = midZoom;
+
   useEffect(() => {
     if (!map || !surfaceFeatures?.features?.length) return undefined;
     if (!surfaceVisible) return undefined;
 
     safeRemoveFromMap(layerRef.current, map);
     const pane = ensureAirportMapPane(map, AIRPORT_MAP_PANES.surface);
-    const palette = resolveSurfacePalette(map, theme);
+    const palette = resolveSurfacePalette(map, themeRef.current);
     const renderer = L.canvas({ pane, padding: 0.5 } as any);
     renderer.addTo(map);
 
@@ -207,9 +212,9 @@ export default function AirportSurfaceLayer({
       style(feature) {
         return airportSurfaceStyle(
           feature as Record<string, any>,
-          theme,
+          themeRef.current,
           nightLighting,
-          midZoom,
+          midZoomRef.current,
           palette,
         );
       },
@@ -227,7 +232,16 @@ export default function AirportSurfaceLayer({
       renderer.remove();
       layerRef.current = null;
     };
-  }, [map, surfaceFeatures, theme, surfaceVisible, nightLighting, midZoom, detailZoom]);
+  }, [map, surfaceFeatures, surfaceVisible, nightLighting]);
+
+  useEffect(() => {
+    const layer = layerRef.current as any;
+    if (!map || !layer || typeof layer.setStyle !== "function") return;
+    const palette = resolveSurfacePalette(map, theme);
+    layer.setStyle((feature: Record<string, any>) =>
+      airportSurfaceStyle(feature, theme, nightLighting, midZoom, palette),
+    );
+  }, [map, theme, nightLighting, midZoom, detailZoom]);
 
   return null;
 }

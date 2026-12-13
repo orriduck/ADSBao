@@ -37,22 +37,15 @@ const markerHtml = (airport: Record<string, any>) => {
   });
 };
 
-const runwayLineStyle = (theme: string) =>
-  theme === "light"
-    ? {
-        color: "var(--nearby-runway-line)",
-        weight: 3,
-        opacity: 0.5,
-      }
-    : {
-        color: "var(--nearby-runway-line)",
-        weight: 3,
-        opacity: 0.5,
-      };
+const runwayLineStyle = () => ({
+  color: "var(--nearby-runway-line)",
+  weight: 3,
+  opacity: 0.5,
+});
 
-const runwayLabelIcon = (ident: string, theme: string) =>
+const runwayLabelIcon = (ident: string) =>
   L.divIcon({
-    className: `runway-end-label runway-end-label--nearby runway-end-label--${theme}`,
+    className: "runway-end-label runway-end-label--nearby",
     html: `<span class="notranslate" translate="no">${escapeHtml(ident)}</span>`,
     iconSize: [34, 18],
     iconAnchor: [17, 22],
@@ -66,7 +59,6 @@ const setAirportMarkerSelectedClass = (marker: any, selected: boolean) => {
 const runwayLayers = ({
   airport,
   map,
-  theme,
   zoom,
   showRunways,
   showBadges,
@@ -80,7 +72,7 @@ const runwayLayers = ({
       interactive: false,
       style() {
         return {
-          ...runwayLineStyle(theme),
+          ...runwayLineStyle(),
           className: "nearby-runway-line",
           lineCap: "butt",
           lineJoin: "round",
@@ -98,7 +90,7 @@ const runwayLayers = ({
             interactive: false,
             autoPanOnFocus: false,
             keyboard: false,
-            icon: runwayLabelIcon(label.ident, theme),
+            icon: runwayLabelIcon(label.ident),
             pane: ensureAirportMapPane(map, AIRPORT_MAP_PANES.badge),
           }),
         ),
@@ -111,7 +103,6 @@ const runwayLayers = ({
 
 export default function NearbyAirportLayer({
   airports = [],
-  theme = "dark",
   zoom,
   selectedIcao = "",
   onSelectAirport = null,
@@ -145,7 +136,6 @@ export default function NearbyAirportLayer({
       runwayLayers({
         airport,
         map,
-        theme,
         zoom: runwayLayerLabelZoom,
         showRunways: showNearbyRunways,
         showBadges: showNearbyRunwayEndLabels,
@@ -163,7 +153,6 @@ export default function NearbyAirportLayer({
   }, [
     map,
     airports,
-    theme,
     runwayLayerLabelZoom,
     showNearbyRunways,
     showNearbyRunwayEndLabels,

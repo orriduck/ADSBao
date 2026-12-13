@@ -316,15 +316,17 @@ const BoundsCanvasLayer = (L as any).Layer.extend({
   },
 });
 
-export function attachLightTerrainCastShadowCanvas(
+export type TerrainCastShadowHandle = {
+  setEnabled: (enabled: boolean) => void;
+  cleanup: () => void;
+};
+
+export function createLightTerrainCastShadowController(
   map: any,
-  theme: string,
-  baseLayer: string,
+  initialEnabled: boolean,
   sunLightRef: { current: SunPosition | null },
-) {
+): TerrainCastShadowHandle | null {
   if (
-    !isLightMapTheme(theme) ||
-    !shouldApplyReadableTerrain(baseLayer) ||
     !map ||
     typeof map.containerPointToLatLng !== "function" ||
     typeof L.latLngBounds !== "function" ||
@@ -348,11 +350,23 @@ export function attachLightTerrainCastShadowCanvas(
   // Soft GPU Gaussian blur eliminates ray-march grain & hard step edges so
   // mountain shadows read as smooth, atmospheric Rayleigh occlusion.
   pane.style.filter = "blur(3px)";
+  let enabled = Boolean(initialEnabled);
+  pane.style.display = enabled ? "" : "none";
 
   // Single offscreen GPU compute canvas + 2 lightweight display canvases for
   // seamless double-buffered crossfades whenever a distant pan/zoom refreshes.
+  // Defer WebGL context creation until the first scheduled shadow pass so
+  // switching Dark -> Light never compiles shaders on the toggle frame.
   const computeCanvas = document.createElement("canvas");
-  const gpu = createGpuShadowContext(computeCanvas);
+  let gpu: GpuShadowContext | null = null;
+  let gpuInitAttempted = false;
+  const ensureGpuContext = () => {
+    if (!gpuInitAttempted) {
+      gpuInitAttempted = true;
+      gpu = createGpuShadowContext(computeCanvas);
+    }
+    return gpu;
+  };
   const demStitchCanvas = document.createElement("canvas");
   const demStitchCtx = demStitchCanvas.getContext("2d");
 
@@ -416,7 +430,7 @@ export function attachLightTerrainCastShadowCanvas(
   };
 
   const recomputeCastShadows = async () => {
-    if (stopped) return;
+    if (stopped || !enabled) return;
     const w = container.clientWidth || 0;
     const h = container.clientHeight || 0;
     const zoom = typeof map.getZoom === "function" ? map.getZoom() : 10;
@@ -503,7 +517,8 @@ export function attachLightTerrainCastShadowCanvas(
     const targetCtx = targetCanvas.getContext("2d");
     if (!targetCtx) return;
 
-    if (gpu && demStitchCtx) {
+    const activeGpu = ensureGpuContext();
+    if (activeGpu && demStitchCtx) {
       demStitchCanvas.width = fullW;
       demStitchCanvas.height = fullH;
       demStitchCtx.imageSmoothingEnabled = false;
@@ -532,7 +547,7 @@ export function attachLightTerrainCastShadowCanvas(
         computeCanvas.height = gridH;
       }
 
-      const { gl, program, posBuf, demTex, loc } = gpu;
+      const { gl, program, posBuf, demTex, loc } = activeGpu;
       gl.viewport(0, 0, gridW, gridH);
       gl.useProgram(program);
       gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
@@ -664,6 +679,7 @@ export function attachLightTerrainCastShadowCanvas(
   };
 
   const scheduleRecompute = (delayMs = 180) => {
+    if (stopped || !enabled) return;
     window.clearTimeout(rebuildTimer);
     rebuildTimer = window.setTimeout(() => {
       void recomputeCastShadows();
@@ -671,23 +687,53 @@ export function attachLightTerrainCastShadowCanvas(
   };
 
   const unsubscribeGate = subscribeMapInteractionGate(map, {
-    onSettle: () => scheduleRecompute(160),
+    onSettle: () => {
+      if (enabled) scheduleRecompute(160);
+    },
   });
 
-  scheduleRecompute(220);
+  if (enabled) {
+    scheduleRecompute(220);
+  }
 
-  return () => {
-    stopped = true;
-    renderSeq += 1;
-    window.clearTimeout(rebuildTimer);
-    window.clearTimeout(fadeCleanupTimer);
-    unsubscribeGate();
-    clearAllLayers();
-    pane.style.filter = "";
-    if (gpu) {
-      gpu.gl.deleteTexture(gpu.demTex);
-      gpu.gl.deleteBuffer(gpu.posBuf);
-      gpu.gl.deleteProgram(gpu.program);
-    }
+  return {
+    setEnabled(nextEnabled: boolean) {
+      const normalized = Boolean(nextEnabled);
+      if (normalized === enabled) return;
+      enabled = normalized;
+      if (!enabled) {
+        renderSeq += 1;
+        window.clearTimeout(rebuildTimer);
+        pane.style.display = "none";
+        return;
+      }
+      pane.style.display = "";
+      scheduleRecompute(240);
+    },
+    cleanup() {
+      stopped = true;
+      enabled = false;
+      renderSeq += 1;
+      window.clearTimeout(rebuildTimer);
+      window.clearTimeout(fadeCleanupTimer);
+      unsubscribeGate();
+      clearAllLayers();
+      pane.style.filter = "";
+      pane.style.display = "";
+      if (gpu) {
+        gpu.gl.deleteTexture(gpu.demTex);
+        gpu.gl.deleteBuffer(gpu.posBuf);
+        gpu.gl.deleteProgram(gpu.program);
+        gpu.gl.getExtension("WEBGL_lose_context")?.loseContext();
+        gpu = null;
+      }
+    },
   };
+}
+
+export function shouldEnableLightTerrainCastShadows(
+  theme: string,
+  baseLayer: string,
+): boolean {
+  return isLightMapTheme(theme) && shouldApplyReadableTerrain(baseLayer);
 }

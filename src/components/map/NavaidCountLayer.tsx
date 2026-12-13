@@ -21,9 +21,9 @@ function NavaidCountMarker({ count }: { count: number }) {
   );
 }
 
-const navaidCountIcon = (count: number, theme: string) =>
+const navaidCountIcon = (count: number) =>
   L.divIcon({
-    className: `navaid-count-icon navaid-count-icon--${theme}`,
+    className: "navaid-count-icon",
     html: renderToStaticMarkup(<NavaidCountMarker count={count} />),
     iconSize: [54, 30],
     iconAnchor: [27, 15],
@@ -31,7 +31,6 @@ const navaidCountIcon = (count: number, theme: string) =>
 
 export default function NavaidCountLayer({
   counts = [],
-  theme = "dark",
   visible = false,
 }: Record<string, any>) {
   const map = useMapInstance();
@@ -65,7 +64,7 @@ export default function NavaidCountLayer({
           autoPanOnFocus: false,
           keyboard: false,
           title: `${item.count} navaids`,
-          icon: navaidCountIcon(item.count, theme),
+          icon: navaidCountIcon(item.count),
           pane,
         }),
       ),
@@ -79,7 +78,7 @@ export default function NavaidCountLayer({
       safeRemoveFromMap(layer, map);
       layerRef.current = null;
     };
-  }, [counts, map, theme, visible]);
+  }, [counts, map, visible]);
 
   return null;
 }

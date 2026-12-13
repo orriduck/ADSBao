@@ -1079,10 +1079,14 @@ export default function AirportMap({
     hazeWeather,
     runwayAnnotationVisibility.showBeams,
   ]);
-  const nearbyAirportLayerDisplay = resolveNearbyAirportLayerDisplay({
-    nearbyAirports,
-    zoom: leafletZoom,
-  });
+  const nearbyAirportLayerDisplay = useMemo(
+    () =>
+      resolveNearbyAirportLayerDisplay({
+        nearbyAirports,
+        zoom: leafletZoom,
+      }),
+    [nearbyAirports, leafletZoom],
+  );
   const mapVisualReady = resolveMapVisualReady({
     mapCreated: Boolean(mapInstance),
     tilesReady: mapTilesReady,
@@ -1248,7 +1252,6 @@ export default function AirportMap({
           )}
           <NearbyAirportLayer
             airports={nearbyAirportLayerDisplay.airports}
-            theme={currentTheme}
             zoom={leafletZoom}
             selectedIcao={selectedAirportIcao}
             onSelectAirport={onSelectAirport}
@@ -1257,14 +1260,12 @@ export default function AirportMap({
           />
           <NavaidLabelLayer
             navaids={renderedNavaids}
-            theme={currentTheme}
             visible={showNavaidMarkers && !useNavaidCountTiles}
             selectedNavaidKey={selectedNavaidKey}
             onSelectNavaid={onSelectNavaid}
           />
           <ReportingPointLabelLayer
             points={reportingPoints}
-            theme={currentTheme}
             visible={showReportingPoints && reportingPoints.length > 0}
             selectedReportingPointKey={selectedReportingPointKey}
             onSelectReportingPoint={onSelectReportingPoint}
@@ -1289,7 +1290,6 @@ export default function AirportMap({
           />
           <NavaidCountLayer
             counts={contextTiles.navaidCounts}
-            theme={currentTheme}
             visible={showNavaidMarkers && useNavaidCountTiles}
           />
           <RunwayAnnotationLayer

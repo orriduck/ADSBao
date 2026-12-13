@@ -26,7 +26,6 @@ const reportingPointMarkerHtml = (label: Record<string, any>) => `
 
 const reportingPointLabelIcon = (
   label: Record<string, any>,
-  theme: string,
   selectedReportingPointKey: string,
 ) => {
   const isSelected =
@@ -34,7 +33,6 @@ const reportingPointLabelIcon = (
   return L.divIcon({
     className: [
       "reporting-point-label-icon",
-      `reporting-point-label-icon--${theme}`,
       isSelected ? "reporting-point-label-icon--selected" : "",
     ].filter(Boolean).join(" "),
     html: reportingPointMarkerHtml(label),
@@ -45,7 +43,6 @@ const reportingPointLabelIcon = (
 
 export default function ReportingPointLabelLayer({
   points = [],
-  theme = "dark",
   visible = false,
   selectedReportingPointKey = "",
   onSelectReportingPoint = null,
@@ -71,7 +68,7 @@ export default function ReportingPointLabelLayer({
           autoPanOnFocus: false,
           keyboard: false,
           title: label.name,
-          icon: reportingPointLabelIcon(label, theme, selectedReportingPointKey),
+          icon: reportingPointLabelIcon(label, selectedReportingPointKey),
           pane,
         });
         if (interactive) {
@@ -105,7 +102,7 @@ export default function ReportingPointLabelLayer({
       safeRemoveFromMap(layer, map);
       layerRef.current = null;
     };
-  }, [map, points, theme, visible, selectedReportingPointKey]);
+  }, [map, points, visible, selectedReportingPointKey]);
 
   return null;
 }

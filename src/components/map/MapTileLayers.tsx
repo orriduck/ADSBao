@@ -32,7 +32,11 @@ import {
 import type { SunPosition } from "@/models/airport/sunPositionModel";
 import { attachDarkRoadShieldImages } from "./controllers/darkRoadShieldsController";
 import { attachNightHighwayTrafficCanvas } from "./controllers/nightHighwayTrafficController";
-import { attachLightTerrainCastShadowCanvas } from "./controllers/terrainCastShadowController";
+import {
+  createLightTerrainCastShadowController,
+  shouldEnableLightTerrainCastShadows,
+  type TerrainCastShadowHandle,
+} from "./controllers/terrainCastShadowController";
 import {
   attachVolumetricAtmosphereCanvas,
   type VolumetricAtmosphereHandle,
@@ -59,10 +63,10 @@ export default function MapTileLayers({
   onReadinessChange = null,
 }: Record<string, any>) {
   const map = useMapInstance();
-  const layerRef = useRef(null);
-  const exitingLayerRef = useRef(null);
-  const exitingTimerRef = useRef(0);
+  const layerRef = useRef<any>(null);
+  const layerResumeRevisionRef = useRef<number>(-1);
   const volumetricHandleRef = useRef<VolumetricAtmosphereHandle | null>(null);
+  const terrainShadowHandleRef = useRef<TerrainCastShadowHandle | null>(null);
   const selectionActiveRef = useRef(selectionActive);
   const atmosphericHazeRef = useRef(atmosphericHaze);
   const hazeDensityRef = useRef(hazeDensity);
@@ -97,25 +101,72 @@ export default function MapTileLayers({
       Boolean(atmosphericHazeRef.current),
     );
     volumetricHandleRef.current = handle;
+    const shadowHandle = createLightTerrainCastShadowController(
+      map,
+      shouldEnableLightTerrainCastShadows(theme, baseLayer),
+      sunLightRef,
+    );
+    terrainShadowHandleRef.current = shadowHandle;
     return () => {
       handle?.cleanup();
       if (volumetricHandleRef.current === handle) {
         volumetricHandleRef.current = null;
       }
+      shadowHandle?.cleanup();
+      if (terrainShadowHandleRef.current === shadowHandle) {
+        terrainShadowHandleRef.current = null;
+      }
+    };
+    // Mount once per map instance; theme & baseLayer updates toggle visibility
+    // without recreating or compiling WebGL contexts on theme switches.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map]);
+
+  useEffect(() => {
+    terrainShadowHandleRef.current?.setEnabled(
+      shouldEnableLightTerrainCastShadows(theme, baseLayer),
+    );
+  }, [theme, baseLayer]);
+
+  // Ensure the active MapLibre layer is cleanly torn down when the map
+  // instance itself unmounts.
+  useEffect(() => {
+    return () => {
+      removeLayer(layerRef.current, map);
+      layerRef.current = null;
+      layerResumeRevisionRef.current = -1;
     };
   }, [map]);
 
-  // Ensure any active or crossfading MapLibre layer is cleanly torn down when
-  // the map instance itself unmounts.
+  // Pre-warm the opposite theme's style JSON in idle time so Light <-> Dark
+  // toggles hit an in-memory localized style with 0ms network latency.
   useEffect(() => {
-    return () => {
-      window.clearTimeout(exitingTimerRef.current);
-      removeLayer(exitingLayerRef.current, map);
-      exitingLayerRef.current = null;
-      removeLayer(layerRef.current, map);
-      layerRef.current = null;
+    if (!hasTilePane(map)) return undefined;
+    const oppositeTheme = theme === "light" ? "dark" : "light";
+    let timer = 0;
+    let idleId: number | null = null;
+    const warm = () => {
+      void loadLocalizedMapStyle({
+        theme: oppositeTheme,
+        locale,
+        labelLevel,
+        baseLayer,
+      }).catch(() => {});
     };
-  }, [map]);
+    timer = window.setTimeout(() => {
+      if (typeof (window as any).requestIdleCallback === "function") {
+        idleId = (window as any).requestIdleCallback(warm, { timeout: 2000 });
+      } else {
+        warm();
+      }
+    }, 1200);
+    return () => {
+      window.clearTimeout(timer);
+      if (idleId != null && typeof (window as any).cancelIdleCallback === "function") {
+        (window as any).cancelIdleCallback(idleId);
+      }
+    };
+  }, [map, theme, locale, labelLevel, baseLayer]);
 
   useEffect(() => {
     if (!hasTilePane(map)) {
@@ -135,8 +186,19 @@ export default function MapTileLayers({
     let cleanupReadinessWatcher: (() => void) | null = null;
     let cleanupDarkRoadShields: (() => void) | null = null;
     let cleanupNightTrafficLights: (() => void) | null = null;
-    let cleanupTerrainCastShadows: (() => void) | null = null;
-    onReadinessChange?.({ ready: false, reason: "loading" });
+    let cleanupStyleDataListener: (() => void) | null = null;
+
+    const existingLayer = layerRef.current;
+    const existingMapLibre = existingLayer?.getMaplibreMap?.();
+    const canReuseLayer =
+      Boolean(existingLayer) &&
+      Boolean(existingMapLibre) &&
+      typeof existingMapLibre.setStyle === "function" &&
+      layerResumeRevisionRef.current === resumeRevision;
+
+    if (!canReuseLayer) {
+      onReadinessChange?.({ ready: false, reason: "loading" });
+    }
 
     loadLocalizedMapStyle({
       theme,
@@ -152,91 +214,75 @@ export default function MapTileLayers({
           sunTint: sunTintRef.current ?? undefined,
         });
         if (cancelled || !hasTilePane(map)) return;
-        const previousLayer = layerRef.current;
-        const previousOpacity = Number.parseFloat(
-          previousLayer?.getContainer?.()?.style?.opacity || "1",
-        );
-        // If a rapid toggle superseded a still-invisible layer (opacity 0),
-        // tear down that invisible layer and keep the visible exiting backdrop.
-        let backdropLayer = previousLayer;
-        if (
-          previousLayer &&
-          previousOpacity === 0 &&
-          exitingLayerRef.current &&
-          exitingLayerRef.current !== previousLayer
-        ) {
-          removeLayer(previousLayer, map);
-          backdropLayer = exitingLayerRef.current;
-          window.clearTimeout(exitingTimerRef.current);
-        } else if (
-          exitingLayerRef.current &&
-          exitingLayerRef.current !== previousLayer
-        ) {
-          window.clearTimeout(exitingTimerRef.current);
-          removeLayer(exitingLayerRef.current, map);
-          exitingLayerRef.current = null;
-        }
-        const shouldCrossfade =
-          Boolean(backdropLayer) &&
-          typeof window !== "undefined" &&
-          !window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-        if (!shouldCrossfade && backdropLayer) {
-          removeLayer(backdropLayer, map);
-          if (exitingLayerRef.current === backdropLayer) {
-            exitingLayerRef.current = null;
-          }
-        }
-        let nextLayer = null;
-        let maplibreMap: any = null;
-        let revealed = false;
-        let overlaysAttached = false;
-        const attachDeferredOverlays = () => {
-          if (overlaysAttached || cancelled || !maplibreMap) return;
-          overlaysAttached = true;
+
+        const attachOverlays = (activeMaplibre: any) => {
           cleanupNightTrafficLights = attachNightHighwayTrafficCanvas(
             map,
-            maplibreMap,
+            activeMaplibre,
             theme,
-          );
-          cleanupTerrainCastShadows = attachLightTerrainCastShadowCanvas(
-            map,
-            theme,
-            baseLayer,
-            sunLightRef,
           );
         };
-        const revealNextLayer = () => {
-          if (revealed || cancelled) return;
-          revealed = true;
-          const commitReveal = () => {
-            if (cancelled) return;
-            setSelectionOpacity(
-              nextLayer,
+
+        // Fast path: reuse the existing MapLibre GL WebGL2 context, worker pool,
+        // and decoded vector/DEM tile caches in-place via setStyle({ diff: true }).
+        // Eliminates the WebGL2 context creation & shader recompilation freeze on
+        // Light <-> Dark theme toggles on both desktop and mobile Safari.
+        if (
+          canReuseLayer &&
+          layerRef.current === existingLayer &&
+          existingLayer?.getMaplibreMap?.() === existingMapLibre
+        ) {
+          try {
+            cleanupDarkRoadShields = attachDarkRoadShieldImages(
+              existingMapLibre,
               theme,
-              selectionActiveRef.current,
             );
-            attachDeferredOverlays();
-          };
-          if (shouldCrossfade && typeof window !== "undefined") {
-            // Double rAF guarantees the browser paints opacity: 0 first so the
-            // CSS opacity transition interpolates smoothly even on cache hits.
-            window.requestAnimationFrame(() => {
-              window.requestAnimationFrame(commitReveal);
-            });
-          } else {
-            commitReveal();
+            try {
+              existingMapLibre.setStyle(style, { diff: true });
+            } catch {
+              existingMapLibre.setStyle(style, { diff: false });
+            }
+            const syncPostStyle = () => {
+              if (cancelled) return;
+              applyTerrainAtmosphericShading(
+                existingLayer,
+                sunLightRef.current,
+                theme,
+              );
+              setSelectionOpacity(
+                existingLayer,
+                theme,
+                selectionActiveRef.current,
+              );
+            };
+            syncPostStyle();
+            if (typeof existingMapLibre.once === "function") {
+              existingMapLibre.once("styledata", syncPostStyle);
+              cleanupStyleDataListener = () =>
+                existingMapLibre.off?.("styledata", syncPostStyle);
+            }
+            existingMapLibre.triggerRepaint?.();
+            attachOverlays(existingMapLibre);
+            onReadinessChange?.({ ready: true, reason: "style-updated" });
+            return;
+          } catch (error) {
+            if (shouldLogMapTileLayerFailure(error)) {
+              console.warn(
+                "[airport-map] in-place setStyle failed, rebuilding layer",
+                error,
+              );
+            }
           }
-          if (shouldCrossfade && backdropLayer) {
-            exitingLayerRef.current = backdropLayer;
-            window.clearTimeout(exitingTimerRef.current);
-            exitingTimerRef.current = window.setTimeout(() => {
-              if (exitingLayerRef.current === backdropLayer) {
-                removeLayer(backdropLayer, map);
-                exitingLayerRef.current = null;
-              }
-            }, 420);
-          }
-        };
+        }
+
+        // Cold start or post-background resume: tear down stale layer if any
+        // and create a single MapLibre GL layer for this map instance.
+        if (layerRef.current) {
+          removeLayer(layerRef.current, map);
+          layerRef.current = null;
+        }
+
+        let nextLayer: any = null;
         try {
           nextLayer = L.maplibreGL({
             style,
@@ -254,14 +300,10 @@ export default function MapTileLayers({
           nextLayer.addTo(map);
           attachMapLibreErrorHandler(nextLayer);
           layerRef.current = nextLayer;
+          layerResumeRevisionRef.current = resumeRevision;
           const nextContainer = nextLayer.getContainer?.();
           nextContainer?.classList.add("atc-tile-base");
-          if (shouldCrossfade && nextContainer) {
-            nextContainer.style.opacity = "0";
-            nextContainer.style.transition =
-              "opacity 360ms cubic-bezier(0.22, 1, 0.36, 1)";
-          }
-          maplibreMap = nextLayer.getMaplibreMap?.();
+          const maplibreMap = nextLayer.getMaplibreMap?.();
           cleanupDarkRoadShields = attachDarkRoadShieldImages(
             maplibreMap,
             theme,
@@ -275,18 +317,15 @@ export default function MapTileLayers({
           cleanupReadinessWatcher = watchMapLibreReadiness(maplibreMap, {
             isCancelled: () => cancelled,
             onReady: (reason) => {
-              revealNextLayer();
               onReadinessChange?.({ ready: true, reason });
             },
           });
-          if (!shouldCrossfade) {
-            setSelectionOpacity(
-              layerRef.current,
-              theme,
-              selectionActiveRef.current,
-            );
-            attachDeferredOverlays();
-          }
+          setSelectionOpacity(
+            layerRef.current,
+            theme,
+            selectionActiveRef.current,
+          );
+          attachOverlays(maplibreMap);
           applyTerrainAtmosphericShading(
             layerRef.current,
             sunLightRef.current,
@@ -294,13 +333,8 @@ export default function MapTileLayers({
           );
         } catch (error) {
           removeLayer(nextLayer, map);
-          if (shouldCrossfade && backdropLayer) {
-            removeLayer(backdropLayer, map);
-            if (exitingLayerRef.current === backdropLayer) {
-              exitingLayerRef.current = null;
-            }
-          }
           layerRef.current = null;
+          layerResumeRevisionRef.current = -1;
           onReadinessChange?.({ ready: true, reason: "init-failed" });
           if (shouldLogMapTileLayerFailure(error)) {
             console.error("[airport-map] failed to initialize map tiles", error);
@@ -316,11 +350,9 @@ export default function MapTileLayers({
     return () => {
       cancelled = true;
       cleanupReadinessWatcher?.();
+      cleanupStyleDataListener?.();
       cleanupDarkRoadShields?.();
       cleanupNightTrafficLights?.();
-      cleanupTerrainCastShadows?.();
-      // Keep layerRef.current alive briefly so the next theme/style effect can
-      // crossfade smoothly over it; unmount cleanup above handles final teardown.
     };
   }, [map, theme, locale, labelLevel, baseLayer, onReadinessChange, resumeRevision]);
 
@@ -429,6 +461,7 @@ export default function MapTileLayers({
 }
 
 const upstreamStyleCache = new Map<string, Promise<Record<string, any>>>();
+const localizedStyleCache = new Map<string, Promise<Record<string, any>>>();
 
 function fetchCachedUpstreamMapStyle(
   theme: string,
@@ -459,24 +492,41 @@ async function loadLocalizedMapStyle({
   labelLevel,
   baseLayer,
 }: Record<string, any>) {
+  const normalizedTheme = theme === "light" ? "light" : "dark";
+  const cacheKey = `${normalizedTheme}|${locale}|${labelLevel}|${baseLayer || ""}`;
+  const cached = localizedStyleCache.get(cacheKey);
+  if (cached) {
+    return cached;
+  }
+  if (localizedStyleCache.size >= 24) {
+    localizedStyleCache.clear();
+  }
   const params = new URLSearchParams({
     locale,
     labels: labelLevel === "off" ? "0" : "1",
     v: MAP_STYLE_THEME_REVISION,
   });
   if (baseLayer) params.set("baseLayer", baseLayer);
-  const upstreamStyle = await fetchCachedUpstreamMapStyle(theme, params);
-  const proxiedStyle = buildProxiedMapLibreStyle(upstreamStyle);
-  const themedStyle = resolveClientMapStyle({
-    style: proxiedStyle,
-    theme,
-    baseLayer,
-  });
-  return buildLocalizedMapLibreStyle(themedStyle, {
-    locale,
-    labelLevel,
-    theme,
-  });
+  const pending = fetchCachedUpstreamMapStyle(normalizedTheme, params)
+    .then((upstreamStyle) => {
+      const proxiedStyle = buildProxiedMapLibreStyle(upstreamStyle);
+      const themedStyle = resolveClientMapStyle({
+        style: proxiedStyle,
+        theme: normalizedTheme,
+        baseLayer,
+      });
+      return buildLocalizedMapLibreStyle(themedStyle, {
+        locale,
+        labelLevel,
+        theme: normalizedTheme,
+      });
+    })
+    .catch((error) => {
+      localizedStyleCache.delete(cacheKey);
+      throw error;
+    });
+  localizedStyleCache.set(cacheKey, pending);
+  return pending;
 }
 
 async function requestJson(url: string, { signal }: Record<string, any> = {}) {
@@ -687,11 +737,21 @@ function watchMapLibreReadiness(
   };
 }
 
+let cachedWebGlAvailable: boolean | null = null;
+
 function hasWebGlContext() {
+  if (cachedWebGlAvailable !== null) return cachedWebGlAvailable;
   const canvas = document.createElement("canvas");
-  const context =
+  const context = (
     canvas.getContext("webgl2") ||
     canvas.getContext("webgl") ||
-    canvas.getContext("experimental-webgl");
-  return Boolean(context);
+    canvas.getContext("experimental-webgl")
+  ) as WebGLRenderingContext | WebGL2RenderingContext | null;
+  if (context) {
+    context.getExtension("WEBGL_lose_context")?.loseContext();
+    cachedWebGlAvailable = true;
+    return true;
+  }
+  cachedWebGlAvailable = false;
+  return false;
 }
