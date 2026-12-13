@@ -1,4 +1,4 @@
-const MAX_AIRCRAFT_CANVAS_DPR = 3;
+const MAX_AIRCRAFT_CANVAS_DPR = 2;
 
 export function resolveAircraftCanvasDpr(value: unknown): number {
   const dpr = Number(value);

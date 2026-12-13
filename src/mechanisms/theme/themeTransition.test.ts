@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  isThemeTransitionActive,
   resolveThemeTransitionOrigin,
   runThemeTransition,
+  whenThemeTransitionIdle,
 } from "./themeTransition";
 
 describe("themeTransition", () => {
@@ -51,6 +53,11 @@ describe("themeTransition", () => {
       innerWidth: 1200,
       innerHeight: 800,
       matchMedia: () => ({ matches: false }),
+      setTimeout: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      clearTimeout: vi.fn(),
       requestAnimationFrame: (cb: () => void) => {
         cb();
         return 1;
@@ -58,6 +65,8 @@ describe("themeTransition", () => {
     };
     (globalThis as any).document = {
       documentElement: { dataset, animate },
+      querySelectorAll: () => [],
+      querySelector: () => null,
       startViewTransition(cb: () => void | Promise<void>) {
         callCount += 1;
         void cb();
@@ -81,8 +90,12 @@ describe("themeTransition", () => {
     };
 
     try {
+      const deferred = vi.fn();
       runThemeTransition({ willChangeResolvedTheme: true, apply: vi.fn() });
       expect(dataset.themeTransition).toBe("radial");
+      expect(isThemeTransitionActive()).toBe(true);
+      whenThemeTransitionIdle(deferred);
+      expect(deferred).not.toHaveBeenCalled();
 
       // Second rapid toggle cancels the first transition
       runThemeTransition({ willChangeResolvedTheme: true, apply: vi.fn() });
@@ -93,11 +106,14 @@ describe("themeTransition", () => {
       resolveFirstFinished();
       await Promise.resolve();
       expect(dataset.themeTransition).toBe("radial");
+      expect(deferred).not.toHaveBeenCalled();
 
-      // Second transition finishing cleans up the dataset
+      // Second transition finishing cleans up the dataset and flushes deferred map work
       resolveSecondFinished();
       await new Promise((r) => setTimeout(r, 0));
       expect(dataset.themeTransition).toBeUndefined();
+      expect(isThemeTransitionActive()).toBe(false);
+      expect(deferred).toHaveBeenCalledTimes(1);
     } finally {
       (globalThis as any).document = origDoc;
       (globalThis as any).window = origWin;

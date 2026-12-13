@@ -48,7 +48,10 @@ const TAXIWAY_GREEN_STYLE = {
 };
 
 const runwayLightStyle = (pass: "halo" | "core", zoom: number) => {
-  const devicePixelRatio = typeof window !== "undefined" ? window.devicePixelRatio : 1;
+  const devicePixelRatio =
+    typeof window !== "undefined"
+      ? Math.min(window.devicePixelRatio || 1, 2)
+      : 1;
   return (feature: any) => {
     const edgeGap = runwayEdgeGapPx(feature?.properties, zoom);
     if (feature?.geometry?.type === "Point") return { radius: runwayReilRadius(edgeGap) };
