@@ -116,18 +116,33 @@ export function attachNightHighwayTrafficCanvas(map: any, maplibreMap: any, them
   const container = map.getContainer?.();
   if (!container) return null;
 
+  const paneName = "adsbaoNightHighwayTrafficPane";
+  let pane = map.getPane?.(paneName);
+  if (!pane && typeof map.createPane === "function") {
+    pane = map.createPane(paneName);
+  }
+  if (pane) {
+    // Inside .leaflet-map-pane: above tilePane (200) and terrain shadows (240),
+    // below volumetric clouds (255), runways (360), badges (420), and aircraft (600).
+    pane.style.zIndex = "250";
+    pane.style.pointerEvents = "none";
+  }
+
   const canvas = document.createElement("canvas");
   canvas.className = "adsbao-night-highway-traffic";
   canvas.style.position = "absolute";
-  canvas.style.inset = "0";
-  canvas.style.width = "100%";
-  canvas.style.height = "100%";
+  canvas.style.left = "0";
+  canvas.style.top = "0";
+  if (!pane) {
+    canvas.style.inset = "0";
+    canvas.style.width = "100%";
+    canvas.style.height = "100%";
+    canvas.style.zIndex = "250";
+  }
   canvas.style.pointerEvents = "none";
-  // Above tilePane (200), below volumetric clouds (255), runways, and aircraft (400)
-  canvas.style.zIndex = "250";
   canvas.style.opacity = "0";
   canvas.style.transition = "opacity 280ms ease";
-  container.appendChild(canvas);
+  (pane || container).appendChild(canvas);
 
   const ctx = canvas.getContext("2d");
   if (!ctx) {
@@ -150,16 +165,37 @@ export function attachNightHighwayTrafficCanvas(map: any, maplibreMap: any, them
   let rebuildTimer = 0;
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
+  let lastTransformX = Number.NaN;
+  let lastTransformY = Number.NaN;
+
+  const syncCanvasPosition = () => {
+    if (!pane || typeof map.containerPointToLayerPoint !== "function") return;
+    const origin = map.containerPointToLayerPoint([0, 0]);
+    if (!origin || !Number.isFinite(origin.x) || !Number.isFinite(origin.y)) return;
+    if (origin.x !== lastTransformX || origin.y !== lastTransformY) {
+      lastTransformX = origin.x;
+      lastTransformY = origin.y;
+      canvas.style.transform = `translate3d(${origin.x}px, ${origin.y}px, 0)`;
+    }
+  };
+
   const syncCanvasSize = () => {
     const w = container.clientWidth || 0;
     const h = container.clientHeight || 0;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (pane) {
+      const cssW = `${w}px`;
+      const cssH = `${h}px`;
+      if (canvas.style.width !== cssW) canvas.style.width = cssW;
+      if (canvas.style.height !== cssH) canvas.style.height = cssH;
+    }
     const targetW = Math.max(1, Math.round(w * dpr));
     const targetH = Math.max(1, Math.round(h * dpr));
     if (canvas.width !== targetW || canvas.height !== targetH) {
       canvas.width = targetW;
       canvas.height = targetH;
     }
+    syncCanvasPosition();
   };
 
   const clearCanvas = () => {
@@ -215,6 +251,7 @@ export function attachNightHighwayTrafficCanvas(map: any, maplibreMap: any, them
     if (stopped || document.visibilityState === "hidden" || particles.length === 0) {
       return;
     }
+    syncCanvasPosition();
     const currentZoom = typeof map.getZoom === "function" ? map.getZoom() : captureZoom;
     if (currentZoom < 8.2) {
       clearCanvas();
@@ -296,12 +333,19 @@ export function attachNightHighwayTrafficCanvas(map: any, maplibreMap: any, them
 
   // Keep traffic locked 1:1 to highways DURING pan & zoom without blinking out
   const handleLiveCamera = () => {
+    syncCanvasPosition();
     drawFrame(performance.now(), false);
   };
 
   const handleIdle = () => {
     if (particles.length === 0) {
       scheduleRebuild(80);
+    }
+  };
+
+  const handleStyleData = () => {
+    if (particles.length === 0) {
+      scheduleRebuild(120);
     }
   };
 
@@ -327,9 +371,14 @@ export function attachNightHighwayTrafficCanvas(map: any, maplibreMap: any, them
 
   map.on?.("move", handleLiveCamera);
   map.on?.("zoom", handleLiveCamera);
+  map.on?.("moveend", syncCanvasPosition);
+  map.on?.("zoomend", syncCanvasPosition);
+  map.on?.("viewreset", syncCanvasPosition);
   map.on?.("resize", handleResize);
   maplibreMap.on?.("idle", handleIdle);
+  maplibreMap.on?.("styledata", handleStyleData);
 
+  syncCanvasSize();
   scheduleRebuild(360);
   rafId = window.requestAnimationFrame(renderLoop);
 
@@ -340,8 +389,12 @@ export function attachNightHighwayTrafficCanvas(map: any, maplibreMap: any, them
     unsubscribeGate();
     map.off?.("move", handleLiveCamera);
     map.off?.("zoom", handleLiveCamera);
+    map.off?.("moveend", syncCanvasPosition);
+    map.off?.("zoomend", syncCanvasPosition);
+    map.off?.("viewreset", syncCanvasPosition);
     map.off?.("resize", handleResize);
     maplibreMap.off?.("idle", handleIdle);
+    maplibreMap.off?.("styledata", handleStyleData);
     canvas.remove();
   };
 }
