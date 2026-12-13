@@ -467,6 +467,7 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
     const look: AircraftModelLook = resolveAircraftModelLook(
       Boolean(this._isDark),
       sun?.azimuthDeg ?? null,
+      sun?.elevationDeg ?? null,
     );
     const reducedMotion = Boolean(this._reducedMotion);
     const dpr = this._dpr;
@@ -496,6 +497,10 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
     }[] = [];
     let anyAnimating = false;
     let drawn = 0;
+    const focalVisualPosition = latLngFinite(
+      this._focalVisualPositionRef?.current?.lat ?? this._focalVisualPosition?.lat,
+      this._focalVisualPositionRef?.current?.lon ?? this._focalVisualPosition?.lon,
+    );
 
     for (let i = 0; i < this._drawList.length; i += 1) {
       const d: AircraftDrawDescriptor = this._drawList[i];
@@ -508,10 +513,6 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
       const displayedPosition = animating
         ? calculateAircraftVisualPosition(motion, now, zoom)
         : peekAircraftDisplayedPosition(motion);
-      const focalVisualPosition = latLngFinite(
-        this._focalVisualPositionRef?.current?.lat ?? this._focalVisualPosition?.lat,
-        this._focalVisualPositionRef?.current?.lon ?? this._focalVisualPosition?.lon,
-      );
       const pos = d.id === this._focalId && focalVisualPosition
         ? focalVisualPosition
         : displayedPosition;
@@ -657,7 +658,7 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
     }
 
     if (use3D && renderer3D) {
-      renderer3D.render(items3D, size.x, size.y, now, look, sun);
+      renderer3D.render(items3D, size.x, size.y, now, look, sun, interacting);
     }
 
     this._hitPoints = hitPoints;

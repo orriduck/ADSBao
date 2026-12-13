@@ -69,22 +69,22 @@ const LIGHT_AZIMUTH_STEP_DEG = 5;
 const DAY_LOOK: AircraftModelLook = Object.freeze<AircraftModelLook>({
   dark: false,
   lightRotationDeg: 0,
-  albedo: { air: [0.30, 0.315, 0.34], ground: [0.42, 0.435, 0.46] },
-  selectedAlbedo: [0.10, 0.11, 0.13],
-  selectedScale: 1.14,
+  albedo: { air: [0.72, 0.8, 0.91], ground: [0.6, 0.67, 0.76] },
+  selectedAlbedo: [0.85, 0.92, 1],
+  selectedScale: 1.15,
   lightDir: LIGHT_DIR,
   halfDir: HALF_DIR,
-  ambient: 0.62,
-  key: 0.46,
-  wrap: 0.38,
-  spec: 0.42,
-  gradient: 0.08,
-  floor: 0.58,
-  shadow: { alpha: 0.22, lift: 1, spreadPx: 0, spreadAlpha: 0 },
-  selectedShadow: { alpha: 0.25, lift: 1.15, spreadPx: 0, spreadAlpha: 0 },
+  ambient: 0.3,
+  key: 0.78,
+  wrap: 0.12,
+  spec: 0.56,
+  gradient: 0.12,
+  floor: 0.32,
+  shadow: { alpha: 0.16, lift: 1, spreadPx: 0, spreadAlpha: 0 },
+  selectedShadow: { alpha: 0.18, lift: 1.16, spreadPx: 0, spreadAlpha: 0 },
   navLightAlpha: 0.22,
-  rotorDisc: [0.14, 0.15, 0.17, 0.44],
-  rotorBlade: [0.20, 0.21, 0.23, 0.88],
+  rotorDisc: [0.16, 0.18, 0.21, 0.38],
+  rotorBlade: [0.22, 0.24, 0.27, 0.86],
 });
 
 const NIGHT_LOOK: AircraftModelLook = Object.freeze<AircraftModelLook>({
@@ -101,8 +101,8 @@ const NIGHT_LOOK: AircraftModelLook = Object.freeze<AircraftModelLook>({
   spec: 0.16,
   gradient: 0.09,
   floor: 0.62,
-  shadow: { alpha: 0.26, lift: 1, spreadPx: 0, spreadAlpha: 0 },
-  selectedShadow: { alpha: 0.28, lift: 1.15, spreadPx: 0, spreadAlpha: 0 },
+  shadow: { alpha: 0.13, lift: 1, spreadPx: 0, spreadAlpha: 0 },
+  selectedShadow: { alpha: 0.14, lift: 1.15, spreadPx: 0, spreadAlpha: 0 },
   navLightAlpha: 1,
   rotorDisc: [0.95, 0.95, 0.96, 0.5],
   rotorBlade: [0.86, 0.86, 0.87, 0.85],
@@ -118,23 +118,46 @@ function rotateLight(light: Vec3, deg: number): Vec3 {
   return [light[0] * cos + light[1] * sin, -light[0] * sin + light[1] * cos, light[2]];
 }
 
+const LIGHT_ELEVATION_STEP_DEG = 4;
+
 /**
- * The look for a theme, with its key light turned to the sun's azimuth. Looks
- * are cached per snapped azimuth, so per-frame calls allocate nothing.
+ * The look for a theme, with its key light aligned to the real sun azimuth and
+ * elevation in world space (+X East, +Y North, +Z Up). Looks are cached per
+ * snapped (azimuth, elevation) bucket so per-frame calls allocate nothing.
  */
 export function resolveAircraftModelLook(
   isDark: boolean,
   sunAzimuthDeg: number | null = null,
+  sunElevationDeg: number | null = null,
 ): AircraftModelLook {
   const base = isDark ? NIGHT_LOOK : DAY_LOOK;
   if (sunAzimuthDeg == null || !Number.isFinite(sunAzimuthDeg)) return base;
   const step = LIGHT_AZIMUTH_STEP_DEG;
   const snapped = normalizeDegrees(Math.round(sunAzimuthDeg / step) * step);
   const rotation = normalizeDegrees(snapped - BASE_LIGHT_AZIMUTH_DEG);
-  const key = `${isDark ? 1 : 0}|${snapped}`;
+  const hasElev = sunElevationDeg != null && Number.isFinite(sunElevationDeg);
+  // Keep a readable minimum sun elevation (18 deg) near golden hour/night so
+  // the 3D form still sculpts cleanly rather than collapsing into flat silhouette.
+  const snappedElev = hasElev
+    ? Math.round(clamp(sunElevationDeg, 18, 66) / LIGHT_ELEVATION_STEP_DEG) *
+      LIGHT_ELEVATION_STEP_DEG
+    : -1;
+  const key = `${isDark ? 1 : 0}|${snapped}|${snappedElev}`;
   let look = rotatedLooks.get(key);
   if (!look) {
-    const lightDir = rotateLight(base.lightDir, rotation);
+    let lightDir: Vec3;
+    if (hasElev) {
+      const az = toRadians(snapped);
+      const el = toRadians(snappedElev);
+      const cosEl = Math.cos(el);
+      lightDir = normalize([
+        Math.sin(az) * cosEl,
+        Math.cos(az) * cosEl,
+        Math.sin(el),
+      ]);
+    } else {
+      lightDir = rotateLight(base.lightDir, rotation);
+    }
     look = Object.freeze({
       ...base,
       lightRotationDeg: rotation,
@@ -236,6 +259,33 @@ export function resolveAircraftShadowBlurBucket(altitudeFt: number, onGround: bo
   return 3;
 }
 
+interface CachedSunShadowBasis {
+  strength: number;
+  lengthFactor: number;
+  dirX: number;
+  dirY: number;
+}
+
+let cachedSunInput: SunPosition | null = null;
+let cachedSunBasis: CachedSunShadowBasis | null = null;
+
+function resolveSunShadowBasis(sun: SunPosition): CachedSunShadowBasis {
+  if (sun === cachedSunInput && cachedSunBasis) {
+    return cachedSunBasis;
+  }
+  const { azimuthDeg, elevationDeg } = sun;
+  const az = toRadians(azimuthDeg);
+  const basis: CachedSunShadowBasis = {
+    strength: resolveSunShadowStrength(elevationDeg),
+    lengthFactor: resolveSunShadowLengthFactor(elevationDeg),
+    dirX: -Math.sin(az),
+    dirY: Math.cos(az),
+  };
+  cachedSunInput = sun;
+  cachedSunBasis = basis;
+  return basis;
+}
+
 /**
  * Cast shadow for the sun: it falls away from the sun azimuth, grows longer as
  * the sun sinks and as the plane climbs, softens with altitude and fades out
@@ -248,12 +298,9 @@ export function resolveAircraftCastShadow(
   onGround: boolean,
   lift = 1,
 ): AircraftCastShadow {
-  const { azimuthDeg, elevationDeg } = sun ?? FALLBACK_SUN;
-  const strength = resolveSunShadowStrength(elevationDeg);
-  const lengthFactor = resolveSunShadowLengthFactor(elevationDeg);
-  const az = toRadians(azimuthDeg);
-  const dirX = -Math.sin(az);
-  const dirY = Math.cos(az);
+  const { strength, lengthFactor, dirX, dirY } = resolveSunShadowBasis(
+    sun ?? FALLBACK_SUN,
+  );
   const blur = resolveAircraftShadowBlurBucket(altitudeFt, onGround);
   if (onGround) {
     const length = Math.min(GROUND_SHADOW_MAX_PX, 1.3 * lengthFactor) * lift;

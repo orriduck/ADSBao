@@ -46,7 +46,7 @@ import {
   type VolumetricAtmosphereState,
 } from "@/models/airport/volumetricAtmosphereModel";
 
-const MAP_STYLE_THEME_REVISION = "aerial-night-v27";
+const MAP_STYLE_THEME_REVISION = "aerial-night-v29";
 const MAP_TILE_REBUILD_AFTER_HIDDEN_MS = 15_000;
 
 export default function MapTileLayers({

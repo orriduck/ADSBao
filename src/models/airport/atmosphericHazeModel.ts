@@ -11,7 +11,7 @@ export const ATMOSPHERIC_HAZE_LAYER_ID = "adsbao-atmospheric-haze";
 
 export const ATMOSPHERIC_HAZE_ZOOM = Object.freeze({
   full: AIRPORT_MAP_ZOOM_MIN,
-  clear: 13.5,
+  clear: 14,
   step: 0.5,
 });
 
@@ -19,8 +19,8 @@ export const ATMOSPHERIC_HAZE_ZOOM = Object.freeze({
 const MAPLIBRE_ZOOM_OFFSET = -1;
 
 export const ATMOSPHERIC_HAZE_PALETTES = Object.freeze({
-  light: Object.freeze({ color: "#c2d8f0", maxOpacity: 0.18 }),
-  dark: Object.freeze({ color: "#2f4664", maxOpacity: 0.16 }),
+  light: Object.freeze({ color: "#8fbce8", maxOpacity: 0.3 }),
+  dark: Object.freeze({ color: "#2b4d78", maxOpacity: 0.24 }),
 });
 
 type MapLibreLayer = Record<string, any>;
@@ -43,14 +43,16 @@ export function resolveAtmosphericHazePalette(theme: unknown) {
 const WEATHER_HAZE_MAX_OPACITY = 0.55;
 const SM_TO_KM = 1.609344;
 
-// Visibility (km) → haze density, from clear air to thick fog.
+// Visibility (km) → haze density, from clear Rayleigh aerial perspective to thick fog.
+// Even crystal-clear 10+ km air keeps a visible Rayleigh blue atmospheric column
+// when viewed from high altitude (regional zoom), clearing smoothly down to runway zoom.
 const VISIBILITY_DENSITY_STOPS: ReadonlyArray<readonly [number, number]> = [
-  [0.8, 1.45],
-  [1.5, 1.2],
-  [3, 0.9],
-  [5, 0.6],
-  [8, 0.3],
-  [10, 0.12],
+  [0.8, 1.55],
+  [1.5, 1.35],
+  [3, 1.15],
+  [5, 0.92],
+  [8, 0.74],
+  [10, 0.62],
 ];
 
 export interface HazeWeather {
@@ -114,7 +116,7 @@ export function resolveWeatherHazeDensity(
   const temp = toFiniteNumber(weather.rawTemp);
   const dew = toFiniteNumber(weather.rawDewp);
   if (temp != null && dew != null && temp - dew <= 2) density += 0.12;
-  return Math.round(clamp(density, 0.1, 1.5) * 100) / 100;
+  return Math.round(clamp(density, 0.55, 1.65) * 100) / 100;
 }
 
 export function buildAtmosphericHazeOpacityExpression(theme: unknown, density = 1) {

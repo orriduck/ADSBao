@@ -439,21 +439,21 @@ test("mapTileLanguageModel", async () => {
 
     // Low-saturation natural light treatment: warm alabaster land, dusty
     // cerulean water, muted sage parks, champagne expressways, warm ivory arterials.
-    assert.equal(lightById.background.paint["background-color"], "#f3f4f2");
-    assert.equal(lightById.water.paint["fill-color"], "#cfe0ec");
-    assert.equal(lightById.landuse_park.paint["fill-color"], "#dce8dc");
-    assert.equal(lightById.road_motorway.paint["line-color"], "#f5e6c8");
+    assert.equal(lightById.background.paint["background-color"], "#dfe3dd");
+    assert.equal(lightById.water.paint["fill-color"], "#bdd2e2");
+    assert.equal(lightById.landuse_park.paint["fill-color"], "#cad9c6");
+    assert.equal(lightById.road_motorway.paint["line-color"], "#e8d5b2");
     assert.equal(lightById.road_motorway.paint["line-opacity"], 1);
     assert.equal(
       lightById["highway-secondary-tertiary"].paint["line-color"],
-      "#fbfaf6",
+      "#efeee9",
     );
-    assert.equal(lightById.road_residential.paint["line-color"], "#ffffff");
+    assert.equal(lightById.road_residential.paint["line-color"], "#f1f1ed");
     // Tunnel/bridge decks share the tier treatment; railway decks are untouched.
-    assert.equal(lightById["tunnel-motorway"].paint["line-color"], "#f5e6c8");
+    assert.equal(lightById["tunnel-motorway"].paint["line-color"], "#e8d5b2");
     assert.equal(
       lightById["bridge-motorway-casing"].paint["line-color"],
-      "#d8c59e",
+      "#c7b389",
     );
     assert.equal(lightById["bridge-railway"].paint, undefined);
 
@@ -463,10 +463,10 @@ test("mapTileLanguageModel", async () => {
     const lightTerrainById = Object.fromEntries(
       lightTerrain.layers.map((layer) => [layer.id, layer]),
     );
-    assert.equal(lightTerrainById.water.paint["fill-color"], "#cfe0ec");
+    assert.equal(lightTerrainById.water.paint["fill-color"], "#bdd2e2");
     assert.equal(
       lightTerrainById.road_motorway.paint["line-color"],
-      "#f5e6c8",
+      "#e8d5b2",
     );
 
     const darkStandard = buildStandardDetailMapLibreStyle(style, {

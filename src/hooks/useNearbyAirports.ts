@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { nearbyAirportClient } from "@/api/nearbyAirportClient";
+import { hasStandardAirportCode } from "@/utils/airport";
 import { shouldResetNearMeRefreshContent } from "@/models/airport/nearMeRefreshModel";
 import {
   NEARBY_AIRPORT_DEFAULTS,
@@ -58,7 +59,7 @@ export function useNearbyAirports({
           limit,
         });
         if (disposed) return;
-        setAirports(payload.airports || []);
+        setAirports((payload.airports || []).filter(hasStandardAirportCode));
       } catch (nextError) {
         if (disposed) return;
         setAirports([]);
