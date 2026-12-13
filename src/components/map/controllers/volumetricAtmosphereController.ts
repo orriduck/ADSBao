@@ -2,7 +2,6 @@ import {
   resolveVolumetricZoomFactor,
   type VolumetricAtmosphereState,
 } from "@/models/airport/volumetricAtmosphereModel";
-import { isThemeTransitionActive } from "@/mechanisms/theme/themeTransition";
 
 const IDLE_FRAME_INTERVAL_MS = 33; // ~30 fps when idle (< 0.4ms GPU/frame)
 
@@ -402,9 +401,7 @@ export function attachVolumetricAtmosphereCanvas(
   const loop = (nowMs: number) => {
     if (stopped) return;
     rafId = window.requestAnimationFrame(loop);
-    if (!enabled || document.visibilityState === "hidden" || isThemeTransitionActive()) {
-      return;
-    }
+    if (!enabled || document.visibilityState === "hidden") return;
     if (dirtyCamera || (!reducedMotion && nowMs - lastDrawMs >= IDLE_FRAME_INTERVAL_MS)) {
       drawFrame(nowMs);
     }

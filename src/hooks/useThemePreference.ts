@@ -8,19 +8,6 @@ import {
   writeStoredTheme,
 } from "@/utils/theme";
 import { getThemeIconKey, getThemeTitle } from "@/models/app/themePreference";
-import {
-  ensureThemePointerTracking,
-  runThemeTransition,
-} from "@/mechanisms/theme/themeTransition";
-
-function resolveTargetTheme(
-  preference: string,
-  mql: MediaQueryList | null,
-): "light" | "dark" {
-  if (preference === "light") return "light";
-  if (preference === "dark") return "dark";
-  return mql?.matches ? "dark" : "light";
-}
 
 export function useThemePreference() {
   const [themePreference, setThemePreference] = useState<string>(THEME_SYSTEM);
@@ -32,7 +19,6 @@ export function useThemePreference() {
   }, [themePreference]);
 
   useEffect(() => {
-    ensureThemePointerTracking();
     const mql = window.matchMedia("(prefers-color-scheme: dark)");
     mediaQueryList.current = mql;
     const initialized = initThemePreference({
@@ -80,26 +66,13 @@ export function useThemePreference() {
       (typeof window !== "undefined"
         ? window.matchMedia("(prefers-color-scheme: dark)")
         : null);
-    const currentResolved =
-      typeof document !== "undefined"
-        ? document.documentElement.getAttribute("data-theme")
-        : null;
-    const nextResolved = resolveTargetTheme(next, mql);
-    const willChangeResolvedTheme =
-      currentResolved !== null && currentResolved !== nextResolved;
 
     setThemePreference(next);
     themePreferenceRef.current = next;
     writeStoredTheme(next);
-
-    runThemeTransition({
-      willChangeResolvedTheme,
-      apply: () => {
-        applyThemePreference({
-          theme: next,
-          mediaQueryList: mql ?? undefined,
-        });
-      },
+    applyThemePreference({
+      theme: next,
+      mediaQueryList: mql ?? undefined,
     });
   }, []);
 
