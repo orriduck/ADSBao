@@ -224,5 +224,35 @@ export default defineConfig(({ mode }) => {
         "@": new URL("src", import.meta.url).pathname,
       },
     },
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: "vendor-maplibre",
+                test: /[\\/]node_modules[\\/](maplibre-gl|@maplibre)[\\/]/,
+                priority: 30,
+              },
+              {
+                name: "vendor-leaflet",
+                test: /[\\/]node_modules[\\/]leaflet[\\/]/,
+                priority: 25,
+              },
+              {
+                name: "vendor-motion",
+                test: /[\\/]node_modules[\\/](gsap|@number-flow)[\\/]/,
+                priority: 20,
+              },
+              {
+                name: "vendor-glisse",
+                test: /[\\/]node_modules[\\/]glisse[\\/]/,
+                priority: 15,
+              },
+            ],
+          },
+        },
+      },
+    },
   };
 });

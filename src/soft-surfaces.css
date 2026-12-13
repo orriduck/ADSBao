@@ -2809,26 +2809,6 @@ button.sidebar-telemetry-pill:hover {
     margin-bottom: 12px;
 }
 
-.subpage-cinema-kicker {
-    display: inline-flex;
-    align-items: center;
-    height: 24px;
-    padding: 0 11px;
-    border-radius: 9999px;
-    border: 1px solid rgba(15, 23, 34, 0.1);
-    background: rgba(255, 255, 255, 0.72);
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    color: var(--soft-label);
-}
-
-:root[data-theme="dark"] .subpage-cinema-kicker {
-    border-color: rgba(255, 255, 255, 0.1);
-    background: rgba(255, 255, 255, 0.05);
-}
-
 .subpage-version-pill {
     display: inline-flex;
     align-items: center;
@@ -4632,7 +4612,7 @@ button.sidebar-telemetry-pill:hover {
     overflow-wrap: anywhere;
 }
 
-.airport-map-kit :is(.atc-wayfinding-panel, .spotting-wayfinding-panel) {
+.airport-map-kit .atc-wayfinding-panel {
     margin: 0;
     border-radius: 0;
     background: transparent !important;
@@ -4742,81 +4722,6 @@ button.sidebar-telemetry-pill:hover {
     letter-spacing: -0.01em;
     font-variant-numeric: tabular-nums;
     color: var(--atc-text);
-}
-
-/* Photo locations (Spotting) secondary card */
-.airport-map-kit .spotting-spot-list {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 0 8px;
-}
-
-.airport-map-kit .spotting-spot-item {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    width: 100%;
-    padding: 13px 12px;
-    border: 0 !important;
-    border-radius: 18px;
-    background: transparent;
-    text-align: left;
-    cursor: pointer;
-    transition: background-color 140ms ease;
-}
-
-.airport-map-kit .spotting-spot-item:is(:hover, [data-active="true"]) {
-    background: var(--soft-row-hover);
-}
-
-.airport-map-kit .spotting-spot-item__header {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 10px;
-}
-
-.airport-map-kit .spotting-spot-item__title {
-    min-width: 0;
-    font-size: 14px;
-    font-weight: 600;
-    line-height: 1.35;
-    letter-spacing: -0.01em;
-    color: var(--atc-text);
-}
-
-.airport-map-kit .spotting-spot-item__index {
-    flex-shrink: 0;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-    color: var(--atc-faint);
-}
-
-.airport-map-kit .spotting-spot-item[data-active="true"] .spotting-spot-item__index {
-    color: var(--atc-dim);
-}
-
-.airport-map-kit .spotting-spot-item__body {
-    margin: 5px 0 0;
-    font-size: 13px;
-    font-weight: 400;
-    line-height: 1.5;
-    color: var(--atc-dim);
-}
-
-.airport-map-kit .spotting-spot-item__meta {
-    margin-top: 8px;
-    font-size: 12px;
-    font-weight: 400;
-    line-height: 1.45;
-    color: var(--atc-faint);
-}
-
-.airport-map-kit .spotting-spot-item[data-active="true"] .spotting-spot-item__meta {
-    color: var(--atc-dim);
 }
 
 .soft-empty-state { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 20px 14px; }
@@ -6404,33 +6309,16 @@ button.sidebar-telemetry-pill:hover {
 
 .soft-modal.absolute { position: absolute; }
 
-.soft-icon-well { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 9999px; background: var(--soft-icon-surface); color: var(--atc-dim); }
-
 .soft-modal-close { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 9999px !important; background: var(--soft-icon-surface); color: var(--atc-dim); }
 
 .soft-modal-close:hover { background: var(--soft-row-selected); color: var(--atc-text); }
 
 .soft-modal-close:focus-visible,
-.soft-button:focus-visible,
-.spot-navigation-link:focus-visible { outline: 2px solid var(--soft-accent); outline-offset: -2px; }
+.soft-button:focus-visible { outline: 2px solid var(--soft-accent); outline-offset: -2px; }
 
 .soft-button { min-height: 34px; border: 1px solid var(--soft-edge); border-radius: 9999px !important; corner-shape: round; padding: 0 14px; color: var(--atc-text); background: var(--soft-icon-surface); font-size: 12px; font-weight: 500; }
 
 .soft-button:hover { background: var(--soft-row-selected); }
-
-.spot-navigation-modal { position: fixed; width: min(380px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; padding: 22px; }
-
-.spot-navigation-modal[data-mobile="true"] { width: auto; border-radius: var(--soft-popover-radius) var(--soft-popover-radius) 0 0 !important; max-height: calc(100dvh - 12px); padding-bottom: max(24px, env(safe-area-inset-bottom)); }
-
-.spot-navigation-modal__heading { display: flex; align-items: center; gap: 14px; padding-right: 26px; }
-
-.spot-navigation-modal__place { margin: 16px 0; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
-
-.spot-navigation-link { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 96px; padding: 14px 10px; border-radius: 22px; corner-shape: round; border: 1px solid var(--soft-edge); background: var(--soft-icon-surface); color: var(--atc-text); font-size: 12px; font-weight: 500; text-align: center; text-decoration: none; }
-
-.spot-navigation-link[data-primary="true"] { border-color: var(--soft-accent-rim); }
-
-.spot-navigation-link:hover { background: var(--soft-row-selected); }
 
 .app-status-card { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(320px, calc(100% - 32px)); padding: 24px; text-align: center; }
 
