@@ -207,13 +207,15 @@ export const calculateAircraftAttitude = (
   const rawRoll = toFiniteNumber(state.roll)
   let bankDeg = 0
   if (rawRoll != null) {
-    bankDeg = clamp(rawRoll, -42, 42)
+    bankDeg = clamp(rawRoll * 1.25, -40, 40)
   } else if (mps > 15 && Math.abs(turnRateDeg) >= MIN_CTRV_TURN_RATE_DEG_PER_S) {
     const omega = (turnRateDeg * Math.PI) / 180
+    // Gentle 1.45x visual bank gain makes coordinated turns clearly readable
+    // under the 27-degree isometric studio camera without feeling cartoonish.
     bankDeg = clamp(
-      (Math.atan2(mps * omega, GRAVITY_MPS2) * 180) / Math.PI,
-      -35,
-      35,
+      ((Math.atan2(mps * omega, GRAVITY_MPS2) * 180) / Math.PI) * 1.45,
+      -36,
+      36,
     )
   }
 
@@ -221,7 +223,7 @@ export const calculateAircraftAttitude = (
   const climbMps = baroRateFpm * FPM_TO_MPS
   const pitchDeg =
     mps > 12 && Math.abs(baroRateFpm) > 60
-      ? clamp((Math.atan2(climbMps, Math.max(mps, 30)) * 180 / Math.PI) * 1.6, -18, 18)
+      ? clamp((Math.atan2(climbMps, Math.max(mps, 30)) * 180 / Math.PI) * 1.9, -18, 18)
       : 0
 
   return { headingDeg, bankDeg, pitchDeg }

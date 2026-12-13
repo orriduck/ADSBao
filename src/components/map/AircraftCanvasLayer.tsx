@@ -541,11 +541,10 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
       );
 
       const altitudeFt = onGround ? 0 : Math.max(0, attitude.altitudeFt);
-      const rotorSpinning =
-        !reducedMotion &&
-        !onGround &&
+      const isHelicopter =
         d.kind === "silhouette" &&
         Boolean(getHelicopterRotorMounts(d.iconName));
+      const rotorSpinning = !reducedMotion && !onGround && isHelicopter;
       // Keep helicopter rotors turning smoothly even while hovering.
       if (rotorSpinning) anyAnimating = true;
 
@@ -555,6 +554,7 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
         const mesh = getAircraft3DMesh(iconName);
         if (mesh) {
           const item3D: Aircraft3DRenderItem = {
+            id: d.id,
             iconName,
             mesh,
             x: lp.x - b.min.x,
@@ -578,6 +578,9 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
             lp.y,
             look,
             Number(motion?.velocity ?? 0) || 0,
+            now,
+            reducedMotion,
+            isHelicopter,
           );
           renderedIn3D = true;
         }

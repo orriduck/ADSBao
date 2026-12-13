@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ExternalLink, RadioTower, Search, X } from "lucide-react";
+import { AlertCircle, Clock, ExternalLink, RadioTower, Search, X } from "lucide-react";
 import { Glass } from "glisse";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
 import GlassLens from "@/components/ui/glass-lens/GlassLens";
@@ -19,6 +19,8 @@ import { useI18n } from "@/hooks/useI18n";
 import { useHorizontalScrollFade } from "@/hooks/useHorizontalScrollFade";
 import { useLocalWeather } from "@/hooks/useLocalWeather";
 import { useStablePlaceWeatherCoords } from "@/hooks/useStablePlaceWeatherCoords";
+import { useAirportNasStatus } from "@/hooks/useAirportNasStatus";
+import { formatNasNoticeSummary } from "@/models/airport/nasStatusModel";
 
 export default function AirportSidebar({
   icao = "",
@@ -91,6 +93,63 @@ export default function AirportSidebar({
     localWeatherCoords.lat,
     localWeatherCoords.lon,
   );
+  const nasNotices = useAirportNasStatus({
+    icao,
+    iata,
+    country,
+    enabled: !nearMe,
+  });
+  const primaryNasNotice = nasNotices[0] || null;
+  const primaryNasSummary = primaryNasNotice
+    ? formatNasNoticeSummary(primaryNasNotice, locale)
+    : null;
+  const NasIcon =
+    primaryNasNotice?.severity === "high" ? AlertCircle : Clock;
+  const nasNoticeStrip =
+    primaryNasNotice && primaryNasSummary ? (
+      <div
+        className="airport-nas-notice"
+        data-severity={primaryNasNotice.severity}
+        role="status"
+        title={[
+          primaryNasSummary.label,
+          primaryNasSummary.metric,
+          primaryNasSummary.detail,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      >
+        <NasIcon
+          size={12}
+          strokeWidth={2}
+          className="airport-nas-notice__icon"
+          aria-hidden="true"
+        />
+        <span className="airport-nas-notice__label">
+          {primaryNasSummary.label}
+        </span>
+        {primaryNasSummary.metric ? (
+          <>
+            <span className="airport-nas-notice__sep" aria-hidden="true">
+              ·
+            </span>
+            <span className="airport-nas-notice__metric tabular-nums">
+              {primaryNasSummary.metric}
+            </span>
+          </>
+        ) : null}
+        {primaryNasSummary.detail ? (
+          <>
+            <span className="airport-nas-notice__sep" aria-hidden="true">
+              ·
+            </span>
+            <span className="airport-nas-notice__reason">
+              {primaryNasSummary.detail}
+            </span>
+          </>
+        ) : null}
+      </div>
+    ) : null;
   const flightRadarIcao = String(icao || "").trim().toLowerCase();
   // Here has no airport ICAO, and therefore no provider link. Do not pass an
   // empty React element as a footer: SidebarViewSwitch uses footer presence to
@@ -126,6 +185,7 @@ export default function AirportSidebar({
         nearMeRefresh={nearMeRefresh}
         onClose={onClose}
       />
+      {nasNoticeStrip}
       <SidebarViewSwitch
         activeView={activeView}
         onViewChange={setActiveView}
@@ -168,6 +228,7 @@ export default function AirportSidebar({
   const compactHeader = (
     <div className="mobile-sheet-header-stack pointer-events-auto">
       {!compactLandscape ? timeStatusBar : null}
+      {!compactLandscape ? nasNoticeStrip : null}
       <div className="mobile-sheet-compact-header">
         <div
           ref={mobileTabsFadeRef}
