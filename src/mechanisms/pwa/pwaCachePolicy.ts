@@ -42,24 +42,6 @@ const STATIC_PAGE_MODULE_NEEDLES = [
   "/src/components/mechanism/MechanismPanel.tsx",
 ] as const;
 
-function cleanPath(value: unknown) {
-  const raw = String(value || "").trim() || "/";
-  try {
-    return new URL(raw, "https://adsbao.local").pathname || "/";
-  } catch {
-    const path = raw.split("?")[0]?.split("#")[0] || "/";
-    return path.startsWith("/") ? path : `/${path}`;
-  }
-}
-
-export function isAdsbaoNetworkOnlyPath(value: unknown) {
-  const path = cleanPath(value);
-  return (
-    (ADSBAO_NETWORK_ONLY_PATHS as readonly string[]).includes(path) ||
-    ADSBAO_NETWORK_ONLY_PREFIXES.some((prefix) => path.startsWith(prefix))
-  );
-}
-
 export function shouldPrecacheViteChunk(chunk: ChunkLike) {
   if (chunk.isEntry) return true;
   const moduleIds = Array.isArray(chunk.moduleIds) ? chunk.moduleIds : [];

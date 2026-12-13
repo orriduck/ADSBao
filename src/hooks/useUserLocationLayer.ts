@@ -6,7 +6,7 @@ import {
   type UserLocationRecord,
 } from "@/hooks/userLocationModel";
 import { resolveNearMeDeviceHeading } from "@/models/airport/nearMeLocationModel";
-import { requestMotionPermission } from "@/dao/motionPermissionStore";
+import { motionPermissionDao } from "@/dao";
 
 type UseUserLocationLayerOptions = {
   enabled?: boolean;
@@ -137,7 +137,7 @@ export function useUserLocationLayer({
         return;
       }
 
-      if (requestCompassPermission) void requestMotionPermission();
+      if (requestCompassPermission) void motionPermissionDao.request();
       startUserLocationCompassHeading();
 
       const requestId = userLocationRequestIdRef.current + 1;

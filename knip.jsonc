@@ -7,15 +7,14 @@
   // deleted by mistake.
   "entry": [
     "scripts/**/*.ts",
-    "src/**/*.test.{ts,tsx}"
+    "src/**/*.test.{ts,tsx}",
+    "src/mechanisms/realtime/positionSmoothingHarness.ts"
   ],
   "project": [
     "scripts/**/*.ts",
     "src/**/*.{ts,tsx}"
   ],
-  "ignoreExportsUsedInFile": {
-    "function": true
-  },
+  "ignoreExportsUsedInFile": true,
   "ignoreDependencies": [
     "tailwindcss"
   ]

@@ -3,7 +3,7 @@ import { useI18n } from "@/hooks/useI18n";
 import { useUnitPreferences } from "@/providers/UnitPreferencesProvider";
 import { formatNearbyDistanceDisplay } from "@/models/aviation/distanceDisplayModel";
 import { showBrowserNotification } from "@/models/notifications/browserNotificationModel";
-import { selectAirportProximityHit } from "@/models/notifications/proximityNotificationModel";
+import { proximityAlertService } from "@/services";
 
 // Here-mode only: fires ONE system notification for the whole enabled
 // session as soon as any airport comes within radius, then goes quiet — this
@@ -28,7 +28,7 @@ export function useAirportProximityNotifier({
 
   useEffect(() => {
     if (!enabled || firedRef.current) return;
-    const hit = selectAirportProximityHit(airports, radiusNm);
+    const hit = proximityAlertService.selectAirportHit(airports, radiusNm);
     if (!hit) return;
     firedRef.current = true;
     const distance = formatNearbyDistanceDisplay(hit.distanceNm, units.distance);

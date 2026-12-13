@@ -19,12 +19,12 @@ import {
   ALTITUDE_LEVEL_VALUES,
   DEFAULT_ALTITUDE_LEVELS,
   ENTITY_FILTER_OPTIONS,
-  aircraftMatchesFilters,
   getAircraftTypeGroups,
   isAltitudeSelectionAll,
   normalizeAltitudeLevelSelection,
   summarizeAltitudeSelection,
 } from "@/models/aircraft/aircraftFilters";
+import { aircraftFilterService } from "@/services";
 import {
   getAircraftContextGroup,
   getAircraftIdentity,
@@ -775,7 +775,7 @@ function filterAndSortAircraft({
 
   return [...aircraft]
     .filter((item) =>
-      aircraftMatchesFilters(item, {
+      aircraftFilterService.matches(item, {
         airborneFilter,
         typeFilter,
         altitudeLevel,

@@ -61,10 +61,6 @@ type AircraftIconAircraft = {
   category?: unknown;
 };
 
-export function isKnownAircraftIconName(name: unknown) {
-  return typeof name === "string" && ICON_NAME_SET.has(name);
-}
-
 const iconUrl = (name: string) => `${AIRCRAFT_ICON_BASE_PATH}/${name}.svg`;
 
 // Family fallbacks for ICAO type designators that aren't shipped as direct
