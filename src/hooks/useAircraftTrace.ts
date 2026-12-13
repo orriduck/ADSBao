@@ -197,9 +197,9 @@ export function useAircraftTrace(
       : "";
   const traceLabel = formatTraceFetchLabel(selectedAircraft, hex);
 
-  const [fullPoints, setFullPoints] = useState([]);
-  const [recentPoints, setRecentPoints] = useState([]);
-  const [livePoints, setLivePoints] = useState([]);
+  const [fullPoints, setFullPoints] = useState<AircraftTraceHookRecord[]>([]);
+  const [recentPoints, setRecentPoints] = useState<AircraftTraceHookRecord[]>([]);
+  const [livePoints, setLivePoints] = useState<AircraftTraceHookRecord[]>([]);
   const [visualHeadPoint, setVisualHeadPoint] =
     useState<AircraftTraceHookRecord | null>(null);
   const [activeHex, setActiveHex] = useState("");

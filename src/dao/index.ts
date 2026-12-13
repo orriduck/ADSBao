@@ -82,8 +82,8 @@ export class TrackedFlightDao {
     return writeTrackedFlightMetadata(...args);
   }
 
-  merge<T extends Parameters<typeof mergeTrackedFlightMetadata>[0]["aircraft"]>(
-    input: Parameters<typeof mergeTrackedFlightMetadata<T>>[0],
+  merge<T extends Parameters<typeof mergeTrackedFlightMetadata>[0] extends { aircraft?: infer A } ? A : never>(
+    input?: Parameters<typeof mergeTrackedFlightMetadata<T>>[0],
   ) {
     return mergeTrackedFlightMetadata(input);
   }

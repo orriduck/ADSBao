@@ -11,10 +11,10 @@ const metarClient = createMetarClient();
 
 export function useMetar(icao, { retainPreviousOnRefresh = false } = {}) {
   const [raw, setRaw] = useState("");
-  const [parsed, setParsed] = useState(null);
+  const [parsed, setParsed] = useState<ReturnType<typeof normalizeMetarPayload>["parsed"]>(null);
   const [loading, setLoading] = useState(false);
   const [settled, setSettled] = useState(false);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState<string | null>(null);
   const [statusCode, setStatusCode] = useState<number | null>(null);
   const hasSettledContentRef = useRef(false);
 

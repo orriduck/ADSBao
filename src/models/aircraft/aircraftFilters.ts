@@ -168,16 +168,18 @@ export function getAircraftTypeGroups(
     }
   }
 
-  const buckets = new Map(CATEGORY_ORDER.map((code) => [code, new Set()]));
+  const buckets = new Map<string, Set<Record<string, any>>>(
+    CATEGORY_ORDER.map((code) => [code, new Set()]),
+  );
   for (const entry of typeToEntry.values()) {
-    buckets.get(entry.category).add(entry.item);
+    buckets.get(entry.category)?.add(entry.item);
   }
 
   return CATEGORY_ORDER.map((category) => ({
     category,
     label: getCategoryLabel(category),
     labelKey: getCategoryLabelKey(category),
-    types: [...buckets.get(category)].sort((a: any, b: any) =>
+    types: [...(buckets.get(category) ?? [])].sort((a, b) =>
       String(a.label).localeCompare(String(b.label)),
     ),
   })).filter((group) => group.types.length > 0);
@@ -220,7 +222,7 @@ export function normalizeAltitudeLevelSelection(
   const rawValues = Array.isArray(altitudeLevel) ? altitudeLevel : [altitudeLevel];
   if (rawValues.length === 0) return [...ALTITUDE_LEVEL_VALUES];
 
-  const next = [];
+  const next: string[] = [];
   for (const rawValue of rawValues) {
     const value = String(rawValue || "").trim();
     if (!value) continue;

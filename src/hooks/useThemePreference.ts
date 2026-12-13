@@ -10,18 +10,19 @@ import {
 import { getThemeIconKey, getThemeTitle } from "@/models/app/themePreference";
 
 export function useThemePreference() {
-  const [themePreference, setThemePreference] = useState(THEME_SYSTEM);
-  const mediaQueryList = useRef(null);
-  const themePreferenceRef = useRef(THEME_SYSTEM);
+  const [themePreference, setThemePreference] = useState<string>(THEME_SYSTEM);
+  const mediaQueryList = useRef<MediaQueryList | null>(null);
+  const themePreferenceRef = useRef<string>(THEME_SYSTEM);
 
   useEffect(() => {
     themePreferenceRef.current = themePreference;
   }, [themePreference]);
 
   useEffect(() => {
-    mediaQueryList.current = window.matchMedia("(prefers-color-scheme: dark)");
+    const mql = window.matchMedia("(prefers-color-scheme: dark)");
+    mediaQueryList.current = mql;
     const initialized = initThemePreference({
-      mediaQueryList: mediaQueryList.current,
+      mediaQueryList: mql,
     });
     setThemePreference(initialized.preference);
     themePreferenceRef.current = initialized.preference;
@@ -34,13 +35,13 @@ export function useThemePreference() {
       if (themePreferenceRef.current === THEME_SYSTEM) {
         applyThemePreference({
           theme: THEME_SYSTEM,
-          mediaQueryList: mediaQueryList.current,
+          mediaQueryList: mediaQueryList.current ?? undefined,
         });
       }
     };
 
-    mediaQueryList.current.addEventListener("change", listener);
-    return () => mediaQueryList.current?.removeEventListener("change", listener);
+    mql.addEventListener("change", listener);
+    return () => mql.removeEventListener("change", listener);
   }, []);
 
   const applySelectedTheme = useCallback((theme) => {
@@ -50,7 +51,7 @@ export function useThemePreference() {
     writeStoredTheme(next);
     applyThemePreference({
       theme: next,
-      mediaQueryList: mediaQueryList.current,
+      mediaQueryList: mediaQueryList.current ?? undefined,
     });
   }, []);
 

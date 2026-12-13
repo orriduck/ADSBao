@@ -126,7 +126,7 @@ export function writeTrackedFlightMetadata(
   }: TrackedFlightMetadataOptions = {},
 ) {
   const normalized = normalizeCallsign(callsign || aircraft?.callsign);
-  const metadata = extractMetadata(aircraft);
+  const metadata = extractMetadata(aircraft ?? undefined);
   if (!normalized || !metadata || !isBrowser()) return null;
 
   const store = pruneStore(readStore(), { now, ttlMs });
@@ -159,7 +159,7 @@ export function readTrackedFlightMetadata(
 }
 
 export function mergeTrackedFlightMetadata<T extends TrackedFlightMetadataAircraft | null>({
-  aircraft = null,
+  aircraft = null as T,
   metadata = null,
 }: TrackedFlightMetadataMergeOptions<T> = {}): T {
   if (!aircraft || !metadata) return aircraft;

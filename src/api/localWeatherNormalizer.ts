@@ -58,7 +58,13 @@ export function normalizeHourlyForecast(payload) {
     }
   }
 
-  const results = [];
+  const results: Array<{
+    time: string;
+    temperatureC: number | null;
+    weatherCode: number | null;
+    precipitationProbability: number | null;
+    visibilityFt: number | null;
+  }> = [];
   for (let i = startIdx; i < times.length && results.length < 6; i++) {
     const slotTime = new Date(times[i]);
     results.push({
