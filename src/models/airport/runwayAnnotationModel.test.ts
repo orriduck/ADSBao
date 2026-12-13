@@ -89,63 +89,53 @@ test("runwayAnnotationModel", async () => {
   const approachVisualization = buildRunwayApproachVisualization(runwayMap, {
     zoom: ZOOM_APPROACH,
   });
-  assert.equal(approachVisualization.kind, "approach-beams");
-  const approachBeams = approachVisualization.data;
-  assert.equal(approachBeams.features.length, 2);
+  assert.equal(approachVisualization.kind, "approach-lines");
+  const approachLines = approachVisualization.data;
+  assert.equal(approachLines.features.length, 2);
   assert.deepEqual(
-    approachBeams.features.map((feature) => feature.properties.runwayEnd),
+    approachLines.features.map((feature) => feature.properties.runwayEnd),
     ["04R", "22L"],
   );
   assert.deepEqual(
-    approachBeams.features.map((feature) => feature.geometry.type),
-    ["Polygon", "Polygon"],
+    approachLines.features.map((feature) => feature.geometry.type),
+    ["LineString", "LineString"],
   );
+  assert.equal(Math.round(approachLines.features[0].properties.beamDistanceMeters), 5150);
 
-  const approachBeam = approachBeams.features[0];
-  assert.equal(approachBeam.properties.beamAngleDegrees, 7);
-  assert.equal(Math.round(approachBeam.properties.beamDistanceMeters), 5150);
-  assert.equal(approachBeam.geometry.coordinates[0].length, 22);
-  assert.ok(
-    metersBetween(
-      approachBeam.geometry.coordinates[0][0],
-      approachBeam.geometry.coordinates[0][1],
-    ) >= 119,
-  );
-
-  const airportBeam = buildRunwayApproachVisualization(runwayMap, {
+  const airportLine = buildRunwayApproachVisualization(runwayMap, {
     zoom: ZOOM_AIRPORT,
   }).data.features[0];
-  assert.equal(airportBeam.properties.beamAngleDegrees, 9);
-  assert.equal(Math.round(airportBeam.properties.beamDistanceMeters), 2012);
+  assert.equal(Math.round(airportLine.properties.beamDistanceMeters), 2012);
 
-  const nearbyAirportBeam = buildRunwayApproachVisualization(runwayMap, {
+  const nearbyAirportLine = buildRunwayApproachVisualization(runwayMap, {
     zoom: ZOOM_AIRPORT,
     distanceScale: 0.3,
   }).data.features[0];
-  assert.equal(nearbyAirportBeam.properties.beamAngleDegrees, 9);
-  assert.equal(Math.round(nearbyAirportBeam.properties.beamDistanceMeters), 604);
+  assert.equal(Math.round(nearbyAirportLine.properties.beamDistanceMeters), 604);
 
-  const detailBeam = buildRunwayApproachVisualization(runwayMap, {
+  const detailLine = buildRunwayApproachVisualization(runwayMap, {
     zoom: ZOOM_DETAIL,
   }).data.features[0];
-  assert.equal(detailBeam.properties.beamAngleDegrees, 13);
-  assert.equal(Math.round(detailBeam.properties.beamDistanceMeters), 998);
+  assert.equal(Math.round(detailLine.properties.beamDistanceMeters), 998);
 
   const lightVisualization = buildRunwayApproachVisualization(runwayMap, {
     theme: "light",
     zoom: ZOOM_AIRPORT,
   });
   assert.equal(lightVisualization.kind, "approach-lines");
-  assert.deepEqual(
-    lightVisualization.data.features.map((feature) => feature.geometry.type),
-    ["LineString", "LineString"],
+  assert.equal(
+    metersBetween(
+      lightVisualization.data.features[0].geometry.coordinates[0],
+      lightVisualization.data.features[0].geometry.coordinates[1],
+    ) > 1900,
+    true,
   );
 
-  const nightVisualization = buildRunwayApproachVisualization(runwayMap, {
-    theme: "night",
+  const darkVisualization = buildRunwayApproachVisualization(runwayMap, {
+    theme: "dark",
     zoom: ZOOM_AIRPORT,
   });
-  assert.equal(nightVisualization.kind, "approach-beams");
+  assert.equal(darkVisualization.kind, "approach-lines");
 
   const surfaceMapFixture = {
     airport: "KBOS",

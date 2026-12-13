@@ -1,4 +1,4 @@
-import { RUNWAY_APPROACH_BEAM_CONFIG } from "@/config/airportMap";
+import { RUNWAY_APPROACH_LINE_PROFILES } from "@/config/airportMap";
 import { ZOOM_APPROACH } from "@/utils/airportMapDisplay";
 import { clamp } from "@/utils/math";
 import { shouldShowRunwayEndLabelsForZoom } from "@/models/airport/airportMapZoomFeatures";
@@ -465,9 +465,9 @@ export function buildRunwayMapFromSurfaceMap(
   };
 }
 
-const runwayBeamProfileForZoom = (zoom: unknown) => {
+const runwayApproachLineProfileForZoom = (zoom: unknown) => {
   const numericZoom = Number.isFinite(Number(zoom)) ? Number(zoom) : ZOOM_APPROACH;
-  const profiles = RUNWAY_APPROACH_BEAM_CONFIG.profiles.map((profile) => ({
+  const profiles = RUNWAY_APPROACH_LINE_PROFILES.map((profile) => ({
     ...profile,
     distance: profile.distanceSm * STATUTE_MILE_METERS,
   }));
@@ -488,19 +488,16 @@ const runwayBeamProfileForZoom = (zoom: unknown) => {
   return {
     zoom: numericZoom,
     distance: interpolate(lower.distance, upper.distance, progress),
-    angle: interpolate(lower.angle, upper.angle, progress),
-    nearDistance: interpolate(lower.nearDistance, upper.nearDistance, progress),
-    nearAngle: interpolate(lower.nearAngle, upper.nearAngle, progress),
-    nearWidth: interpolate(lower.nearWidth, upper.nearWidth, progress),
     opacity: interpolate(lower.opacity, upper.opacity, progress),
   };
 };
 
-const scaleRunwayBeamProfile = (profile: RunwayAnnotationRecord, distanceScale = 1) => ({
+const scaleRunwayApproachLineProfile = (
+  profile: RunwayAnnotationRecord,
+  distanceScale = 1,
+) => ({
   ...profile,
   distance: profile.distance * distanceScale,
-  nearDistance: profile.nearDistance * distanceScale,
-  nearWidth: profile.nearWidth * distanceScale,
 });
 
 const runwayEndVector = (end: RunwayAnnotationRecord, oppositeEnd: RunwayAnnotationRecord) => {
@@ -515,18 +512,6 @@ const runwayEndVector = (end: RunwayAnnotationRecord, oppositeEnd: RunwayAnnotat
     y: dy / length,
     lonMeters,
   };
-};
-
-const offsetPoint = ({ end, vector, distance, halfWidth, side }: RunwayAnnotationRecord): Coordinate2D => {
-  const perpendicularX = -vector.y;
-  const perpendicularY = vector.x;
-  const x = vector.x * distance + perpendicularX * halfWidth * side;
-  const y = vector.y * distance + perpendicularY * halfWidth * side;
-
-  return [
-    end.lon + x / vector.lonMeters,
-    end.lat + y / METERS_PER_DEGREE_LATITUDE,
-  ];
 };
 
 const coordinateFromVectorMeters = ({ end, vector, distance }: RunwayAnnotationRecord): Coordinate2D => [
@@ -583,96 +568,6 @@ export const runwayWidthMeters = (runway: RunwayAnnotationRecord) => {
   );
 };
 
-const rotateVector = (vector: RunwayAnnotationRecord, degrees: number) => {
-  const radians = (degrees * Math.PI) / 180;
-  const cos = Math.cos(radians);
-  const sin = Math.sin(radians);
-
-  return {
-    ...vector,
-    x: vector.x * cos - vector.y * sin,
-    y: vector.x * sin + vector.y * cos,
-  };
-};
-
-const arcCoordinates = ({ end, vector, distance, halfAngle, reverse = false }: RunwayAnnotationRecord) => {
-  const points: Coordinate2D[] = [];
-
-  for (
-    let index = 0;
-    index <= RUNWAY_APPROACH_BEAM_CONFIG.arcSegments;
-    index += 1
-  ) {
-    const progress = index / RUNWAY_APPROACH_BEAM_CONFIG.arcSegments;
-    const angle = reverse
-      ? halfAngle - progress * halfAngle * 2
-      : -halfAngle + progress * halfAngle * 2;
-    const rotated = rotateVector(vector, angle);
-    points.push(coordinateFromVectorMeters({ end, vector: rotated, distance }));
-  }
-
-  return points;
-};
-
-const buildRunwayEndBeamFeature = (runway: RunwayAnnotationRecord, end: RunwayAnnotationRecord, oppositeEnd: RunwayAnnotationRecord, profile: RunwayAnnotationRecord) => {
-  const vector = runwayEndVector(end, oppositeEnd);
-  if (!vector) return null;
-
-  const nearHalfWidth = Math.max(
-    Math.tan(((profile.nearAngle / 2) * Math.PI) / 180) * profile.nearDistance,
-    (profile.nearWidth || 0) / 2,
-  );
-  const nearArc = [
-    offsetPoint({
-      end,
-      vector,
-      distance: profile.nearDistance,
-      halfWidth: nearHalfWidth,
-      side: -1,
-    }),
-    offsetPoint({
-      end,
-      vector,
-      distance: profile.nearDistance,
-      halfWidth: nearHalfWidth,
-      side: 1,
-    }),
-  ];
-  const farArc = arcCoordinates({
-    end,
-    vector,
-    distance: profile.distance,
-    halfAngle: profile.angle / 2,
-    reverse: true,
-  });
-  const ring = [...nearArc, ...farArc, nearArc[0]];
-
-  return {
-    type: "Feature",
-    geometry: {
-      type: "Polygon",
-      coordinates: [ring],
-    },
-    properties: {
-      runwayId: runway.id,
-      runwayEnd: end.ident,
-      beamDistanceMeters: profile.distance,
-      beamAngleDegrees: profile.angle,
-      beamOpacity: profile.opacity,
-      gradientStart: coordinateFromVectorMeters({
-        end,
-        vector,
-        distance: profile.nearDistance,
-      }),
-      gradientEnd: coordinateFromVectorMeters({
-        end,
-        vector,
-        distance: profile.distance,
-      }),
-    },
-  };
-};
-
 export function buildRunwayEndLabels(runwayMap: RunwayAnnotationRecord, { zoom }: RunwayAnnotationRecord = {}) {
   if (zoom != null && !shouldShowRunwayEndLabels(zoom)) return [];
 
@@ -694,48 +589,9 @@ import {
   type ActiveRunwayAnalysis,
 } from "@/models/airport/activeRunwayModel";
 
-function buildRunwayApproachBeamCollection(
-  runwayMap: RunwayAnnotationRecord,
-  { zoom, distanceScale = 1, activeRunways = null }: RunwayAnnotationRecord = {},
-) {
-  const profile = scaleRunwayBeamProfile(
-    runwayBeamProfileForZoom(zoom),
-    distanceScale,
-  );
-  const hasActiveFilter = Boolean(
-    activeRunways && activeRunways.activeEndKeys?.size > 0,
-  );
-
-  return {
-    type: "FeatureCollection",
-    properties: {
-      airport: runwayMap?.airport || "",
-      source: runwayMap?.source || "Runway geometry",
-      cycle: runwayMap?.cycle || "",
-    },
-    features: (runwayMap?.runways || []).flatMap((runway) => {
-      const ends = (runway.ends || []).filter(
-        (end) => Number.isFinite(end.lat) && Number.isFinite(end.lon),
-      );
-      if (ends.length < 2) return [];
-
-      return ends
-        .filter((end) =>
-          !hasActiveFilter ||
-          activeRunways.activeEndKeys.has(runwayEndKey(runway.id, end.ident)),
-        )
-        .map((end) => {
-          const opp = ends[0] === end ? ends[1] : ends[0];
-          return buildRunwayEndBeamFeature(runway, end, opp, profile);
-        })
-        .filter(Boolean);
-    }),
-  };
-}
-
-// Centerline-extension variant used on the light theme — a soft
-// glowing wedge washed out on the bright basemap, so we draw a dashed
-// extended centerline (chart convention) instead.
+// Cartographic dashed extended centerline fallback when no live active runway
+// has been identified yet (unified across both Light and Dark themes; night
+// optical runway lighting is owned solely by AirportGroundLightingLayer).
 const buildRunwayEndApproachLineFeature = (runway: RunwayAnnotationRecord, end: RunwayAnnotationRecord, oppositeEnd: RunwayAnnotationRecord, profile: RunwayAnnotationRecord) => {
   const vector = runwayEndVector(end, oppositeEnd);
   if (!vector) return null;
@@ -766,8 +622,8 @@ function buildRunwayApproachLineCollection(
   runwayMap: RunwayAnnotationRecord,
   { zoom, distanceScale = 1 }: RunwayAnnotationRecord = {},
 ) {
-  const profile = scaleRunwayBeamProfile(
-    runwayBeamProfileForZoom(zoom),
+  const profile = scaleRunwayApproachLineProfile(
+    runwayApproachLineProfileForZoom(zoom),
     distanceScale,
   );
 
@@ -798,31 +654,16 @@ function buildRunwayApproachLineCollection(
   };
 }
 
-// Theme-aware entry point: returns the variant the active theme wants
-// alongside a `kind` discriminator so the layer can pick its render
-// pipeline. Dark = wedge + gradient; light = dashed extended centerline.
 export function buildRunwayApproachVisualization(
   runwayMap: RunwayAnnotationRecord,
   {
     zoom,
-    theme = "dark",
     distanceScale = 1,
-    activeRunways = null,
   }: RunwayAnnotationRecord = {},
 ) {
-  if (theme === "light") {
-    return {
-      kind: "approach-lines",
-      data: buildRunwayApproachLineCollection(runwayMap, { zoom, distanceScale }),
-    };
-  }
   return {
-    kind: "approach-beams",
-    data: buildRunwayApproachBeamCollection(runwayMap, {
-      zoom,
-      distanceScale,
-      activeRunways,
-    }),
+    kind: "approach-lines" as const,
+    data: buildRunwayApproachLineCollection(runwayMap, { zoom, distanceScale }),
   };
 }
 

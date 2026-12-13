@@ -171,11 +171,11 @@ export default function AirportSurfaceLayer({
     () => buildRenderableAirportSurfaceFeatureCollection(surfaceMap, runwayMap),
     [runwayMap, surfaceMap],
   );
-  // Night lighting is on in the dark theme at airport-detail zoom and closer;
-  // taxiway pavement lines are then suppressed (the lighting layer draws lit
-  // green/blue taxiways) and the runway pavement dims under the bright edges.
+  // Night taxiway lighting fades in smoothly around z12.6–13.6; suppress generic
+  // taxiway pavement lines from z13.0 onward and keep dark runway pavement
+  // subtly dimmed under the unified optical runway lights.
   const detailZoom = Number(zoom) >= ZOOM_DETAIL;
-  const nightLighting = theme === "dark" && detailZoom;
+  const nightLighting = theme === "dark" && Number(zoom) >= 13.0;
   // Second-level ("airport") zoom band, between the wide approach view and the
   // detail view — the runway is drawn as a thin clean bar here.
   const midZoom =
