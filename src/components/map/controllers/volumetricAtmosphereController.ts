@@ -227,19 +227,33 @@ export function attachVolumetricAtmosphereCanvas(
   const container = map.getContainer?.();
   if (!container) return null;
 
+  const paneName = "adsbaoVolumetricAtmospherePane";
+  let pane = map.getPane?.(paneName);
+  if (!pane && typeof map.createPane === "function") {
+    pane = map.createPane(paneName);
+  }
+  if (pane) {
+    // Inside .leaflet-map-pane: above MapLibre base (200), terrain cast shadows (240),
+    // and night traffic (250); below airport surfaces (360), runway guides, badges, and aircraft (600).
+    pane.style.zIndex = "255";
+    pane.style.pointerEvents = "none";
+  }
+
   const canvas = document.createElement("canvas");
   canvas.className = "adsbao-volumetric-atmosphere";
   canvas.style.position = "absolute";
-  canvas.style.inset = "0";
-  canvas.style.width = "100%";
-  canvas.style.height = "100%";
+  canvas.style.left = "0";
+  canvas.style.top = "0";
+  if (!pane) {
+    canvas.style.inset = "0";
+    canvas.style.width = "100%";
+    canvas.style.height = "100%";
+    canvas.style.zIndex = "255";
+  }
   canvas.style.pointerEvents = "none";
-  // Above MapLibre base (200), terrain cast shadows (240), and night traffic (250);
-  // below airport surfaces, runway guides, aircraft, and labels (350+).
-  canvas.style.zIndex = "255";
   canvas.style.opacity = initialEnabled ? "1" : "0";
   canvas.style.transition = "opacity 320ms ease";
-  container.appendChild(canvas);
+  (pane || container).appendChild(canvas);
 
   const gl = canvas.getContext("webgl", {
     alpha: true,
@@ -319,10 +333,30 @@ export function attachVolumetricAtmosphereCanvas(
     window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,
   );
 
+  let lastTransformX = Number.NaN;
+  let lastTransformY = Number.NaN;
+
+  const syncCanvasPosition = () => {
+    if (!pane || typeof map.containerPointToLayerPoint !== "function") return;
+    const origin = map.containerPointToLayerPoint([0, 0]);
+    if (!origin || !Number.isFinite(origin.x) || !Number.isFinite(origin.y)) return;
+    if (origin.x !== lastTransformX || origin.y !== lastTransformY) {
+      lastTransformX = origin.x;
+      lastTransformY = origin.y;
+      canvas.style.transform = `translate3d(${origin.x}px, ${origin.y}px, 0)`;
+    }
+  };
+
   const syncSize = () => {
     const w = container.clientWidth || 0;
     const h = container.clientHeight || 0;
     if (w < 16 || h < 16) return false;
+    if (pane) {
+      const cssW = `${w}px`;
+      const cssH = `${h}px`;
+      if (canvas.style.width !== cssW) canvas.style.width = cssW;
+      if (canvas.style.height !== cssH) canvas.style.height = cssH;
+    }
     // Render atmospheric clouds/fog at 0.75x CSS resolution (soft clouds have no
     // sharp edges, and half-pixel fill rate keeps GPU < 0.25ms even on 4K/Retina).
     const scale = Math.min(window.devicePixelRatio || 1, 1.5) * 0.7;
@@ -333,6 +367,7 @@ export function attachVolumetricAtmosphereCanvas(
       canvas.height = th;
       gl.viewport(0, 0, tw, th);
     }
+    syncCanvasPosition();
     return true;
   };
 
@@ -395,6 +430,7 @@ export function attachVolumetricAtmosphereCanvas(
 
   const handleCameraChange = () => {
     dirtyCamera = true;
+    syncCanvasPosition();
     drawFrame(performance.now());
   };
 
@@ -409,6 +445,9 @@ export function attachVolumetricAtmosphereCanvas(
 
   map.on?.("move", handleCameraChange);
   map.on?.("zoom", handleCameraChange);
+  map.on?.("moveend", handleCameraChange);
+  map.on?.("zoomend", handleCameraChange);
+  map.on?.("viewreset", handleCameraChange);
   map.on?.("resize", handleCameraChange);
   rafId = window.requestAnimationFrame(loop);
 
@@ -429,6 +468,9 @@ export function attachVolumetricAtmosphereCanvas(
       window.cancelAnimationFrame(rafId);
       map.off?.("move", handleCameraChange);
       map.off?.("zoom", handleCameraChange);
+      map.off?.("moveend", handleCameraChange);
+      map.off?.("zoomend", handleCameraChange);
+      map.off?.("viewreset", handleCameraChange);
       map.off?.("resize", handleCameraChange);
       gl.deleteBuffer(posBuf);
       gl.deleteProgram(program);
