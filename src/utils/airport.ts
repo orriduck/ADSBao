@@ -95,10 +95,21 @@ const CITY_NAME_ZH = Object.freeze({
   Miami: "迈阿密",
 });
 
+const STANDARD_ICAO_PATTERN = /^[A-Z]{4}$/;
+const STANDARD_IATA_PATTERN = /^[A-Z]{3}$/;
+
 export const cleanAirportCode = (value: unknown) => {
   const code = String(value ?? "").trim().toUpperCase();
   if (!code || INVALID_AIRPORT_CODE_VALUES.has(code)) return "";
   return code;
+};
+
+export const hasStandardAirportCode = (
+  airport: { icao?: unknown; iata?: unknown } | null | undefined,
+) => {
+  const icao = cleanAirportCode(airport?.icao);
+  if (icao) return STANDARD_ICAO_PATTERN.test(icao);
+  return STANDARD_IATA_PATTERN.test(cleanAirportCode(airport?.iata));
 };
 
 export const airportDisplayName = (airport, locale = "en") => {

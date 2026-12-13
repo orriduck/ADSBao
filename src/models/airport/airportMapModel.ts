@@ -1,5 +1,5 @@
 import { SLOW_AIRCRAFT_THRESHOLD_KT } from "@/utils/aircraftMotion";
-import { cleanAirportCode } from "@/utils/airport";
+import { hasStandardAirportCode } from "@/utils/airport";
 import { shouldDeemphasizeAirportGroundTrafficForZoom } from "@/models/airport/airportMapZoomFeatures";
 import { shouldShowMapLabelsForZoom } from "@/models/airport/mapLabelVisibility";
 
@@ -54,18 +54,16 @@ export const getMapOverlayTheme = (theme: unknown) =>
         attributionColor: "var(--map-attribution)",
       };
 
-// Only label airports that carry a real ICAO or IATA code. OpenAIP also returns
-// small FAA-local-code fields (e.g. "NH14", "6B6", "8MA4") whose only identifier
-// is a local id; those clutter the map without being useful spotting targets.
-const airportHasStandardCode = (airport: AirportMapCoordinate) =>
-  Boolean(cleanAirportCode(airport?.icao) || cleanAirportCode(airport?.iata));
-
+// Only label airports that carry a real 4-letter ICAO code (no digits) or
+// 3-letter IATA code without a local/synthetic identifier. OpenAIP and FAA
+// also return small local-code fields ("NH67", "6MA2", "K1B6", "US0370") that
+// clutter the map without being standard airports.
 export const resolveNearbyAirportLayerDisplay = ({
   nearbyAirports = [],
   zoom,
 }: NearbyAirportLayerDisplayOptions = {}) => ({
   airports: (Array.isArray(nearbyAirports) ? nearbyAirports : []).filter(
-    airportHasStandardCode,
+    hasStandardAirportCode,
   ),
   showAirportBadges: shouldShowMapLabelsForZoom(zoom),
   showRunwayBadges: false,

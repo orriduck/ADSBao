@@ -8,6 +8,7 @@ import {
   airportDisplayName,
   airportSubtitle,
   cleanAirportCode,
+  hasStandardAirportCode,
 } from "./airport";
 import { test } from "vitest";
 
@@ -27,6 +28,17 @@ test("airport", async () => {
   assert.equal(airportDirectoryCode({ icao: "KJFK", iata: "JFK" }), "JFK");
   assert.equal(airportDisplayCodeLine({ icao: "KJFK", iata: "JFK" }), "JFK");
   assert.equal(cleanAirportCode("<NIL>"), "");
+  assert.equal(hasStandardAirportCode({ icao: "KBOS", iata: "BOS" }), true);
+  assert.equal(hasStandardAirportCode({ icao: "KTAN", iata: "" }), true);
+  assert.equal(hasStandardAirportCode({ icao: "EGLL", iata: "LHR" }), true);
+  assert.equal(hasStandardAirportCode({ icao: "", iata: "BOS" }), true);
+  assert.equal(hasStandardAirportCode({ icao: "NH67", iata: "" }), false);
+  assert.equal(hasStandardAirportCode({ icao: "6MA2", iata: "" }), false);
+  assert.equal(hasStandardAirportCode({ icao: "K1B6", iata: "" }), false);
+  assert.equal(hasStandardAirportCode({ icao: "1B9", iata: "" }), false);
+  assert.equal(hasStandardAirportCode({ icao: "US0370", iata: "BNH" }), false);
+  assert.equal(hasStandardAirportCode({ icao: "MA87", iata: "BNH" }), false);
+  assert.equal(hasStandardAirportCode({ icao: "<NIL>", iata: "<NIL>" }), false);
   assert.equal(airportDisplayCodeLine({ icao: "KDAW", iata: "<NIL>" }), "KDAW");
   assert.equal(
     airportDisplayCodeLine({ icao: "<NIL>", iata: "<NIL>", localCode: "MA17" }),
