@@ -428,10 +428,17 @@ export function attachVolumetricAtmosphereCanvas(
     dirtyCamera = false;
   };
 
+  let cameraFlushQueued = false;
   const handleCameraChange = () => {
     dirtyCamera = true;
-    syncCanvasPosition();
-    drawFrame(performance.now());
+    if (cameraFlushQueued || stopped) return;
+    cameraFlushQueued = true;
+    queueMicrotask(() => {
+      cameraFlushQueued = false;
+      if (stopped || !enabled) return;
+      syncCanvasPosition();
+      drawFrame(performance.now());
+    });
   };
 
   const loop = (nowMs: number) => {

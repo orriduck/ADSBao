@@ -238,35 +238,34 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
       (L as any).Renderer.prototype._onZoom.call(this);
       return;
     }
-    this._lastZoomUpdateZoom = typeof map.getZoom === "function" ? map.getZoom() : Number.NaN;
-    this._lastZoomUpdateMs =
-      typeof performance !== "undefined" ? performance.now() : Date.now();
-    this._update();
+    this._scheduleUpdate();
   },
 
   _onZoomEnd() {
     const map = this._map;
     if (!map || !map._loaded || !map._mapPane) return;
-    const nowPerf =
-      typeof performance !== "undefined" ? performance.now() : Date.now();
-    const currentZoom = typeof map.getZoom === "function" ? map.getZoom() : Number.NaN;
-    // Continuous non-animated zoom (setZoomAround with animate:false) fires
-    // `zoom` and `zoomend` synchronously in the exact same tick — skip the
-    // duplicate full 2D+3D redraw when _onZoom already rendered this zoom.
-    if (
-      Number.isFinite(currentZoom) &&
-      Number.isFinite(this._lastZoomUpdateZoom) &&
-      Math.abs(currentZoom - this._lastZoomUpdateZoom) < 1e-4 &&
-      nowPerf - this._lastZoomUpdateMs < 12
-    ) {
-      return;
-    }
-    this._update();
+    this._scheduleUpdate();
+  },
+
+  // Coalesce viewreset + zoom + zoomend + moveend fired synchronously during
+  // continuous non-animated zoom (setZoomAround with animate:false) into ONE
+  // geometry sync + ONE 2D/3D render in the same frame before paint.
+  _scheduleUpdate() {
+    if (this._updateQueued) return;
+    this._updateQueued = true;
+    queueMicrotask(() => {
+      this._updateQueued = false;
+      this._performUpdate();
+    });
   },
 
   // Size the canvases to the padded view and translate the 2D context so we can
   // draw in layer-pixel coordinates. (Mirrors L.Canvas._update.)
   _update() {
+    this._scheduleUpdate();
+  },
+
+  _performUpdate() {
     // Guard against a map that is mid-teardown / not yet laid out: a remount
     // race (e.g. the explorer-context split + realtime resubscribe churn) can
     // fire onAdd → _update against a map whose panes are gone, and the bare
@@ -336,10 +335,12 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
   },
 
   _frame(now: number) {
-    if (
-      now - this._lastDraw <
-      resolveMotionIntervalMs(this._map, this._hasFocal())
-    ) {
+    // Never double-render on the same vsync after a synchronous zoom/pan redraw
+    const minInterval = Math.max(
+      10,
+      resolveMotionIntervalMs(this._map, this._hasFocal()),
+    );
+    if (now - this._lastDraw < minInterval) {
       return this._anyAnimating;
     }
     this._render(now);

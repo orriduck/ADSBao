@@ -1,7 +1,10 @@
 import { useEffect } from "react";
 import { AIRPORT_MAP_PANES } from "@/config/airportMap";
 import { pickVisibleMapLabels } from "@/models/airport/mapLabelVisibility";
-import { subscribeMapInteractionGate } from "@/mechanisms/map/mapInteractionGate";
+import {
+  isMapInteracting,
+  subscribeMapInteractionGate,
+} from "@/mechanisms/map/mapInteractionGate";
 import { useMapInstance } from "./MapContext";
 
 const BADGE_SELECTOR = '[data-map-badge="true"]';
@@ -17,21 +20,26 @@ export default function MapBadgeCollisionLayer({
     if (!map?.getContainer || !map?.getPane) return undefined;
 
     let frame = 0;
-    const scheduleImmediate = () => {
+    const scheduleImmediate = (allowDuringInteraction = false) => {
+      if (!allowDuringInteraction && isMapInteracting(map)) return;
       if (frame) window.cancelAnimationFrame(frame);
       frame = window.requestAnimationFrame(() => {
         frame = 0;
+        if (!allowDuringInteraction && isMapInteracting(map)) return;
         layoutMapBadges(map);
       });
     };
 
-    scheduleImmediate();
+    const handleSettle = () => scheduleImmediate(true);
+    const handleMutation = () => scheduleImmediate(false);
+
+    scheduleImmediate(true);
     const unsubscribeGate = subscribeMapInteractionGate(map, {
-      onSettle: scheduleImmediate,
+      onSettle: handleSettle,
     });
-    map.on("resize layeradd layerremove", scheduleImmediate);
+    map.on("resize layeradd layerremove", handleMutation);
     const pane = map.getPane(AIRPORT_MAP_PANES.badge.name);
-    const observer = pane ? new MutationObserver(scheduleImmediate) : null;
+    const observer = pane ? new MutationObserver(handleMutation) : null;
     observer?.observe(pane, {
       attributes: true,
       attributeFilter: ["class"],
@@ -44,7 +52,7 @@ export default function MapBadgeCollisionLayer({
       if (frame) window.cancelAnimationFrame(frame);
       observer?.disconnect();
       unsubscribeGate();
-      map.off("resize layeradd layerremove", scheduleImmediate);
+      map.off("resize layeradd layerremove", handleMutation);
       resetMapBadges(map);
     };
   }, [map, refreshKey]);
@@ -53,23 +61,39 @@ export default function MapBadgeCollisionLayer({
 }
 
 function layoutMapBadges(map: any) {
-  resetMapBadges(map);
   const pane = map.getPane(AIRPORT_MAP_PANES.badge.name);
   if (!pane) return;
 
-  const badges = Array.from(pane.querySelectorAll(BADGE_SELECTOR))
-    .map((element) => element as HTMLElement)
-    .filter(isVisibleBadge)
-    .map((element) => ({
-      element,
-      priority: badgePriority(element),
-      box: element.getBoundingClientRect(),
-    }))
-    .filter((badge) => badge.box.width > 0 && badge.box.height > 0);
+  const elements = Array.from(pane.querySelectorAll(BADGE_SELECTOR)) as HTMLElement[];
+  if (elements.length === 0) return;
 
+  // Phase 1: Batch clear previous hidden flags before any geometric read
+  for (let i = 0; i < elements.length; i += 1) {
+    if ("mapBadgeHidden" in elements[i].dataset) {
+      delete elements[i].dataset.mapBadgeHidden;
+    }
+  }
+
+  // Phase 2: Batch read bounding rects (single layout pass, zero getComputedStyle calls)
+  const badges: Array<{ element: HTMLElement; priority: number; box: DOMRect }> = [];
+  for (let i = 0; i < elements.length; i += 1) {
+    const element = elements[i];
+    const box = element.getBoundingClientRect();
+    if (box.width > 0 && box.height > 0) {
+      badges.push({
+        element,
+        priority: badgePriority(element),
+        box,
+      });
+    }
+  }
+
+  // Phase 3: Batch write hidden flags
   const visible = new Set(pickVisibleMapLabels(badges));
-  for (const badge of badges) {
-    if (!visible.has(badge)) badge.element.dataset.mapBadgeHidden = "true";
+  for (let i = 0; i < badges.length; i += 1) {
+    if (!visible.has(badges[i])) {
+      badges[i].element.dataset.mapBadgeHidden = "true";
+    }
   }
 }
 
@@ -79,11 +103,6 @@ function resetMapBadges(map: any) {
   pane.querySelectorAll(BADGE_SELECTOR).forEach((element: Element) => {
     delete (element as HTMLElement).dataset.mapBadgeHidden;
   });
-}
-
-function isVisibleBadge(badge: HTMLElement) {
-  const style = window.getComputedStyle(badge);
-  return style.display !== "none" && style.visibility !== "hidden";
 }
 
 function badgePriority(element: HTMLElement) {

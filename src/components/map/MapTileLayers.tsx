@@ -289,6 +289,10 @@ export default function MapTileLayers({
             interactive: false,
             attributionControl: false,
             className: "atc-maplibre-base",
+            // Trim MapLibre overscan from default 10% (1.44x fragment area) to
+            // 4% (1.17x): ~19% less GPU fragment shading every zoom/pan frame
+            // while still preserving smooth drag overscan with zero edge flash.
+            padding: 0.04,
             // Cap MapLibre backing buffer at 2x Retina DPR: saves ~55% WebGL
             // fragment shading cost on 3x iPhones with zero visible sharpness loss.
             pixelRatio:
@@ -661,12 +665,48 @@ function guardMapLibreLayerLifecycle(layer: any) {
     };
   };
 
-  guardMethod("_pinchZoom");
   guardMethod("_animateZoom");
   guardMethod("_zoomStart");
   guardMethod("_zoomEnd");
   guardMethod("_transitionEnd");
   guardMethod("_update");
+
+  // During synchronous continuous wheel/trackpad zoom (setZoomAround with
+  // animate: false), Leaflet fires `zoom` followed immediately by `zoomend` in
+  // the exact same tick. Skipping _pinchZoom when Leaflet TouchZoom isn't
+  // actively pinching avoids a redundant full MapLibre jumpTo() pass right
+  // before _zoomEnd -> _update() -> _transformGL() runs for the exact same frame.
+  if (typeof layer._pinchZoom === "function") {
+    const originalPinchZoom = layer._pinchZoom;
+    layer._pinchZoom = function guardedPinchZoom(...args) {
+      if (!this?._map || !this?._glMap) return undefined;
+      if (!this._map.touchZoom?._zooming) return undefined;
+      return originalPinchZoom.apply(this, args);
+    };
+  }
+
+  // Dedupe redundant _transformGL calls when center & zoom already match.
+  if (typeof layer._transformGL === "function") {
+    const originalTransformGL = layer._transformGL;
+    layer._transformGL = function dedupedTransformGL(gl: any) {
+      if (!this?._map || !gl) return undefined;
+      const center = this._map.getCenter?.();
+      const targetZoom = this._map.getZoom?.() - 1;
+      const tr = gl.transform;
+      if (
+        center &&
+        tr?.center &&
+        Number.isFinite(targetZoom) &&
+        Math.abs(tr.zoom - targetZoom) < 1e-6 &&
+        Math.abs(tr.center.lng - center.lng) < 1e-7 &&
+        Math.abs(tr.center.lat - center.lat) < 1e-7
+      ) {
+        return undefined;
+      }
+      return originalTransformGL.call(this, gl);
+    };
+  }
+
   if (typeof layer._throttledUpdate === "function") {
     const originalThrottledUpdate = layer._throttledUpdate;
     layer._throttledUpdate = function guardedMapLibreThrottledUpdate(...args) {
