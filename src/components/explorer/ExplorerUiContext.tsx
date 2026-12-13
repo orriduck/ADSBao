@@ -35,10 +35,7 @@ import {
   serializeMapSettingsPersistenceSignature,
   resolveStoredMapSettings,
 } from "@/models/airport/mapSettingsModel";
-import {
-  readStoredMapSettings,
-  writeStoredMapSettings,
-} from "@/dao/mapSettingsStorage";
+import { mapSettingsDao } from "@/dao";
 const ExplorerUiContext = createContext(null);
 // 按变更频率/关注点拆出的聚焦切片 context。只读某一组状态的消费者(如 AircraftTable
 // 只读 filters、MapFitToTraceController 只读 selection)订阅对应切片,即可在无关字段
@@ -504,7 +501,7 @@ export function ExplorerUiProvider({ children }) {
   useEffect(() => {
     setMapSettingsSaveStatus("idle");
     const storedSettings = resolveStoredMapSettings(
-      readStoredMapSettings(mapSettingsDevice),
+      mapSettingsDao.read(mapSettingsDevice),
     );
     hydrateLocalMapSettings(storedSettings.settings);
   }, [
@@ -544,7 +541,7 @@ export function ExplorerUiProvider({ children }) {
       dispatch({ type: "hydrateMapSettings", settings: nextSettings });
       setMapSettingsSaveStatus("saving");
       setMapSettingsSaveCycle((cycle) => cycle + 1);
-      writeStoredMapSettings(nextSettings, mapSettingsDevice);
+      mapSettingsDao.save(nextSettings, mapSettingsDevice);
       setMapSettingsSaveStatus("saved");
       return true;
     },

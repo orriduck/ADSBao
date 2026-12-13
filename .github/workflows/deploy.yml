@@ -36,6 +36,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Lint
+        run: pnpm lint
+
+      - name: Dead code check (knip)
+        run: pnpm knip
+
       - name: Typecheck
         run: pnpm typecheck
 

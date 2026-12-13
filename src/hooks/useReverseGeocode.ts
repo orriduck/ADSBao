@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import {
-  fetchReverseGeocode,
+  reverseGeocodeApiClient,
   type ReverseGeocodeResult,
-} from "@/api/reverseGeocodeClient";
+} from "@/api";
 
 // Resolve a lat/lon to a localized place (city / county / state /
 // country). Cancels out when the coords change so a stale response
@@ -29,7 +29,7 @@ export function useReverseGeocode(
 
     let cancelled = false;
     setLoading(true);
-    fetchReverseGeocode(lat as number, lon as number, language)
+    reverseGeocodeApiClient.lookup(lat as number, lon as number, language)
       .then((data) => {
         // Keep the resolved name and its lookup position together while moving.
         if (!cancelled) setResult({ data, coordinates: { lat: lat as number, lon: lon as number } });
