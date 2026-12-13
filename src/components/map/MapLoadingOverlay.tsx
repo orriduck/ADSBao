@@ -219,7 +219,7 @@ export default function MapLoadingOverlay({
         </Glass>
       ) : (
         <>
-          <PatternWavesCanvas active={visible} />
+          {visible ? <PatternWavesCanvas active={visible} /> : null}
           <AviationLoadingIndicator
             label={loadingLabel}
           />
