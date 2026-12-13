@@ -55,7 +55,7 @@ const MAP_BASE_LAYER_IDS = Object.freeze({
   TERRAIN: "terrain",
 });
 
-export const DEFAULT_MAP_BASE_LAYER = MAP_BASE_LAYER_IDS.STANDARD;
+export const DEFAULT_MAP_BASE_LAYER = MAP_BASE_LAYER_IDS.TERRAIN;
 
 const MAP_BASE_LAYER_OPTIONS = [
   {

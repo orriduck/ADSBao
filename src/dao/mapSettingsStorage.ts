@@ -2,24 +2,43 @@ import {
   DEFAULT_MAP_SETTINGS,
   DEFAULT_MAP_SETTINGS_DEVICE,
   normalizeMapSettings,
-  normalizeMapSettingsDevice,
 } from "@/models/airport/mapSettingsModel";
 
-const MAP_SETTINGS_STORAGE_KEY = "adsbao:airport-map-settings:v1";
+export const MAP_SETTINGS_STORAGE_KEY = "adsbao:airport-map-settings:v1";
+const LEGACY_MOBILE_STORAGE_KEY = `${MAP_SETTINGS_STORAGE_KEY}:mobile`;
 
-function mapSettingsStorageKeyForDevice(device: unknown) {
-  const normalizedDevice = normalizeMapSettingsDevice(device);
-  return normalizedDevice === DEFAULT_MAP_SETTINGS_DEVICE
-    ? MAP_SETTINGS_STORAGE_KEY
-    : `${MAP_SETTINGS_STORAGE_KEY}:${normalizedDevice}`;
+function parseStoredValue(raw: string | null) {
+  if (!raw) return null;
+  try {
+    return normalizeMapSettings(JSON.parse(raw));
+  } catch {
+    return null;
+  }
 }
 
-export function readStoredMapSettings(device: unknown = DEFAULT_MAP_SETTINGS_DEVICE) {
+export function readStoredMapSettings(_device: unknown = DEFAULT_MAP_SETTINGS_DEVICE) {
   if (typeof window === "undefined") return null;
   try {
-    const raw = window.localStorage.getItem(mapSettingsStorageKeyForDevice(device));
-    if (!raw) return null;
-    return normalizeMapSettings(JSON.parse(raw));
+    const primary = parseStoredValue(
+      window.localStorage.getItem(MAP_SETTINGS_STORAGE_KEY),
+    );
+    if (primary) return primary;
+    // Migrate legacy mobile-split records transparently into the unified key.
+    const legacyMobile = parseStoredValue(
+      window.localStorage.getItem(LEGACY_MOBILE_STORAGE_KEY),
+    );
+    if (legacyMobile) {
+      try {
+        window.localStorage.setItem(
+          MAP_SETTINGS_STORAGE_KEY,
+          JSON.stringify(legacyMobile),
+        );
+      } catch {
+        // Ignore storage write failure during migration; read still succeeds.
+      }
+      return legacyMobile;
+    }
+    return null;
   } catch {
     return null;
   }
@@ -27,12 +46,12 @@ export function readStoredMapSettings(device: unknown = DEFAULT_MAP_SETTINGS_DEV
 
 export function writeStoredMapSettings(
   settings = DEFAULT_MAP_SETTINGS,
-  device: unknown = DEFAULT_MAP_SETTINGS_DEVICE,
+  _device: unknown = DEFAULT_MAP_SETTINGS_DEVICE,
 ) {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(
-      mapSettingsStorageKeyForDevice(device),
+      MAP_SETTINGS_STORAGE_KEY,
       JSON.stringify(normalizeMapSettings(settings)),
     );
   } catch {
