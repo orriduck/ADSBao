@@ -1,30 +1,33 @@
 import assert from "node:assert/strict";
 
 import { formatNearbyDistanceDisplay } from "@/models/aviation/distanceDisplayModel";
+import { test } from "vitest";
 
-{
-  const display = formatNearbyDistanceDisplay(9.3);
+test("distanceDisplayModel", async () => {
+  {
+    const display = formatNearbyDistanceDisplay(9.3);
 
-  assert.deepEqual(display, {
-    value: 9,
-    unit: "NM",
-    text: null,
-  });
-}
+    assert.deepEqual(display, {
+      value: 9,
+      unit: "NM",
+      text: null,
+    });
+  }
 
-{
-  const display = formatNearbyDistanceDisplay(0.4);
+  {
+    const display = formatNearbyDistanceDisplay(0.4);
 
-  assert.deepEqual(display, {
-    value: null,
-    unit: "NM",
-    text: "<1",
-  });
-}
+    assert.deepEqual(display, {
+      value: null,
+      unit: "NM",
+      text: "<1",
+    });
+  }
 
-{
-  assert.equal(formatNearbyDistanceDisplay(null), null);
-  assert.equal(formatNearbyDistanceDisplay("not-a-number"), null);
-}
+  {
+    assert.equal(formatNearbyDistanceDisplay(null), null);
+    assert.equal(formatNearbyDistanceDisplay("not-a-number"), null);
+  }
 
-console.log("distanceDisplayModel.test.ts ok");
+  console.log("distanceDisplayModel.test.ts ok");
+});

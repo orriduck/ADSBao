@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import {
   USER_LOCATION_GLIDE_MAX_MS,
   beginUserLocationGlide,

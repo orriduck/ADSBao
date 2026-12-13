@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import {
   NEARBY_EXPLORER_DRAG_HALF_SIDE_NM,
   NEARBY_EXPLORER_RADIUS_NM,
