@@ -33,8 +33,16 @@ import type { SunPosition } from "@/models/airport/sunPositionModel";
 import { attachDarkRoadShieldImages } from "./controllers/darkRoadShieldsController";
 import { attachNightHighwayTrafficCanvas } from "./controllers/nightHighwayTrafficController";
 import { attachLightTerrainCastShadowCanvas } from "./controllers/terrainCastShadowController";
+import {
+  attachVolumetricAtmosphereCanvas,
+  type VolumetricAtmosphereHandle,
+} from "./controllers/volumetricAtmosphereController";
+import {
+  resolveVolumetricAtmosphereState,
+  type VolumetricAtmosphereState,
+} from "@/models/airport/volumetricAtmosphereModel";
 
-const MAP_STYLE_THEME_REVISION = "aerial-night-v26";
+const MAP_STYLE_THEME_REVISION = "aerial-night-v27";
 const MAP_TILE_REBUILD_AFTER_HIDDEN_MS = 15_000;
 
 export default function MapTileLayers({
@@ -45,15 +53,20 @@ export default function MapTileLayers({
   selectionActive = false,
   atmosphericHaze = true,
   hazeDensity = 1,
+  volumetricAtmosphere = null,
   sunTint = null,
   sunLight = null,
   onReadinessChange = null,
 }: Record<string, any>) {
   const map = useMapInstance();
   const layerRef = useRef(null);
+  const volumetricHandleRef = useRef<VolumetricAtmosphereHandle | null>(null);
   const selectionActiveRef = useRef(selectionActive);
   const atmosphericHazeRef = useRef(atmosphericHaze);
   const hazeDensityRef = useRef(hazeDensity);
+  const volumetricAtmosphereRef = useRef<VolumetricAtmosphereState>(
+    volumetricAtmosphere || resolveVolumetricAtmosphereState({ theme, sunLight }),
+  );
   const sunTintRef = useRef<SunLightTint | null>(sunTint);
   const sunLightRef = useRef<SunPosition | null>(sunLight);
   const hiddenSinceRef = useRef(0);
@@ -83,6 +96,7 @@ export default function MapTileLayers({
     let cleanupDarkRoadShields: (() => void) | null = null;
     let cleanupNightTrafficLights: (() => void) | null = null;
     let cleanupTerrainCastShadows: (() => void) | null = null;
+    let volumetricHandle: VolumetricAtmosphereHandle | null = null;
     onReadinessChange?.({ ready: false, reason: "loading" });
 
     loadLocalizedMapStyle({
@@ -130,6 +144,12 @@ export default function MapTileLayers({
             baseLayer,
             sunLightRef,
           );
+          volumetricHandle = attachVolumetricAtmosphereCanvas(
+            map,
+            volumetricAtmosphereRef.current,
+            Boolean(atmosphericHazeRef.current),
+          );
+          volumetricHandleRef.current = volumetricHandle;
           if (
             maplibreMap &&
             typeof maplibreMap.setMaxTileCacheSize === "function"
@@ -172,6 +192,10 @@ export default function MapTileLayers({
       cleanupDarkRoadShields?.();
       cleanupNightTrafficLights?.();
       cleanupTerrainCastShadows?.();
+      volumetricHandle?.cleanup();
+      if (volumetricHandleRef.current === volumetricHandle) {
+        volumetricHandleRef.current = null;
+      }
       removeLayer(layerRef.current, map);
       layerRef.current = null;
     };
@@ -183,6 +207,7 @@ export default function MapTileLayers({
 
   useEffect(() => {
     atmosphericHazeRef.current = atmosphericHaze;
+    volumetricHandleRef.current?.setEnabled(Boolean(atmosphericHaze));
     applyToStyleLayer(layerRef.current, ATMOSPHERIC_HAZE_LAYER_ID, (maplibreMap) =>
       maplibreMap.setLayoutProperty(
         ATMOSPHERIC_HAZE_LAYER_ID,
@@ -191,6 +216,13 @@ export default function MapTileLayers({
       ),
     );
   }, [atmosphericHaze]);
+
+  useEffect(() => {
+    const nextState: VolumetricAtmosphereState =
+      volumetricAtmosphere || resolveVolumetricAtmosphereState({ theme, sunLight });
+    volumetricAtmosphereRef.current = nextState;
+    volumetricHandleRef.current?.updateState(nextState);
+  }, [volumetricAtmosphere, theme, sunLight]);
 
   useEffect(() => {
     if (hazeDensityRef.current === hazeDensity) return;

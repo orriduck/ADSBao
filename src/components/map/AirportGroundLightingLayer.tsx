@@ -3,6 +3,7 @@ import L from "leaflet";
 import { AIRPORT_MAP_PANES } from "../../config/airportMap";
 import { ZOOM_DETAIL } from "../../utils/airportMapDisplay";
 import { ensureAirportMapPane } from "@/mechanisms/map/mapPane";
+import { subscribeMapInteractionGate } from "@/mechanisms/map/mapInteractionGate";
 import {
   buildRenderableAirportSurfaceFeatureCollection,
   buildRunwayMapFromSurfaceMap,
@@ -181,7 +182,9 @@ export default function AirportGroundLightingLayer({
       halo.setStyle(runwayLightStyle("halo", currentZoom));
       core.setStyle(runwayLightStyle("core", currentZoom));
     };
-    map.on("zoomend", restyleRunwayLights);
+    const unsubscribeGate = subscribeMapInteractionGate(map, {
+      onSettle: restyleRunwayLights,
+    });
 
     // REIL flash: one shared ~1.5 Hz timer toggling a few points. Honors
     // prefers-reduced-motion (left steady-on). Touches only the REIL elements,
@@ -207,7 +210,7 @@ export default function AirportGroundLightingLayer({
     }
 
     return () => {
-      map.off("zoomend", restyleRunwayLights);
+      unsubscribeGate();
       if (flashTimer) window.clearInterval(flashTimer);
       safeRemoveFromMap(group, map);
       renderer.remove();

@@ -191,4 +191,24 @@ test("aircraftMotion", async () => {
     assert.equal(tauForZoom(7), POSITION_SMOOTHING.TAU_FAR_S)
     assert.ok(tauForZoom(14) > tauForZoom(7), 'high zoom should ease more slowly than far zoom')
   }
+
+  // --- C1 velocity continuity & smooth ground taxi convergence ------------------
+  {
+    const taxiStart = { lat: 33.94, lon: -118.4, velocity: 12, track: 0, onGround: true, positionTime: 0 }
+    const s0 = beginAircraftMotionState(taxiStart, 0)
+    // Taxi moves 20m east on the next fix (no trueHeading reported)
+    const taxiNext = { lat: 33.94, lon: -118.39978, velocity: 12, track: 0, onGround: true, positionTime: 2_000 }
+    const s1 = beginAircraftMotionState(taxiNext, 2_000, s0)
+    // Derived taxi heading should point east (~90°) from displacement
+    assert.ok(Math.abs(s1.derivedGroundHeadingDeg - 90) < 5)
+    // Monotonic convergence without overshoot across 16ms frames
+    let prevLon = s1.dispLon
+    for (let t = 2_016; t <= 4_500; t += 16) {
+      const p = calculateAircraftVisualPosition(s1, t, 15)
+      assert.ok(p.lon >= prevLon - 1e-12, 'critically-damped taxi spring should not regress')
+      assert.ok(p.lon <= taxiNext.lon + 1e-9, 'critically-damped taxi spring should not overshoot')
+      prevLon = p.lon
+    }
+    nearlyEqual(s1.dispLon, taxiNext.lon, 1e-6)
+  }
 });

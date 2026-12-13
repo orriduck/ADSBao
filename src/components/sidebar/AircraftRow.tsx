@@ -1,10 +1,10 @@
 import { memo } from "react";
-import { Plane } from "lucide-react";
+import { Plane, PlaneLanding } from "lucide-react";
 import { useI18n } from "@/hooks/useI18n";
 import { useUnitPreferences } from "@/providers/UnitPreferencesProvider";
 import { formatFlightTelemetryMetric } from "@/models/aircraft/flightTelemetryDisplayModel";
 import { formatNearbyDistanceDisplay } from "@/models/aviation/distanceDisplayModel";
-import { formatAltitude } from "@/utils/units";
+import { formatAltitude, formatDistance } from "@/utils/units";
 import { resolveDisplayAltitude } from "@/models/aircraft/barometricAltitudeModel";
 import { useCardInteraction } from "@/hooks/useCardInteraction";
 import { rowPropsEqual } from "./rowPropsEqual";
@@ -43,25 +43,49 @@ function AircraftRow({
   });
   const { preferences: units } = useUnitPreferences();
   const callsign = aircraft.callsign?.trim() || aircraft.icao24 || "-";
+  const onFinalRunway =
+    typeof aircraft.onFinalRunwayLabel === "string"
+      ? aircraft.onFinalRunwayLabel
+      : "";
+  const isOnFinal = Boolean(onFinalRunway);
 
+  const onFinalDistValue = isOnFinal ? toNumber(aircraft.onFinalDistanceNm) : null;
   const distValue = toNumber(aircraft.distanceNm);
-  const distanceDisplay = formatNearbyDistanceDisplay(distValue, units.distance);
+  const distanceDisplay =
+    onFinalDistValue != null
+      ? formatDistance(onFinalDistValue, units.distance, {
+          precision: 1,
+          showSubOneAs: null,
+        })
+      : formatNearbyDistanceDisplay(distValue, units.distance);
   const distanceMain = distanceDisplay
-    ? (distanceDisplay.text ?? distanceDisplay.value)
+    ? (distanceDisplay.text ??
+        (onFinalDistValue != null && distanceDisplay.value != null
+          ? distanceDisplay.value.toFixed(1)
+          : distanceDisplay.value))
     : "—";
   const distanceUnit = distanceDisplay?.unit || "";
 
+  const onFinalAltAgl = isOnFinal ? toNumber(aircraft.onFinalAltitudeAglFt) : null;
   const resolvedAltitude = resolveDisplayAltitude(aircraft, altimInHg);
-  const rawAltitude = formatFlightTelemetryMetric({
-    metric: "altitude",
-    value: resolvedAltitude.altitudeFt,
-  });
+  const rawAltitude =
+    onFinalAltAgl != null
+      ? String(Math.round(onFinalAltAgl))
+      : formatFlightTelemetryMetric({
+          metric: "altitude",
+          value: resolvedAltitude.altitudeFt,
+        });
   const altitudeDisplay =
-    rawAltitude && resolvedAltitude.altitudeFt != null
-      ? formatAltitude(resolvedAltitude.altitudeFt, units.altitude, {
-          kind: "cruise",
+    onFinalAltAgl != null
+      ? formatAltitude(onFinalAltAgl, units.altitude, {
+          kind: "ground",
+          precision: 0,
         })
-      : null;
+      : rawAltitude && resolvedAltitude.altitudeFt != null
+        ? formatAltitude(resolvedAltitude.altitudeFt, units.altitude, {
+            kind: "cruise",
+          })
+        : null;
   const cue = verticalCue(aircraft);
 
   return (
@@ -78,17 +102,34 @@ function AircraftRow({
       aria-pressed={selected}
       onClick={() => aircraftId && onSelectAircraft?.(aircraftId)}
     >
-      <span aria-hidden="true" className="aircraft-table-row-glyph">
-        <Plane size={13} strokeWidth={2.4} />
+      <span
+        aria-hidden="true"
+        className="aircraft-table-row-glyph"
+        title={isOnFinal ? t("sidebar.onFinal") : undefined}
+      >
+        {isOnFinal ? (
+          <PlaneLanding size={13} strokeWidth={2.2} />
+        ) : (
+          <Plane size={13} strokeWidth={2.4} />
+        )}
       </span>
 
-      <div className="aircraft-table-row-main flex min-w-0 flex-1 items-baseline">
+      <div className="aircraft-table-row-main flex min-w-0 flex-1 items-baseline gap-1.5">
         <span
           className="aircraft-table-callsign airport-sidebar-display-mono notranslate shrink-0 text-[calc(12.5px*var(--sb-body-scale))] text-atc-text"
           translate="no"
         >
           {callsign}
         </span>
+        {isOnFinal ? (
+          <span
+            className="notranslate shrink-0 rounded-[4px] bg-[color-mix(in_srgb,var(--atc-text)_7%,transparent)] px-1.5 py-[1px] font-mono text-[calc(9.5px*var(--sb-body-scale))] leading-tight text-atc-dim"
+            translate="no"
+            title={t("sidebar.onFinalAria")}
+          >
+            {onFinalRunway}
+          </span>
+        ) : null}
       </div>
 
       <div className="aircraft-table-row-values flex flex-none items-baseline gap-2.5 font-mono tabular-nums">
@@ -122,7 +163,7 @@ function AircraftRow({
               ) : null}
               <span>
                 {altitudeDisplay.value}
-                {resolvedAltitude.uncorrectedBaro ? (
+                {onFinalAltAgl == null && resolvedAltitude.uncorrectedBaro ? (
                   <sup className="ml-[0.5px] text-[0.72em] leading-none text-atc-faint">
                     *
                   </sup>
@@ -155,6 +196,9 @@ export default memo(AircraftRow, (prev, next) =>
       "onGround",
       "flight_position_source",
       "positionQuality",
+      "onFinalRunwayLabel",
+      "onFinalDistanceNm",
+      "onFinalAltitudeAglFt",
     ],
   }),
 );

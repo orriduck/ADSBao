@@ -19,8 +19,8 @@ export const ATMOSPHERIC_HAZE_ZOOM = Object.freeze({
 const MAPLIBRE_ZOOM_OFFSET = -1;
 
 export const ATMOSPHERIC_HAZE_PALETTES = Object.freeze({
-  light: Object.freeze({ color: "#c2d8f0", maxOpacity: 0.38 }),
-  dark: Object.freeze({ color: "#2f4664", maxOpacity: 0.34 }),
+  light: Object.freeze({ color: "#c2d8f0", maxOpacity: 0.18 }),
+  dark: Object.freeze({ color: "#2f4664", maxOpacity: 0.16 }),
 });
 
 type MapLibreLayer = Record<string, any>;

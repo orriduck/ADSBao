@@ -4,6 +4,7 @@ import {
   probeGlassBend,
   resumeGlassBend,
 } from "@/components/ui/glass-solid/glassBend";
+import { subscribeMapInteractionGate } from "@/mechanisms/map/mapInteractionGate";
 import { useMapInstance } from "./MapContext";
 
 const PROBE_CHECK_MS = 5_000;
@@ -14,13 +15,14 @@ export default function GlassBendPauseLayer() {
 
   useEffect(() => {
     if (!map?.on) return undefined;
-    map.on("movestart zoomstart", pauseGlassBend);
-    map.on("moveend zoomend", resumeGlassBend);
+    const unsubscribeGate = subscribeMapInteractionGate(map, {
+      onStart: pauseGlassBend,
+      onSettle: resumeGlassBend,
+    });
     const probe = window.setInterval(probeGlassBend, PROBE_CHECK_MS);
     return () => {
       window.clearInterval(probe);
-      map.off("movestart zoomstart", pauseGlassBend);
-      map.off("moveend zoomend", resumeGlassBend);
+      unsubscribeGate();
       resumeGlassBend();
     };
   }, [map]);
