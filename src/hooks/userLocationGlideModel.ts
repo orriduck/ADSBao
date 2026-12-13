@@ -43,7 +43,7 @@ export function isUserLocationGliding(
   glide: UserLocationGlide | null,
   now: number,
 ) {
-  return Boolean(glide) && now - glide.startedAt < glide.durationMs;
+  return glide !== null && now - glide.startedAt < glide.durationMs;
 }
 
 export function beginUserLocationGlide(

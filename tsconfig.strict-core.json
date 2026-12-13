@@ -1,0 +1,29 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "strictNullChecks": true,
+    "incremental": false,
+    "types": ["node"]
+  },
+  "include": [
+    "src/api/**/*.ts",
+    "src/config/**/*.ts",
+    "src/dao/**/*.ts",
+    "src/hooks/**/*.ts",
+    "src/lib/**/*.ts",
+    "src/mechanisms/**/*.ts",
+    "src/models/**/*.ts",
+    "src/providers/**/*.ts",
+    "src/providers/**/*.tsx",
+    "src/services/**/*.ts",
+    "src/utils/**/*.ts",
+    "cloudflare/worker.ts",
+    "cloudflare/**/*.d.ts",
+    "src/vite-env.d.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "**/*.test.ts",
+    "**/*.test.tsx"
+  ]
+}

@@ -24,9 +24,9 @@ function tileSignature(tile: ContextTileRecord) {
   return `${tile.z}/${tile.x}/${tile.y}`;
 }
 
-function uniqueBy(items = [], keyFn) {
+function uniqueBy<T>(items: T[] = [], keyFn: (item: T) => unknown): T[] {
   const seen = new Set();
-  const output = [];
+  const output: T[] = [];
   for (const item of items) {
     const key = keyFn(item);
     if (!key || seen.has(key)) continue;
@@ -75,13 +75,13 @@ export function useAviationContextTiles({
   waypointsEnabled = false,
   refreshKey = "",
 }: ContextTileRecord = {}) {
-  const [tiles, setTiles] = useState([]);
-  const [airspaces, setAirspaces] = useState([]);
-  const [navaids, setNavaids] = useState([]);
-  const [navaidCounts, setNavaidCounts] = useState([]);
-  const [waypoints, setWaypoints] = useState([]);
+  const [tiles, setTiles] = useState<ContextTileRecord[]>([]);
+  const [airspaces, setAirspaces] = useState<ContextTileRecord[]>([]);
+  const [navaids, setNavaids] = useState<ContextTileRecord[]>([]);
+  const [navaidCounts, setNavaidCounts] = useState<ContextTileRecord[]>([]);
+  const [waypoints, setWaypoints] = useState<ContextTileRecord[]>([]);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState<unknown>(null);
   const lastTileSignatureRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -92,7 +92,7 @@ export function useAviationContextTiles({
     }
 
     const updateTiles = () => {
-      let nextTiles = [];
+      let nextTiles: ContextTileRecord[] = [];
       try {
         nextTiles = getContextTilesForBounds({
           bounds: map.getBounds?.(),
@@ -128,7 +128,7 @@ export function useAviationContextTiles({
   const requestUrls = useMemo(() => {
     if (!enabled || tiles.length === 0) return [];
     return tiles.flatMap((tile) => {
-      const urls = [];
+      const urls: string[] = [];
       if (airspacesEnabled) urls.push(tilePath("airspace", tile));
       if (navaidsEnabled) urls.push(tilePath("navaids", tile));
       if (navaidCountsEnabled) urls.push(tilePath("navaid-counts", tile));

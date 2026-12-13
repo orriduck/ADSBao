@@ -9,9 +9,9 @@ import {
 const localWeatherClient = createLocalWeatherClient();
 
 export function useLocalWeather(lat, lon) {
-  const [weather, setWeather] = useState(null);
+  const [weather, setWeather] = useState<ReturnType<typeof normalizeLocalWeather>>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState<string | null>(null);
   const [statusCode, setStatusCode] = useState<number | null>(null);
 
   useEffect(() => {

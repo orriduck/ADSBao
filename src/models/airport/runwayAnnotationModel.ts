@@ -170,7 +170,8 @@ const attachNearbyUnlabeledRunwaySegments = (
         }
       | null = null;
 
-    remaining.forEach((orphan, orphanIndex) => {
+    for (let orphanIndex = 0; orphanIndex < remaining.length; orphanIndex += 1) {
+      const orphan = remaining[orphanIndex];
       for (const entry of byRunwayId.values()) {
         for (const segment of entry.segments) {
           const distance = closestSegmentEndpointDistance(orphan, segment);
@@ -179,7 +180,7 @@ const attachNearbyUnlabeledRunwaySegments = (
           }
         }
       }
-    });
+    }
 
     if (!best || best.distance > RUNWAY_SEGMENT_JOIN_TOLERANCE_METERS) break;
     const [orphan] = remaining.splice(best.orphanIndex, 1);
@@ -208,10 +209,11 @@ const mergeRunwaySegments = (
         }
       | null = null;
 
-    remaining.forEach((segment, index) => {
+    for (let index = 0; index < remaining.length; index += 1) {
+      const segment = remaining[index];
       const start = segment.coordinates[0];
       const end = segment.coordinates.at(-1);
-      if (!start || !end) return;
+      if (!start || !end) continue;
       const candidates = [
         {
           mode: "append" as const,
@@ -235,7 +237,7 @@ const mergeRunwaySegments = (
           best = { index, ...candidate };
         }
       }
-    });
+    }
 
     if (!best || best.distance > RUNWAY_SEGMENT_JOIN_TOLERANCE_METERS) break;
 
@@ -283,11 +285,11 @@ const mergedRunwayFeatureId = (id: string) =>
 
 const canonicalSurfaceRunwayFeatures = (
   surfaceMap: RunwayAnnotationRecord,
-  referenceRunwayMap: RunwayAnnotationRecord = null,
+  referenceRunwayMap: RunwayAnnotationRecord | null = null,
 ) => {
   const sourceFeatures = surfaceMap?.features?.features;
   if (!Array.isArray(sourceFeatures)) return [];
-  const referenceById = normalizedRunwayMapById(referenceRunwayMap);
+  const referenceById = normalizedRunwayMapById(referenceRunwayMap ?? {});
 
   const byRunwayId = new Map<string, SurfaceRunwayEntry>();
   const orphanSegments: SurfaceRunwaySegment[] = [];
@@ -377,7 +379,7 @@ const canonicalSurfaceRunwayFeatures = (
 
 export function buildRenderableAirportSurfaceFeatureCollection(
   surfaceMap: RunwayAnnotationRecord,
-  referenceRunwayMap: RunwayAnnotationRecord = null,
+  referenceRunwayMap: RunwayAnnotationRecord | null = null,
 ) {
   const sourceFeatures = surfaceMap?.features?.features;
   if (!Array.isArray(sourceFeatures)) return null;
@@ -424,7 +426,7 @@ const runwayEndsFromSurfaceFeature = (
 
 export function buildRunwayMapFromSurfaceMap(
   surfaceMap: RunwayAnnotationRecord,
-  referenceRunwayMap: RunwayAnnotationRecord = null,
+  referenceRunwayMap: RunwayAnnotationRecord | null = null,
 ) {
   const runways = canonicalSurfaceRunwayFeatures(surfaceMap, referenceRunwayMap)
     .map(({ feature, id, coordinates, referenceRunway }) => {
@@ -471,7 +473,8 @@ const runwayBeamProfileForZoom = (zoom: unknown) => {
   }));
 
   if (numericZoom <= profiles[0].zoom) return profiles[0];
-  if (numericZoom >= profiles.at(-1).zoom) return profiles.at(-1);
+  const lastProfile = profiles[profiles.length - 1];
+  if (numericZoom >= lastProfile.zoom) return lastProfile;
 
   const upperIndex = profiles.findIndex((profile) => numericZoom <= profile.zoom);
   const lower = profiles[upperIndex - 1];
@@ -514,7 +517,7 @@ const runwayEndVector = (end: RunwayAnnotationRecord, oppositeEnd: RunwayAnnotat
   };
 };
 
-const offsetPoint = ({ end, vector, distance, halfWidth, side }: RunwayAnnotationRecord) => {
+const offsetPoint = ({ end, vector, distance, halfWidth, side }: RunwayAnnotationRecord): Coordinate2D => {
   const perpendicularX = -vector.y;
   const perpendicularY = vector.x;
   const x = vector.x * distance + perpendicularX * halfWidth * side;
@@ -526,7 +529,7 @@ const offsetPoint = ({ end, vector, distance, halfWidth, side }: RunwayAnnotatio
   ];
 };
 
-const coordinateFromVectorMeters = ({ end, vector, distance }: RunwayAnnotationRecord) => [
+const coordinateFromVectorMeters = ({ end, vector, distance }: RunwayAnnotationRecord): Coordinate2D => [
   end.lon + (vector.x * distance) / vector.lonMeters,
   end.lat + (vector.y * distance) / METERS_PER_DEGREE_LATITUDE,
 ];
@@ -593,7 +596,7 @@ const rotateVector = (vector: RunwayAnnotationRecord, degrees: number) => {
 };
 
 const arcCoordinates = ({ end, vector, distance, halfAngle, reverse = false }: RunwayAnnotationRecord) => {
-  const points = [];
+  const points: Coordinate2D[] = [];
 
   for (
     let index = 0;

@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "start": "vite preview",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.strict-core.json --noEmit",
     "preview": "vite preview",
     "debug:local": "tsx scripts/local-debug.ts",
     "debug:local:status": "tsx scripts/local-debug.ts --no-start",

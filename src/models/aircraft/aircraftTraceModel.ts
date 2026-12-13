@@ -24,7 +24,7 @@ function isFiniteNumber(value: unknown) {
 }
 
 function normalizeTracePoint(point: TraceRecord | null | undefined, time = Date.now()) {
-  if (!isFiniteNumber(point?.lat) || !isFiniteNumber(point?.lon)) return null;
+  if (!point || !isFiniteNumber(point.lat) || !isFiniteNumber(point.lon)) return null;
   return {
     lat: Number(point.lat),
     lon: Number(point.lon),
@@ -119,7 +119,7 @@ export function createAircraftTraceTracker(options = {}) {
   let lastResult: TraceRecord[] = [];
 
   return {
-    update(aircraft = [], nowMs = Date.now()) {
+    update(aircraft: TraceRecord[] = [], nowMs = Date.now()) {
       const activeIds = new Set();
       let changedFromLast = false;
 
@@ -214,7 +214,7 @@ export function normalizeAdsbTracePayload(payload: TraceRecord = {}) {
         baroRate: isFiniteNumber(entry[7]) ? Number(entry[7]) : null,
       };
     })
-    .filter(Boolean)
+    .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
     .sort((a, b) => a.timestampMs - b.timestampMs);
 }
 
@@ -258,7 +258,15 @@ export function mergeRecentTracePoints(
 //   priority 3 — live polled position (freshest, includes telemetry)
 //   priority 2 — trace_recent (rolling tail, can include corrections)
 //   priority 1 — trace_full (historical baseline)
-function mergeTracesByPriority({ sources = [] } = {}) {
+type TracePrioritySource = {
+  name?: string;
+  points?: TraceRecord[] | null;
+  priority?: number;
+  bucketMs?: number;
+  suppressesMinuteBucket?: boolean;
+};
+
+function mergeTracesByPriority({ sources = [] }: { sources?: TracePrioritySource[] } = {}) {
   const buckets = new Map();
   const timestamps = new Map();
   for (const source of sources) {

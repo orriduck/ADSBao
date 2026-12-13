@@ -104,20 +104,27 @@ export function createRunwayBeamGradientController({ map, beamLayer, theme }) {
   // are in the same coordinate space as the beam paths. The beam layer uses
   // a custom SVG renderer with extra padding; its SVG may not be the first
   // one returned by querySelector when multiple renderers share the pane.
-  let svg = null;
+  let svg: SVGSVGElement | null = null;
   beamLayer.eachLayer((pathLayer) => {
     if (!svg) svg = pathLayer._renderer?._container ?? null;
   });
   if (!svg) svg = map.getPanes().overlayPane.querySelector("svg");
   if (!svg) return () => {};
+  const targetSvg = svg;
 
   const defs = document.createElementNS(SVG_NS, "defs");
   defs.setAttribute("data-runway-beam-gradients", "");
-  svg.prepend(defs);
+  targetSvg.prepend(defs);
 
   const color = runwayBeamColor(theme);
   const gradientPrefix = `runway-beam-gradient-${runwayBeamGradientSequence++}`;
-  const gradientEntries = [];
+  const gradientEntries: Array<{
+    element: Element;
+    feature: Record<string, any>;
+    gradient: SVGLinearGradientElement;
+    gradientId: string;
+    pathLayer: any;
+  }> = [];
   let rafId = 0;
 
   beamLayer.eachLayer((pathLayer) => {
