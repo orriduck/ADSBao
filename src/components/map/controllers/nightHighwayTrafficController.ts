@@ -8,8 +8,9 @@ import {
   type HighwayLightParticle,
   type HighwayPolyline,
 } from "@/models/airport/nightHighwayTrafficModel";
+import { subscribeMapInteractionGate } from "@/mechanisms/map/mapInteractionGate";
 
-const NIGHT_TRAFFIC_FRAME_MS = 33; // ~30 fps cap — < 0.15 ms/frame on standalone 2D canvas
+const NIGHT_TRAFFIC_FRAME_MS = 33; // ~30 fps idle cap — < 0.2 ms/frame
 
 function createDirectionalCarLightSprite(kind: "head" | "tail") {
   // 48×24 offscreen sprite oriented along +X (direction of travel).
@@ -27,28 +28,28 @@ function createDirectionalCarLightSprite(kind: "head" | "tail") {
 
   if (kind === "head") {
     const ox = 14;
-    // 1. Soft forward-throwing conical warm-yellow headlight beam (+X)
+    // 1. Soft forward-throwing conical warm-white headlight beam (+X)
     ctx.save();
     ctx.beginPath();
-    ctx.moveTo(ox, cy - 1.4);
-    ctx.lineTo(w - 2, cy - 8.5);
-    ctx.quadraticCurveTo(w, cy, w - 2, cy + 8.5);
-    ctx.lineTo(ox, cy + 1.4);
+    ctx.moveTo(ox, cy - 1.3);
+    ctx.lineTo(w - 2, cy - 8.2);
+    ctx.quadraticCurveTo(w, cy, w - 2, cy + 8.2);
+    ctx.lineTo(ox, cy + 1.3);
     ctx.closePath();
     const beamGrad = ctx.createLinearGradient(ox, cy, w - 2, cy);
-    beamGrad.addColorStop(0, "rgba(255, 206, 74, 0.62)");
-    beamGrad.addColorStop(0.35, "rgba(255, 182, 46, 0.30)");
-    beamGrad.addColorStop(0.75, "rgba(245, 148, 24, 0.10)");
+    beamGrad.addColorStop(0, "rgba(255, 224, 132, 0.68)");
+    beamGrad.addColorStop(0.35, "rgba(255, 194, 72, 0.32)");
+    beamGrad.addColorStop(0.75, "rgba(245, 152, 34, 0.10)");
     beamGrad.addColorStop(1, "rgba(235, 132, 16, 0)");
     ctx.fillStyle = beamGrad;
     ctx.fill();
     ctx.restore();
 
-    // 2. Soft radial warm-amber bloom around the lamp source
-    const haloGrad = ctx.createRadialGradient(ox + 1.5, cy, 0.5, ox + 1.5, cy, 8.5);
-    haloGrad.addColorStop(0, "rgba(255, 220, 108, 0.94)");
-    haloGrad.addColorStop(0.28, "rgba(255, 188, 52, 0.46)");
-    haloGrad.addColorStop(0.65, "rgba(245, 146, 22, 0.12)");
+    // 2. Crisp radial warm-white/amber bloom around lamp origin
+    const haloGrad = ctx.createRadialGradient(ox + 1.5, cy, 0.5, ox + 1.5, cy, 8.2);
+    haloGrad.addColorStop(0, "rgba(255, 244, 196, 0.96)");
+    haloGrad.addColorStop(0.28, "rgba(255, 198, 72, 0.48)");
+    haloGrad.addColorStop(0.65, "rgba(245, 148, 28, 0.12)");
     haloGrad.addColorStop(1, "rgba(235, 132, 16, 0)");
     ctx.fillStyle = haloGrad;
     ctx.fillRect(0, 0, w, h);
@@ -57,31 +58,43 @@ function createDirectionalCarLightSprite(kind: "head" | "tail") {
     // 1. Soft trailing ruby-red taillight wash (-X)
     ctx.save();
     ctx.beginPath();
-    ctx.moveTo(ox, cy - 1.3);
-    ctx.lineTo(4, cy - 7.0);
-    ctx.quadraticCurveTo(1, cy, 4, cy + 7.0);
-    ctx.lineTo(ox, cy + 1.3);
+    ctx.moveTo(ox, cy - 1.2);
+    ctx.lineTo(4, cy - 6.8);
+    ctx.quadraticCurveTo(1, cy, 4, cy + 6.8);
+    ctx.lineTo(ox, cy + 1.2);
     ctx.closePath();
     const trailGrad = ctx.createLinearGradient(ox, cy, 4, cy);
-    trailGrad.addColorStop(0, "rgba(255, 92, 52, 0.52)");
-    trailGrad.addColorStop(0.4, "rgba(255, 64, 38, 0.22)");
-    trailGrad.addColorStop(0.8, "rgba(225, 42, 26, 0.06)");
-    trailGrad.addColorStop(1, "rgba(220, 36, 22, 0)");
+    trailGrad.addColorStop(0, "rgba(255, 86, 52, 0.56)");
+    trailGrad.addColorStop(0.4, "rgba(255, 58, 36, 0.24)");
+    trailGrad.addColorStop(0.8, "rgba(225, 38, 26, 0.06)");
+    trailGrad.addColorStop(1, "rgba(220, 32, 22, 0)");
     ctx.fillStyle = trailGrad;
     ctx.fill();
     ctx.restore();
 
     // 2. Tight crimson-amber lamp core
-    const haloGrad = ctx.createRadialGradient(ox - 1.2, cy, 0.5, ox - 1.2, cy, 7.5);
-    haloGrad.addColorStop(0, "rgba(255, 148, 108, 0.90)");
-    haloGrad.addColorStop(0.3, "rgba(255, 76, 46, 0.40)");
-    haloGrad.addColorStop(0.7, "rgba(225, 42, 26, 0.09)");
-    haloGrad.addColorStop(1, "rgba(220, 36, 22, 0)");
+    const haloGrad = ctx.createRadialGradient(ox - 1.2, cy, 0.5, ox - 1.2, cy, 7.2);
+    haloGrad.addColorStop(0, "rgba(255, 152, 114, 0.92)");
+    haloGrad.addColorStop(0.3, "rgba(255, 72, 44, 0.42)");
+    haloGrad.addColorStop(0.7, "rgba(225, 38, 26, 0.09)");
+    haloGrad.addColorStop(1, "rgba(220, 32, 22, 0)");
     ctx.fillStyle = haloGrad;
     ctx.fillRect(0, 0, w, h);
   }
 
   return sprite;
+}
+
+function getViewportGlobalTopLeft(map: any): { x: number; y: number } | null {
+  if (
+    typeof map?.containerPointToLayerPoint === "function" &&
+    typeof map?.getPixelOrigin === "function"
+  ) {
+    const pt = map.getPixelOrigin().add(map.containerPointToLayerPoint([0, 0]));
+    return { x: pt.x, y: pt.y };
+  }
+  const min = map?.getPixelBounds?.()?.min;
+  return min ? { x: min.x, y: min.y } : null;
 }
 
 export function attachNightHighwayTrafficCanvas(map: any, maplibreMap: any, theme: string) {
@@ -110,10 +123,10 @@ export function attachNightHighwayTrafficCanvas(map: any, maplibreMap: any, them
   canvas.style.width = "100%";
   canvas.style.height = "100%";
   canvas.style.pointerEvents = "none";
-  // Above tilePane (200), below overlayPane (400), runways, and aircraft
+  // Above tilePane (200), below volumetric clouds (255), runways, and aircraft (400)
   canvas.style.zIndex = "250";
   canvas.style.opacity = "0";
-  canvas.style.transition = "opacity 240ms ease";
+  canvas.style.transition = "opacity 280ms ease";
   container.appendChild(canvas);
 
   const ctx = canvas.getContext("2d");
@@ -127,7 +140,10 @@ export function attachNightHighwayTrafficCanvas(map: any, maplibreMap: any, them
 
   let polylines: HighwayPolyline[] = [];
   let particles: HighwayLightParticle[] = [];
-  let isInteracting = false;
+  // Camera snapshot when `polylines` were extracted — lets us project every
+  // particle accurately in world space DURING pan & zoom with zero blink-out!
+  let captureZoom = 11;
+  let captureTopLeft: { x: number; y: number } | null = null;
   let stopped = false;
   let rafId = 0;
   let lastFrameMs = 0;
@@ -152,12 +168,14 @@ export function attachNightHighwayTrafficCanvas(map: any, maplibreMap: any, them
   };
 
   const rebuildTraffic = () => {
-    if (stopped || isInteracting) return;
+    if (stopped) return;
     syncCanvasSize();
     const zoom = typeof map.getZoom === "function" ? map.getZoom() : 11;
-    if (zoom < 9) {
+    if (zoom < 8.5) {
       polylines = [];
       particles = [];
+      captureTopLeft = null;
+      canvas.style.opacity = "0";
       clearCanvas();
       return;
     }
@@ -171,85 +189,95 @@ export function attachNightHighwayTrafficCanvas(map: any, maplibreMap: any, them
       const features = maplibreMap.queryRenderedFeatures(undefined, {
         layers: motorwayLayerIds,
       });
-      // Project via Leaflet's latLngToContainerPoint so screen coordinates match
-      // the exact container pixel position of the rendered road network (1:1).
+      const nextTopLeft = getViewportGlobalTopLeft(map);
       polylines = extractHighwayPolylinesFromFeatures(features || [], ([lng, lat]) => {
         const pt = map.latLngToContainerPoint([lat, lng]);
         return { x: pt.x, y: pt.y };
       });
       particles = spawnHighwayParticles(polylines, zoom);
+      captureZoom = zoom;
+      captureTopLeft = nextTopLeft;
       canvas.style.opacity = particles.length > 0 ? "1" : "0";
     } catch {
       polylines = [];
       particles = [];
+      captureTopLeft = null;
       canvas.style.opacity = "0";
     }
   };
 
-  const scheduleRebuild = (delayMs = 180) => {
+  const scheduleRebuild = (delayMs = 140) => {
     window.clearTimeout(rebuildTimer);
     rebuildTimer = window.setTimeout(rebuildTraffic, delayMs);
   };
 
-  const handleMoveStart = () => {
-    isInteracting = true;
-    canvas.style.opacity = "0";
-  };
-
-  const handleMoveEnd = () => {
-    isInteracting = false;
-    clearCanvas();
-    scheduleRebuild(160);
-  };
-
-  const handleIdle = () => {
-    if (!isInteracting && particles.length === 0) {
-      scheduleRebuild(80);
-    }
-  };
-
-  const renderLoop = (nowMs: number) => {
-    if (stopped) return;
-    rafId = window.requestAnimationFrame(renderLoop);
-
-    if (
-      isInteracting ||
-      document.visibilityState === "hidden" ||
-      particles.length === 0
-    ) {
-      lastFrameMs = nowMs;
+  const drawFrame = (nowMs: number, advanceParticles: boolean) => {
+    if (stopped || document.visibilityState === "hidden" || particles.length === 0) {
       return;
     }
+    const currentZoom = typeof map.getZoom === "function" ? map.getZoom() : captureZoom;
+    if (currentZoom < 8.2) {
+      clearCanvas();
+      return;
+    }
+    const currentTopLeft = getViewportGlobalTopLeft(map);
+    const scale = 2 ** (currentZoom - captureZoom);
+    const offsetX =
+      captureTopLeft && currentTopLeft
+        ? captureTopLeft.x * scale - currentTopLeft.x
+        : 0;
+    const offsetY =
+      captureTopLeft && currentTopLeft
+        ? captureTopLeft.y * scale - currentTopLeft.y
+        : 0;
 
-    const elapsedMs = nowMs - lastFrameMs;
-    if (elapsedMs < NIGHT_TRAFFIC_FRAME_MS) return;
-    const dtSec = Math.min(0.12, Math.max(0.001, elapsedMs / 1000));
-    lastFrameMs = nowMs;
+    const elapsedMs = lastFrameMs > 0 ? nowMs - lastFrameMs : NIGHT_TRAFFIC_FRAME_MS;
+    const dtSec = advanceParticles
+      ? Math.min(0.12, Math.max(0.001, elapsedMs / 1000))
+      : 0;
+    if (advanceParticles) lastFrameMs = nowMs;
+
+    const cssW = canvas.width / dpr;
+    const cssH = canvas.height / dpr;
+    // Dual-lane carriageway offset: separates opposing warm-white headlights &
+    // ruby taillights onto distinct parallel lanes as zoom increases.
+    const laneOffsetPx = Math.max(1.1, Math.min(3.2, (currentZoom - 8.5) * 0.45 + 1.1));
+    const spriteZoomScale = Math.max(0.75, Math.min(1.25, 0.85 + (currentZoom - 10) * 0.08));
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
+    ctx.clearRect(0, 0, cssW, cssH);
     ctx.globalCompositeOperation = "lighter";
 
     for (let i = 0; i < particles.length; i += 1) {
       const p = particles[i];
       const poly = polylines[p.polyIndex];
       if (!poly) continue;
-      advanceHighwayParticle(p, poly.totalLen, dtSec);
+      if (dtSec > 0) {
+        advanceHighwayParticle(p, poly.totalLen, dtSec);
+      }
       const pose = samplePolylinePose(poly, p.distancePx);
       const alpha = p.alpha * pose.edgeFade * particleSpawnFade(p);
       if (alpha <= 0.015) continue;
 
-      // Orient sprite along actual travel direction along the highway
       const travelDx = pose.dx * p.direction;
       const travelDy = pose.dy * p.direction;
+      // Right-hand lane normal in screen coords (+x right, +y down -> right of travel is (-dy, dx))
+      const laneNx = -travelDy;
+      const laneNy = travelDx;
+
+      const screenX = pose.x * scale + offsetX + laneNx * laneOffsetPx;
+      const screenY = pose.y * scale + offsetY + laneNy * laneOffsetPx;
+      if (screenX < -32 || screenX > cssW + 32 || screenY < -32 || screenY > cssH + 32) {
+        continue;
+      }
+
       const angle = Math.atan2(travelDy, travelDx);
-      const drawW = p.streakLenPx;
-      const drawH = p.widthPx;
-      // Align sprite's lamp origin (14/48 for head, 34/48 for tail) directly on the road centerline
+      const drawW = p.streakLenPx * spriteZoomScale;
+      const drawH = p.widthPx * spriteZoomScale;
       const anchorX = p.kind === "head" ? -drawW * (14 / 48) : -drawW * (34 / 48);
 
       ctx.save();
-      ctx.translate(pose.x, pose.y);
+      ctx.translate(screenX, screenY);
       ctx.rotate(angle);
       ctx.globalAlpha = alpha;
       ctx.drawImage(
@@ -266,25 +294,53 @@ export function attachNightHighwayTrafficCanvas(map: any, maplibreMap: any, them
     ctx.globalCompositeOperation = "source-over";
   };
 
-  map.on?.("movestart", handleMoveStart);
-  map.on?.("zoomstart", handleMoveStart);
-  map.on?.("moveend", handleMoveEnd);
-  map.on?.("zoomend", handleMoveEnd);
-  map.on?.("resize", handleMoveEnd);
+  // Keep traffic locked 1:1 to highways DURING pan & zoom without blinking out
+  const handleLiveCamera = () => {
+    drawFrame(performance.now(), false);
+  };
+
+  const handleIdle = () => {
+    if (particles.length === 0) {
+      scheduleRebuild(80);
+    }
+  };
+
+  const handleResize = () => {
+    syncCanvasSize();
+    scheduleRebuild(120);
+  };
+
+  const renderLoop = (nowMs: number) => {
+    if (stopped) return;
+    rafId = window.requestAnimationFrame(renderLoop);
+    if (document.visibilityState === "hidden" || particles.length === 0) {
+      lastFrameMs = nowMs;
+      return;
+    }
+    if (nowMs - lastFrameMs < NIGHT_TRAFFIC_FRAME_MS) return;
+    drawFrame(nowMs, true);
+  };
+
+  const unsubscribeGate = subscribeMapInteractionGate(map, {
+    onSettle: () => scheduleRebuild(90),
+  });
+
+  map.on?.("move", handleLiveCamera);
+  map.on?.("zoom", handleLiveCamera);
+  map.on?.("resize", handleResize);
   maplibreMap.on?.("idle", handleIdle);
 
-  scheduleRebuild(400);
+  scheduleRebuild(360);
   rafId = window.requestAnimationFrame(renderLoop);
 
   return () => {
     stopped = true;
     window.cancelAnimationFrame(rafId);
     window.clearTimeout(rebuildTimer);
-    map.off?.("movestart", handleMoveStart);
-    map.off?.("zoomstart", handleMoveStart);
-    map.off?.("moveend", handleMoveEnd);
-    map.off?.("zoomend", handleMoveEnd);
-    map.off?.("resize", handleMoveEnd);
+    unsubscribeGate();
+    map.off?.("move", handleLiveCamera);
+    map.off?.("zoom", handleLiveCamera);
+    map.off?.("resize", handleResize);
     maplibreMap.off?.("idle", handleIdle);
     canvas.remove();
   };

@@ -87,6 +87,7 @@ import {
   AirportMapInteractionMode,
   resolveAirportMapInteraction,
 } from "@/models/airport/mapInteractionMode";
+import { notifyMapContinuousInteraction } from "@/mechanisms/map/mapInteractionGate";
 import { subscribeAircraftMotionFrame } from "./aircraftMotionFrameLoop";
 import { useSunLight } from "@/hooks/useSunLight";
 import { resolveSunLightTint } from "@/models/airport/sunLightModel";
@@ -94,6 +95,10 @@ import {
   resolveWeatherHazeDensity,
   type HazeWeather,
 } from "@/models/airport/atmosphericHazeModel";
+import {
+  resolveVolumetricAtmosphereState,
+  type VolumetricAtmosphereWeather,
+} from "@/models/airport/volumetricAtmosphereModel";
 import { shouldAnimateAircraftVisualPosition } from "@/utils/aircraftMotion";
 import {
   beginUserLocationGlide,
@@ -337,6 +342,7 @@ export default function AirportMap({
       const nextZoom = clampZoom(nextZoomRaw);
       if (!Number.isFinite(nextZoom)) return;
       if (Math.abs(nextZoom - map.getZoom()) < 0.0005) return;
+      notifyMapContinuousInteraction(map);
       if (map.options.scrollWheelZoom === "center" || !anchorPoint) {
         map.setZoom(nextZoom, { animate });
       } else {
@@ -1169,6 +1175,16 @@ export default function AirportMap({
     () => resolveWeatherHazeDensity(hazeWeather as HazeWeather | null, hazeWeatherRaw),
     [hazeWeather, hazeWeatherRaw],
   );
+  const volumetricAtmosphere = useMemo(
+    () =>
+      resolveVolumetricAtmosphereState({
+        theme: currentTheme,
+        weather: hazeWeather as VolumetricAtmosphereWeather | null,
+        rawMetar: hazeWeatherRaw,
+        sunLight,
+      }),
+    [currentTheme, hazeWeather, hazeWeatherRaw, sunLight],
+  );
   const handleMapTileReadinessChange = useCallback((state) => {
     setMapTilesReady(Boolean(state?.ready));
   }, []);
@@ -1195,6 +1211,7 @@ export default function AirportMap({
             selectionActive={selectionActive}
             atmosphericHaze={showAtmosphericHaze}
             hazeDensity={hazeDensity}
+            volumetricAtmosphere={volumetricAtmosphere}
             sunTint={sunTint}
             sunLight={sunLight}
             onReadinessChange={handleMapTileReadinessChange}

@@ -44,6 +44,10 @@ export const POSITION_SMOOTHING = {
   TAU_HIGH_S: 0.35, // zoom >= ZOOM_HIGH
   TAU_MID_S: 0.25, // ZOOM_MID <= zoom < ZOOM_HIGH
   TAU_FAR_S: 0.15, // zoom < ZOOM_MID
+  // Ground/taxi fixes arrive every 2-5s without dead-reckoning; a gentler
+  // critically-damped spring glides smoothly between consecutive taxi fixes
+  // without overshooting or snapping.
+  TAU_GROUND_S: 0.65,
   ZOOM_MID: 9,
   ZOOM_HIGH: 13,
   // The map may bridge one paid-fallback window from its last confirmed ADS-B
@@ -169,7 +173,11 @@ export const calculateAircraftAttitude = (
   nowMs = Date.now(),
 ): AircraftAttitude => {
   const baseHeading =
-    toFiniteNumber(state?.trueHeading ?? state?.track) ?? 0
+    toFiniteNumber(
+      state?.onGround
+        ? (state?.trueHeading ?? state?.derivedGroundHeadingDeg ?? state?.track)
+        : (state?.trueHeading ?? state?.track),
+    ) ?? 0
   if (!state || state.onGround) {
     return {
       headingDeg: normalizeHeadingDeg(baseHeading),
@@ -351,6 +359,60 @@ export type MotionVisualOptions = {
 // `prev` may be a full previous motion state (renderer: carries disp + clock) or
 // a plain { lat, lon } visual position (focal/trace hooks: seed only). On first
 // acquisition the displayed position seeds to the current target.
+const deriveInitialVelocityDegPerS = (aircraft: any) => {
+  const gain = extrapolationGain(aircraft)
+  if (gain <= 0) return { vLat: 0, vLon: 0 }
+  const velocity = Math.max(0, toFiniteNumber(aircraft?.velocity) ?? 0)
+  const track = toFiniteNumber(aircraft?.track) ?? 0
+  const lat = toFiniteNumber(aircraft?.lat) ?? 0
+  if (!velocity) return { vLat: 0, vLon: 0 }
+  const mps = velocity * KT_TO_MPS * gain
+  const trackRad = (track * Math.PI) / 180
+  const latRad = (lat * Math.PI) / 180
+  const vLat = (mps * Math.cos(trackRad)) / METERS_PER_DEGREE_LAT
+  const lonDiv = METERS_PER_DEGREE_LAT * Math.cos(latRad)
+  const vLon = lonDiv === 0 ? 0 : (mps * Math.sin(trackRad)) / lonDiv
+  return { vLat, vLon }
+}
+
+const deriveGroundTaxiHeadingDeg = (incoming: any, prev: any) => {
+  if (!incoming?.onGround) return null
+  const explicitHeading = toFiniteNumber(incoming?.trueHeading)
+  if (explicitHeading != null) return normalizeHeadingDeg(explicitHeading)
+  const residual = offsetMeters(prev, incoming)
+  if (residual) {
+    const distM = Math.hypot(residual.north, residual.east)
+    if (distM >= 4 && distM <= 250) {
+      return normalizeHeadingDeg((Math.atan2(residual.east, residual.north) * 180) / Math.PI)
+    }
+  }
+  const prevDerived = toFiniteNumber(prev?.derivedGroundHeadingDeg)
+  if (prevDerived != null) return prevDerived
+  const track = toFiniteNumber(incoming?.track)
+  return track != null ? normalizeHeadingDeg(track) : null
+}
+
+// Analytical critically-damped 2nd-order spring step (x'' + 2*w*x' + w^2*(x-target) = 0).
+// Exact closed-form ODE flow -> strictly frame-rate independent (1 big step === N small steps
+// for a steady target), never overshoots from rest, and guarantees C1 velocity continuity
+// across incoming ADS-B fix corrections.
+const stepCriticallyDampedSpring = (
+  x: number,
+  v: number,
+  target: number,
+  omega: number,
+  dtS: number,
+) => {
+  if (dtS <= 0 || omega <= 0) return { x, v }
+  const d = x - target
+  const e = Math.exp(-omega * dtS)
+  const c = v + omega * d
+  return {
+    x: target + (d + c * dtS) * e,
+    v: (v - omega * c * dtS) * e,
+  }
+}
+
 export const beginAircraftMotionState = (
   aircraft: any,
   nowMs = Date.now(),
@@ -365,6 +427,15 @@ export const beginAircraftMotionState = (
   const seed = hasPrevDisp
     ? { lat: prevDispLat, lon: prevDispLon }
     : computeTargetPosition(motionAircraft, nowMs)
+  const prevVelLat = toFiniteNumber(prev?.dispVelLat)
+  const prevVelLon = toFiniteNumber(prev?.dispVelLon)
+  const initialVel =
+    hasPrevDisp && prevVelLat != null && prevVelLon != null
+      ? { vLat: prevVelLat, vLon: prevVelLon }
+      : hasPrevDisp
+        ? { vLat: 0, vLon: 0 }
+        : deriveInitialVelocityDegPerS(motionAircraft)
+  const derivedGroundHeadingDeg = deriveGroundTaxiHeadingDeg(motionAircraft, prev)
   // Carry the easing clock when we have one; otherwise start it now.
   const prevStep = toFiniteNumber(prev?.lastStepMs)
   let estimatedTrackRate = toFiniteNumber(prev?.estimatedTrackRate) ?? 0
@@ -406,15 +477,19 @@ export const beginAircraftMotionState = (
   return {
     ...motionAircraft,
     estimatedTrackRate,
+    derivedGroundHeadingDeg,
     dispLat: seed.lat,
     dispLon: seed.lon,
+    dispVelLat: initialVel.vLat,
+    dispVelLon: initialVel.vLon,
     lastStepMs: prevStep ?? nowMs,
   }
 }
 
 // Advance the displayed position one frame toward the target and persist it back
-// onto `state`. Frame-rate independent: alpha = 1 - exp(-dtFrame / tau), so the
-// throttled motion loop (variable cadence by zoom) converges identically.
+// onto `state`. Uses an analytical critically-damped 2nd-order spring so both
+// position and velocity remain continuous across fix updates while staying
+// strictly frame-rate independent.
 export const calculateAircraftVisualPosition = (
   state: any,
   nowMs = Date.now(),
@@ -427,8 +502,12 @@ export const calculateAircraftVisualPosition = (
   const disp = dispOf(state) ?? target
   const lastStepMs = toFiniteNumber(state.lastStepMs) ?? nowMs
   const dtFrameS = Math.max(0, (nowMs - lastStepMs) / 1000)
-  const tau = tauForZoom(zoom ?? POSITION_SMOOTHING.ZOOM_HIGH)
-  const alpha = tau > 0 ? 1 - Math.exp(-dtFrameS / tau) : 1
+  const baseTau = state.onGround
+    ? POSITION_SMOOTHING.TAU_GROUND_S
+    : tauForZoom(zoom ?? POSITION_SMOOTHING.ZOOM_HIGH)
+  // omega = 2 / tau matches the ~90% settling feel of a 1st-order filter with
+  // time constant tau while adding smooth C1 acceleration/deceleration.
+  const omega = baseTau > 0 ? 2 / baseTau : 0
 
   // Catch-up clamp: pull the displayed position to within MAX_CATCHUP_M of the
   // target before easing, so ordinary map markers cannot lag arbitrarily far
@@ -436,6 +515,8 @@ export const calculateAircraftVisualPosition = (
   // below, preserving a continuous camera motion through late source fixes.
   let baseLat = disp.lat
   let baseLon = disp.lon
+  let velLat = toFiniteNumber(state.dispVelLat) ?? 0
+  let velLon = toFiniteNumber(state.dispVelLon) ?? 0
   const errM = approxMetersBetween(disp, target)
   const maxCatchupM =
     options?.maxCatchupM === null
@@ -448,10 +529,30 @@ export const calculateAircraftVisualPosition = (
     const keep = maxCatchupM / errM
     baseLat = target.lat + (disp.lat - target.lat) * keep
     baseLon = target.lon + (disp.lon - target.lon) * keep
+    velLat = 0
+    velLon = 0
   }
 
-  let nextLat = baseLat + (target.lat - baseLat) * alpha
-  let nextLon = baseLon + (target.lon - baseLon) * alpha
+  let nextLat = baseLat
+  let nextLon = baseLon
+  let nextVelLat = velLat
+  let nextVelLon = velLon
+  if (dtFrameS > 0) {
+    if (omega > 0) {
+      const steppedLat = stepCriticallyDampedSpring(baseLat, velLat, target.lat, omega, dtFrameS)
+      const steppedLon = stepCriticallyDampedSpring(baseLon, velLon, target.lon, omega, dtFrameS)
+      nextLat = steppedLat.x
+      nextLon = steppedLon.x
+      nextVelLat = steppedLat.v
+      nextVelLon = steppedLon.v
+    } else {
+      nextLat = target.lat
+      nextLon = target.lon
+      nextVelLat = 0
+      nextVelLon = 0
+    }
+  }
+
   const speedMultiplier = toFiniteNumber(options?.maxVisualSpeedMultiplier)
   if (speedMultiplier != null && speedMultiplier > 0 && dtFrameS > 0) {
     const start =
@@ -465,11 +566,15 @@ export const calculateAircraftVisualPosition = (
       const ratio = maxVisualStepM / visualStepM
       nextLat = start.lat + (nextLat - start.lat) * ratio
       nextLon = start.lon + (nextLon - start.lon) * ratio
+      nextVelLat = (nextLat - start.lat) / dtFrameS
+      nextVelLon = (nextLon - start.lon) / dtFrameS
     }
   }
 
   state.dispLat = nextLat
   state.dispLon = nextLon
+  state.dispVelLat = nextVelLat
+  state.dispVelLon = nextVelLon
   state.lastStepMs = nowMs
   return { lat: nextLat, lon: nextLon }
 }

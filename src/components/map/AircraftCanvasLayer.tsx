@@ -23,6 +23,10 @@ import {
 } from "../../utils/aircraftMotion";
 import { getAircraftIdentity } from "@/models/airport/airportContextUiModel";
 import { ensureAirportMapPane } from "@/mechanisms/map/mapPane";
+import {
+  isMapInteracting,
+  subscribeMapInteractionGate,
+} from "@/mechanisms/map/mapInteractionGate";
 import { AIRPORT_MAP_PANES } from "../../config/airportMap";
 import {
   buildDrawList,
@@ -73,8 +77,27 @@ import {
   resolveHeadlightMode,
 } from "@/mechanisms/canvas/aircraftHeadlight";
 
-const ATTITUDE_TAU_S = 0.2; // frame-rate-independent attitude damping constant
+const ATTITUDE_TAU_S = 0.22; // critically-damped spring constant for heading/bank/pitch
+const ALTITUDE_TAU_S = 0.45; // smooths 25-100ft baro quantization for shadow glide
 const MOUSEMOVE_THROTTLE_MS = 60;
+
+function stepCriticallyDampedScalar(
+  value: number,
+  velocity: number,
+  target: number,
+  tauS: number,
+  dtS: number,
+): { value: number; velocity: number } {
+  if (dtS <= 0 || tauS <= 0) return { value: target, velocity: 0 };
+  const omega = 2 / tauS;
+  const d = value - target;
+  const e = Math.exp(-omega * dtS);
+  const c = velocity + omega * d;
+  return {
+    value: target + (d + c * dtS) * e,
+    velocity: (velocity - omega * c * dtS) * e,
+  };
+}
 
 // Per-layer motion cadence — native display rAF (0ms throttle = 60/120fps) at
 // airport/approach zoom or when tracking a focal plane so aircraft glide with
@@ -161,6 +184,9 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
     this._hitPoints = [];
     this._labelIds = new Set<string>();
     this._lastDraw = 0;
+    this._lastZoomUpdateZoom = Number.NaN;
+    this._lastZoomUpdateMs = 0;
+    this._unsubGate = null;
     this._anyAnimating = false;
     this._renderRAF = 0;
   },
@@ -181,11 +207,16 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
   onAdd() {
     (L as any).Renderer.prototype.onAdd.call(this);
     setAircraft3DMeshReadyCallback(() => this._requestRender());
+    this._unsubGate = subscribeMapInteractionGate(this._map, {
+      onSettle: () => this._requestRender(),
+    });
     this._startLoop();
   },
 
   onRemove() {
     this._stopLoop();
+    this._unsubGate?.();
+    this._unsubGate = null;
     setSpriteRedrawCallback(null);
     setAircraft3DMeshReadyCallback(null);
     this._destroyContainer();
@@ -207,10 +238,29 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
       (L as any).Renderer.prototype._onZoom.call(this);
       return;
     }
+    this._lastZoomUpdateZoom = typeof map.getZoom === "function" ? map.getZoom() : Number.NaN;
+    this._lastZoomUpdateMs =
+      typeof performance !== "undefined" ? performance.now() : Date.now();
     this._update();
   },
 
   _onZoomEnd() {
+    const map = this._map;
+    if (!map || !map._loaded || !map._mapPane) return;
+    const nowPerf =
+      typeof performance !== "undefined" ? performance.now() : Date.now();
+    const currentZoom = typeof map.getZoom === "function" ? map.getZoom() : Number.NaN;
+    // Continuous non-animated zoom (setZoomAround with animate:false) fires
+    // `zoom` and `zoomend` synchronously in the exact same tick — skip the
+    // duplicate full 2D+3D redraw when _onZoom already rendered this zoom.
+    if (
+      Number.isFinite(currentZoom) &&
+      Number.isFinite(this._lastZoomUpdateZoom) &&
+      Math.abs(currentZoom - this._lastZoomUpdateZoom) < 1e-4 &&
+      nowPerf - this._lastZoomUpdateMs < 12
+    ) {
+      return;
+    }
     this._update();
   },
 
@@ -309,38 +359,94 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
   _easeAttitude(
     id: string,
     target: AircraftAttitude,
+    targetAltitudeFt: number,
     now: number,
     reducedMotion: boolean,
-  ): AircraftAttitude {
+  ): AircraftAttitude & { altitudeFt: number } {
     const prev = this._attitude.get(id);
     if (!prev || reducedMotion) {
       const next = {
         headingDeg: target.headingDeg,
+        headingVel: 0,
         bankDeg: reducedMotion ? 0 : target.bankDeg,
+        bankVel: 0,
         pitchDeg: reducedMotion ? 0 : target.pitchDeg,
+        pitchVel: 0,
+        altitudeFt: targetAltitudeFt,
+        altitudeVel: 0,
         lastMs: now,
       };
       this._attitude.set(id, next);
       return next;
     }
     const dtS = Math.min(0.25, Math.max(0, (now - prev.lastMs) / 1000));
-    const alpha = dtS > 0 ? 1 - Math.exp(-dtS / ATTITUDE_TAU_S) : 0;
 
+    // Unwrap heading onto the shortest signed arc from prev.headingDeg so the
+    // 2nd-order spring never crosses the 0/360 seam the wrong way.
     const dHeading = ((target.headingDeg - prev.headingDeg + 540) % 360) - 180;
-    const headingDeg =
-      Math.abs(dHeading) < 0.25
-        ? target.headingDeg
-        : (prev.headingDeg + dHeading * alpha + 360) % 360;
+    const unwrappedTargetHeading = prev.headingDeg + dHeading;
+    const steppedHeading =
+      Math.abs(dHeading) < 0.15 && Math.abs(prev.headingVel || 0) < 0.2
+        ? { value: target.headingDeg, velocity: 0 }
+        : stepCriticallyDampedScalar(
+            prev.headingDeg,
+            prev.headingVel || 0,
+            unwrappedTargetHeading,
+            ATTITUDE_TAU_S,
+            dtS,
+          );
+    const headingDeg = ((steppedHeading.value % 360) + 360) % 360;
 
-    const dBank = target.bankDeg - prev.bankDeg;
-    const bankDeg =
-      Math.abs(dBank) < 0.2 ? target.bankDeg : prev.bankDeg + dBank * alpha;
+    const steppedBank =
+      Math.abs(target.bankDeg - prev.bankDeg) < 0.15 &&
+      Math.abs(prev.bankVel || 0) < 0.2
+        ? { value: target.bankDeg, velocity: 0 }
+        : stepCriticallyDampedScalar(
+            prev.bankDeg,
+            prev.bankVel || 0,
+            target.bankDeg,
+            ATTITUDE_TAU_S,
+            dtS,
+          );
 
-    const dPitch = target.pitchDeg - prev.pitchDeg;
-    const pitchDeg =
-      Math.abs(dPitch) < 0.15 ? target.pitchDeg : prev.pitchDeg + dPitch * alpha;
+    const steppedPitch =
+      Math.abs(target.pitchDeg - prev.pitchDeg) < 0.12 &&
+      Math.abs(prev.pitchVel || 0) < 0.15
+        ? { value: target.pitchDeg, velocity: 0 }
+        : stepCriticallyDampedScalar(
+            prev.pitchDeg,
+            prev.pitchVel || 0,
+            target.pitchDeg,
+            ATTITUDE_TAU_S,
+            dtS,
+          );
 
-    const next = { headingDeg, bankDeg, pitchDeg, lastMs: now };
+    const prevAlt = Number.isFinite(prev.altitudeFt)
+      ? prev.altitudeFt
+      : targetAltitudeFt;
+    const steppedAlt =
+      Math.abs(targetAltitudeFt - prevAlt) < 2 &&
+      Math.abs(prev.altitudeVel || 0) < 2
+        ? { value: targetAltitudeFt, velocity: 0 }
+        : stepCriticallyDampedScalar(
+            prevAlt,
+            prev.altitudeVel || 0,
+            targetAltitudeFt,
+            ALTITUDE_TAU_S,
+            dtS,
+          );
+
+    const next = {
+      headingDeg,
+      headingVel: steppedHeading.velocity,
+      bankDeg: steppedBank.value,
+      bankVel: steppedBank.velocity,
+      pitchDeg: steppedPitch.value,
+      pitchVel: steppedPitch.velocity,
+      altitudeFt: steppedAlt.value,
+      altitudeVel: steppedAlt.velocity,
+      lastMs: now,
+    };
     this._attitude.set(id, next);
     return next;
   },
@@ -371,7 +477,9 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
     const items3D: Aircraft3DRenderItem[] = [];
     const hitPoints: { id: string; x: number; y: number }[] = [];
     const showTrafficLabels = shouldShowMapLabelsForZoom(zoom);
+    const interacting = isMapInteracting(map);
     const previousLabelIds: Set<string> = this._labelIds;
+    const reuseInteractionLabels = interacting && previousLabelIds.size > 0;
     const labels: {
       d: AircraftDrawDescriptor;
       x: number;
@@ -379,6 +487,12 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
       sizePx: number;
       box: MapLabelBox;
       priority: number;
+    }[] = [];
+    const fastInteractionLabels: {
+      d: AircraftDrawDescriptor;
+      x: number;
+      y: number;
+      sizePx: number;
     }[] = [];
     let anyAnimating = false;
     let drawn = 0;
@@ -409,6 +523,8 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
       }
 
       const sizePx = sizeFor(d.extentM);
+      const onGround = Boolean(motion?.onGround);
+      const rawAltitudeFt = onGround ? 0 : Number(motion?.altitude ?? 0) || 0;
       const targetAttitude = calculateAircraftAttitude(motion, now);
       const attitude = this._easeAttitude(
         d.id,
@@ -419,12 +535,12 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
           bankDeg: targetAttitude.bankDeg,
           pitchDeg: targetAttitude.pitchDeg,
         },
+        rawAltitudeFt,
         now,
         reducedMotion,
       );
 
-      const onGround = Boolean(motion?.onGround);
-      const altitudeFt = Number(motion?.altitude ?? 0) || 0;
+      const altitudeFt = onGround ? 0 : Math.max(0, attitude.altitudeFt);
       const rotorSpinning =
         !reducedMotion &&
         !onGround &&
@@ -503,14 +619,20 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
       }
       const pinnedLabel = d.selected || d.focal;
       if (d.label && d.showLabel && (pinnedLabel || showTrafficLabels)) {
-        labels.push({
-          d,
-          x: lp.x,
-          y: lp.y,
-          sizePx,
-          box: aircraftLabelBox(ctx, d, lp.x, lp.y, palette, sizePx),
-          priority: pinnedLabel ? 2 : previousLabelIds.has(d.id) ? 1 : 0,
-        });
+        if (reuseInteractionLabels) {
+          if (pinnedLabel || previousLabelIds.has(d.id)) {
+            fastInteractionLabels.push({ d, x: lp.x, y: lp.y, sizePx });
+          }
+        } else {
+          labels.push({
+            d,
+            x: lp.x,
+            y: lp.y,
+            sizePx,
+            box: aircraftLabelBox(ctx, d, lp.x, lp.y, palette, sizePx),
+            priority: pinnedLabel ? 2 : previousLabelIds.has(d.id) ? 1 : 0,
+          });
+        }
       }
       drawn += 1;
       if (animating) anyAnimating = true;
@@ -518,12 +640,18 @@ const AircraftCanvasRenderer = (L as any).Renderer.extend({
       hitPoints.push({ id: d.id, x: cp.x, y: cp.y });
     }
 
-    const labelIds = new Set<string>();
-    for (const label of pickVisibleMapLabels(labels)) {
-      drawAircraftLabel(ctx, label.d, label.x, label.y, palette, label.sizePx);
-      labelIds.add(label.d.id);
+    if (reuseInteractionLabels) {
+      for (const label of fastInteractionLabels) {
+        drawAircraftLabel(ctx, label.d, label.x, label.y, palette, label.sizePx);
+      }
+    } else {
+      const labelIds = new Set<string>();
+      for (const label of pickVisibleMapLabels(labels)) {
+        drawAircraftLabel(ctx, label.d, label.x, label.y, palette, label.sizePx);
+        labelIds.add(label.d.id);
+      }
+      this._labelIds = labelIds;
     }
-    this._labelIds = labelIds;
 
     if (use3D && renderer3D) {
       renderer3D.render(items3D, size.x, size.y, now, look, sun);

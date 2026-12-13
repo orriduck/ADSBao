@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { AIRPORT_MAP_PANES } from "@/config/airportMap";
 import { pickVisibleMapLabels } from "@/models/airport/mapLabelVisibility";
+import { subscribeMapInteractionGate } from "@/mechanisms/map/mapInteractionGate";
 import { useMapInstance } from "./MapContext";
 
 const BADGE_SELECTOR = '[data-map-badge="true"]';
@@ -16,27 +17,18 @@ export default function MapBadgeCollisionLayer({
     if (!map?.getContainer || !map?.getPane) return undefined;
 
     let frame = 0;
-    let settleTimer = 0;
     const scheduleImmediate = () => {
-      if (settleTimer) {
-        window.clearTimeout(settleTimer);
-        settleTimer = 0;
-      }
       if (frame) window.cancelAnimationFrame(frame);
       frame = window.requestAnimationFrame(() => {
         frame = 0;
         layoutMapBadges(map);
       });
     };
-    // Debounce high-frequency zoomend/moveend bursts (e.g. continuous trackpad
-    // pinch) so forced DOM getBoundingClientRect() reflows never stall frames.
-    const scheduleSettled = () => {
-      if (settleTimer) window.clearTimeout(settleTimer);
-      settleTimer = window.setTimeout(scheduleImmediate, 100);
-    };
 
     scheduleImmediate();
-    map.on("zoomend moveend", scheduleSettled);
+    const unsubscribeGate = subscribeMapInteractionGate(map, {
+      onSettle: scheduleImmediate,
+    });
     map.on("resize layeradd layerremove", scheduleImmediate);
     const pane = map.getPane(AIRPORT_MAP_PANES.badge.name);
     const observer = pane ? new MutationObserver(scheduleImmediate) : null;
@@ -49,10 +41,9 @@ export default function MapBadgeCollisionLayer({
     });
 
     return () => {
-      if (settleTimer) window.clearTimeout(settleTimer);
       if (frame) window.cancelAnimationFrame(frame);
       observer?.disconnect();
-      map.off("zoomend moveend", scheduleSettled);
+      unsubscribeGate();
       map.off("resize layeradd layerremove", scheduleImmediate);
       resetMapBadges(map);
     };

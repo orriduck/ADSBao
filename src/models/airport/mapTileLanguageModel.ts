@@ -772,6 +772,108 @@ export function buildProxiedMapLibreStyle(
   };
 }
 
+const DARK_NIGHT_ROAD_GLOW_LAYER_IDS = Object.freeze([
+  "adsbao_night_arterial_glow",
+  "adsbao_night_motorway_bloom",
+  "adsbao_night_motorway_core",
+]);
+
+function buildDarkNightRoadGlowLayers(style: MapLibreStyle): MapLibreLayer[] {
+  const sources = style?.sources || {};
+  if (!sources.openmaptiles) return [];
+
+  const nonTunnelFilter = ["!=", ["get", "brunnel"], "tunnel"];
+
+  return [
+    {
+      id: "adsbao_night_arterial_glow",
+      type: "line",
+      source: "openmaptiles",
+      "source-layer": "transportation",
+      minzoom: 9.5,
+      filter: [
+        "all",
+        nonTunnelFilter,
+        ["match", ["get", "class"], ["primary", "secondary"], true, false],
+      ],
+      layout: {
+        "line-cap": "round",
+        "line-join": "round",
+      },
+      paint: {
+        "line-color": "#c9924d",
+        "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 9.5, 1.8, 12, 4.5, 15, 10],
+        "line-blur": ["interpolate", ["linear"], ["zoom"], 9.5, 2.2, 13, 4.8, 15, 7],
+        "line-opacity": ["interpolate", ["linear"], ["zoom"], 9.5, 0.0, 10.5, 0.08, 13, 0.14, 15, 0.18],
+      },
+    },
+    {
+      id: "adsbao_night_motorway_bloom",
+      type: "line",
+      source: "openmaptiles",
+      "source-layer": "transportation",
+      minzoom: 6.5,
+      filter: [
+        "all",
+        nonTunnelFilter,
+        ["match", ["get", "class"], ["motorway", "trunk"], true, false],
+      ],
+      layout: {
+        "line-cap": "round",
+        "line-join": "round",
+      },
+      paint: {
+        "line-color": "#d98d34",
+        "line-width": ["interpolate", ["exponential", 1.55], ["zoom"], 6.5, 3.0, 10, 8.5, 13, 18, 16, 30],
+        "line-blur": ["interpolate", ["linear"], ["zoom"], 6.5, 3.5, 10, 8.0, 13, 13, 16, 18],
+        "line-opacity": ["interpolate", ["linear"], ["zoom"], 6.5, 0.07, 9, 0.15, 12, 0.22, 15, 0.25],
+      },
+    },
+    {
+      id: "adsbao_night_motorway_core",
+      type: "line",
+      source: "openmaptiles",
+      "source-layer": "transportation",
+      minzoom: 7.5,
+      filter: [
+        "all",
+        nonTunnelFilter,
+        ["match", ["get", "class"], ["motorway", "trunk"], true, false],
+      ],
+      layout: {
+        "line-cap": "round",
+        "line-join": "round",
+      },
+      paint: {
+        "line-color": "#f0be74",
+        "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 7.5, 0.7, 10, 1.5, 13, 3.4, 16, 6.2],
+        "line-blur": ["interpolate", ["linear"], ["zoom"], 7.5, 0.6, 12, 1.2, 16, 2.0],
+        "line-opacity": ["interpolate", ["linear"], ["zoom"], 7.5, 0.16, 10, 0.28, 13, 0.36, 15, 0.38],
+      },
+    },
+  ];
+}
+
+function injectDarkNightRoadGlowLayers(
+  layers: MapLibreLayer[],
+  style: MapLibreStyle,
+  theme: string,
+): MapLibreLayer[] {
+  const cleaned = layers.filter(
+    (layer) => !DARK_NIGHT_ROAD_GLOW_LAYER_IDS.includes(String(layer?.id || "")),
+  );
+  if (theme !== "dark") return cleaned;
+  const glowLayers = buildDarkNightRoadGlowLayers(style);
+  if (glowLayers.length === 0) return cleaned;
+
+  const insertIndex = resolveReadableTerrainInsertIndex(cleaned);
+  return [
+    ...cleaned.slice(0, insertIndex),
+    ...glowLayers,
+    ...cleaned.slice(insertIndex),
+  ];
+}
+
 export function buildReadableTerrainMapLibreStyle(
   style: MapLibreStyle,
   { theme = "dark" }: ReadableTerrainStyleOptions = {},
@@ -783,13 +885,19 @@ export function buildReadableTerrainMapLibreStyle(
       ? READABLE_TERRAIN_PALETTES.light
       : READABLE_TERRAIN_PALETTES.dark;
 
+  const terrainLayers = injectReadableTerrainLayers(
+    style.layers.map((layer) => {
+      const paint = resolveTerrainLayerPaint(layer, palette);
+      return paint ? { ...layer, paint } : layer;
+    }),
+    style,
+    palette,
+  );
+
   return {
     ...style,
     sources: injectReadableTerrainSources(style.sources || {}),
-    layers: injectReadableTerrainLayers(style.layers.map((layer) => {
-      const paint = resolveTerrainLayerPaint(layer, palette);
-      return paint ? { ...layer, paint } : layer;
-    }), style, palette),
+    layers: injectDarkNightRoadGlowLayers(terrainLayers, style, theme),
   };
 }
 
@@ -808,21 +916,23 @@ export function buildStandardDetailMapLibreStyle(
       ? STANDARD_DETAIL_PALETTES.light
       : STANDARD_DETAIL_PALETTES.dark;
 
+  const standardLayers = injectStandardDetailLayers(
+    style.layers.map((layer) => {
+      const geographicPaint = resolveTerrainLayerPaint(
+        layer,
+        theme === "light" ? READABLE_TERRAIN_PALETTES.light : READABLE_TERRAIN_PALETTES.dark,
+      );
+      const geographicLayer = geographicPaint ? { ...layer, paint: geographicPaint } : layer;
+      const paint = resolveStandardDetailLayerPaint(geographicLayer, palette);
+      return paint ? { ...geographicLayer, paint } : geographicLayer;
+    }),
+    style,
+    palette,
+  );
+
   return {
     ...style,
-    layers: injectStandardDetailLayers(
-      style.layers.map((layer) => {
-        const geographicPaint = resolveTerrainLayerPaint(
-          layer,
-          theme === "light" ? READABLE_TERRAIN_PALETTES.light : READABLE_TERRAIN_PALETTES.dark,
-        );
-        const geographicLayer = geographicPaint ? { ...layer, paint: geographicPaint } : layer;
-        const paint = resolveStandardDetailLayerPaint(geographicLayer, palette);
-        return paint ? { ...geographicLayer, paint } : geographicLayer;
-      }),
-      style,
-      palette,
-    ),
+    layers: injectDarkNightRoadGlowLayers(standardLayers, style, theme),
   };
 }
 
