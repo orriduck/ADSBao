@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
 import { Check, X } from "lucide-react";
 import { Button, Slider, Switch } from "glisse";
 import SegmentedControl from "@/components/ui/SegmentedControl";
@@ -11,12 +10,8 @@ import {
   buildMapSettingsWithBaseLayer,
   getMapBaseLayerOptions,
   mapSettingsToExplorerLayers,
+  normalizeMapSettings,
 } from "@/models/airport/mapSettingsModel";
-import {
-  EMPTY_SETTINGS_SHEET_DRAFTS,
-  editSettingsSheetDraft,
-  resolveSettingsSheetDrafts,
-} from "@/models/airport/mapSettingsSheetDrafts";
 import {
   Sheet,
   SheetClose,
@@ -288,45 +283,36 @@ export default function MapSettingsSheet({
   } = useNotificationPermission();
   const notificationsUnsupported = notificationPermission === "unsupported";
   const notificationsDenied = notificationPermission === "denied";
-  const [drafts, setDrafts] = useState(EMPTY_SETTINGS_SHEET_DRAFTS);
   const [category, setCategory] = useState("map");
-  const [saving, setSaving] = useState(false);
-  // Discard edits when closed (not on open) so opening renders once with zero frame-1 re-render stutter.
   const wasOpen = useRef(open);
   useEffect(() => {
     if (!open && wasOpen.current) {
-      setDrafts(EMPTY_SETTINGS_SHEET_DRAFTS);
       setCategory("map");
     }
     wasOpen.current = open;
   }, [open]);
-  const savedValues = {
-    map: mapSettings,
-    units: unitPreferences,
-    notifications: notificationPreferences,
-  };
-  const {
-    map: settings,
-    units: draftUnits,
-    notifications: draftNotifications,
-    dirty,
-  } = resolveSettingsSheetDrafts(drafts, savedValues);
-  const editDraft = (
-    key: keyof typeof savedValues,
+
+  const settings = normalizeMapSettings(mapSettings);
+  const draftUnits = unitPreferences;
+  const draftNotifications = notificationPreferences;
+
+  const commitMapSetting = (
     update: (current: Record<string, any>) => Record<string, any>,
-  ) =>
-    setDrafts((current) =>
-      editSettingsSheetDraft(current, savedValues, key, update),
+  ) => {
+    void onSaveMapSettings?.((current: Record<string, any>) =>
+      update(normalizeMapSettings(current)),
     );
-  const updateNotificationDraft = (patch: Record<string, any>) =>
-    editDraft("notifications", (current) => ({ ...current, ...patch }));
+  };
+  const updateNotificationSetting = (patch: Record<string, any>) => {
+    setNotificationPreferences({ ...notificationPreferences, ...patch });
+  };
   const toggleAirportAlert = () =>
-    updateNotificationDraft({
-      nearbyAirportEnabled: !draftNotifications.nearbyAirportEnabled,
+    updateNotificationSetting({
+      nearbyAirportEnabled: !notificationPreferences.nearbyAirportEnabled,
     });
   const toggleAircraftAlert = () =>
-    updateNotificationDraft({
-      nearbyAircraftEnabled: !draftNotifications.nearbyAircraftEnabled,
+    updateNotificationSetting({
+      nearbyAircraftEnabled: !notificationPreferences.nearbyAircraftEnabled,
     });
 
   const draftLayers = mapSettingsToExplorerLayers(settings);
@@ -351,7 +337,7 @@ export default function MapSettingsSheet({
       [MAP_LAYER_KEYS.USER_LOCATION]:
         settings.layerOverrides?.[MAP_LAYER_KEYS.USER_LOCATION] === true,
     };
-    editDraft("map", (current) =>
+    commitMapSetting((current) =>
       buildCustomMapSettings({
         settings: current,
         layerKey,
@@ -360,31 +346,12 @@ export default function MapSettingsSheet({
     );
   };
   const updateLevelDraft = (layerKey: string, value: string) => {
-    editDraft("map", (current) =>
+    commitMapSetting((current) =>
       buildCustomMapSettings({ settings: current, layerKey, value }),
     );
   };
   const handleOpenChange = (nextOpen: boolean) => {
-    if (!saving) onOpenChange?.(nextOpen);
-  };
-  const saveDraft = async () => {
-    if (!onSaveMapSettings || saving || !dirty) return;
-    setSaving(true);
-    try {
-      const saved = await onSaveMapSettings(settings);
-      if (!saved) throw new Error("Settings were not saved");
-      setUnitPreferences(draftUnits);
-      setNotificationPreferences(draftNotifications);
-      toast.success(t("mapSettings.savedSettings"), {
-        id: "map-settings-save",
-        description: t("mapSettings.savedSettingsAvailable"),
-      });
-      onOpenChange?.(false);
-    } catch {
-      toast.error(t("mapSettings.saveError"), { id: "map-settings-save" });
-    } finally {
-      setSaving(false);
-    }
+    onOpenChange?.(nextOpen);
   };
   const userLocationTitle = userLocationPending
     ? t("mapLayers.locatingUser")
@@ -416,7 +383,6 @@ export default function MapSettingsSheet({
         id={id}
         tabIndex={-1}
         hideClose
-        closeDisabled={saving}
         onOpenAutoFocus={(event: Event) => {
           event.preventDefault();
           if (id) document.getElementById(id)?.focus({ preventScroll: true });
@@ -443,7 +409,6 @@ export default function MapSettingsSheet({
               {t("mapSettings.description")}
             </SheetDescription>
             <SheetClose
-              disabled={saving}
               className="map-settings-close"
               aria-label={t("ui.close")}
             >
@@ -456,7 +421,6 @@ export default function MapSettingsSheet({
               label={t("mapSettings.categoryLabel")}
               value={category}
               onChange={(value) => setCategory(String(value))}
-              disabled={saving}
               className="map-settings-category-tabs w-full"
               options={[
                 { value: "map", label: t("mapSettings.mapCategory") },
@@ -468,13 +432,9 @@ export default function MapSettingsSheet({
               ]}
             />
           </div>
-          <span className="sr-only" role="status">
-            {t(dirty ? "mapSettings.unsavedChanges" : "mapSettings.draftHint")}
-          </span>
           <div
             key={category}
             className="map-settings-body"
-            inert={saving || undefined}
           >
             {category === "map" ? (
               <>
@@ -503,7 +463,7 @@ export default function MapSettingsSheet({
                           title={t(option.labelKey)}
                           description={t(option.descriptionKey)}
                           onClick={() =>
-                            editDraft("map", (current) =>
+                            commitMapSetting((current) =>
                               buildMapSettingsWithBaseLayer({
                                 settings: current,
                                 baseLayer: option.id,
@@ -703,10 +663,10 @@ export default function MapSettingsSheet({
                             label: t(group.labelKey(option)),
                           }))}
                           onChange={(option) =>
-                            editDraft("units", (current) => ({
-                              ...current,
+                            setUnitPreferences({
+                              ...unitPreferences,
                               [group.key]: option,
-                            }))
+                            })
                           }
                         />
                       </div>
@@ -753,7 +713,7 @@ export default function MapSettingsSheet({
                         distanceUnit={draftUnits.distance}
                         value={draftNotifications.nearbyAirportRadiusNm}
                         onSelect={(radius: number) =>
-                          updateNotificationDraft({
+                          updateNotificationSetting({
                             nearbyAirportRadiusNm: radius,
                           })
                         }
@@ -786,7 +746,7 @@ export default function MapSettingsSheet({
                         distanceUnit={draftUnits.distance}
                         value={draftNotifications.nearbyAircraftRadiusNm}
                         onSelect={(radius: number) =>
-                          updateNotificationDraft({
+                          updateNotificationSetting({
                             nearbyAircraftRadiusNm: radius,
                           })
                         }
@@ -825,25 +785,6 @@ export default function MapSettingsSheet({
                 </div>
               </section>
             ) : null}
-          </div>
-
-          <div className="map-settings-footer">
-            <Button
-              size="lg"
-              disabled={saving}
-              onClick={() => handleOpenChange(false)}
-            >
-              {t("mapSettings.cancel")}
-            </Button>
-            <Button
-              size="lg"
-              variant="filled"
-              loading={saving}
-              disabled={!onSaveMapSettings || !dirty}
-              onClick={saveDraft}
-            >
-              {saving ? t("mapSettings.savingSettings") : t("mapSettings.save")}
-            </Button>
           </div>
         </div>
       </SheetContent>

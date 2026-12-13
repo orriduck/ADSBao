@@ -7,6 +7,7 @@ import {
   normalizeMapSettings,
 } from "@/models/airport/mapSettingsModel";
 import {
+  MAP_SETTINGS_STORAGE_KEY,
   readStoredMapSettings,
   writeStoredMapSettings,
 } from "@/dao/mapSettingsStorage";
@@ -28,13 +29,30 @@ test("mapSettingsStorage", async () => {
   };
 
   try {
-    writeStoredMapSettings(
-      {
-        selectedMode: "immersive",
-        baseMode: "immersive",
-        hasSelectedMode: true,
-      },
+    // Legacy mobile-only storage migrates transparently into the unified key
+    store.set(
+      `${MAP_SETTINGS_STORAGE_KEY}:mobile`,
+      JSON.stringify({
+        baseLayer: "standard",
+        layerOverrides: { [MAP_LAYER_KEYS.SHOW_CALLSIGNS]: true },
+      }),
     );
+    const migratedFromMobile = readStoredMapSettings("desktop");
+    assert.equal(migratedFromMobile?.baseLayer, "standard");
+    assert.equal(
+      migratedFromMobile?.layerOverrides?.[MAP_LAYER_KEYS.SHOW_CALLSIGNS],
+      true,
+    );
+    assert.ok(
+      store.has(MAP_SETTINGS_STORAGE_KEY),
+      "reading a legacy mobile record should populate the unified key",
+    );
+
+    writeStoredMapSettings({
+      selectedMode: "immersive",
+      baseMode: "immersive",
+      hasSelectedMode: true,
+    });
 
     assert.equal(
       normalizeMapSettings(readStoredMapSettings() || {}).selectedMode,
@@ -42,25 +60,19 @@ test("mapSettingsStorage", async () => {
       "cache should migrate legacy immersive settings to custom defaults",
     );
 
+    // Desktop and mobile share the same unified storage key so switching device
+    // profile or viewport mode never silently drops the chosen base layer.
     writeStoredMapSettings(
       {
-        selectedMode: MAP_MODE_IDS.RADIO,
-        baseMode: MAP_MODE_IDS.RADIO,
+        selectedMode: MAP_MODE_IDS.CUSTOM,
+        baseMode: MAP_MODE_IDS.CUSTOM,
+        baseLayer: "terrain",
         hasSelectedMode: true,
       },
       "mobile",
     );
-
-    assert.equal(
-      normalizeMapSettings(readStoredMapSettings("mobile") || {}).selectedMode,
-      MAP_MODE_IDS.RADIO,
-      "mobile settings should be stored separately from desktop settings",
-    );
-    assert.equal(
-      normalizeMapSettings(readStoredMapSettings("desktop") || {}).selectedMode,
-      MAP_MODE_IDS.CUSTOM,
-      "desktop settings should keep the legacy storage key",
-    );
+    assert.equal(readStoredMapSettings("desktop")?.baseLayer, "terrain");
+    assert.equal(readStoredMapSettings("mobile")?.baseLayer, "terrain");
 
     const everySheetSetting = {
       selectedMode: MAP_MODE_IDS.CUSTOM,
@@ -88,7 +100,7 @@ test("mapSettingsStorage", async () => {
     );
 
     store.set(
-      "adsbao:airport-map-settings:v1",
+      MAP_SETTINGS_STORAGE_KEY,
       JSON.stringify({
         ...everySheetSetting,
         baseLayer: "satellite",
@@ -101,7 +113,7 @@ test("mapSettingsStorage", async () => {
       }),
     );
     const migrated = readStoredMapSettings();
-    assert.equal(migrated?.baseLayer, "standard");
+    assert.equal(migrated?.baseLayer, "terrain");
     assert.equal(
       MAP_LAYER_KEYS.AIRSPACES in (migrated?.layerOverrides || {}),
       false,
@@ -118,7 +130,7 @@ test("mapSettingsStorage", async () => {
     assert.equal(migratedLayers.mapLabelLevel, "all");
 
     store.set(
-      "adsbao:airport-map-settings:v1",
+      MAP_SETTINGS_STORAGE_KEY,
       JSON.stringify({ layerOverrides: { [MAP_LAYER_KEYS.AIRSPACES]: "off" } }),
     );
     const olderRecord = mapSettingsToExplorerLayers(readStoredMapSettings() || {});
@@ -129,7 +141,8 @@ test("mapSettingsStorage", async () => {
       "a record saved before a setting existed should use that setting's default",
     );
 
-    store.set("adsbao:airport-map-settings:v1", "{not json");
+    store.set(MAP_SETTINGS_STORAGE_KEY, "{not json");
+    store.delete(`${MAP_SETTINGS_STORAGE_KEY}:mobile`);
     assert.equal(readStoredMapSettings(), null);
   } finally {
     if (typeof originalWindow === "undefined") {

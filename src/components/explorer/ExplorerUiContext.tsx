@@ -36,6 +36,7 @@ import {
   resolveStoredMapSettings,
 } from "@/models/airport/mapSettingsModel";
 import { mapSettingsDao } from "@/dao";
+import { MAP_SETTINGS_STORAGE_KEY } from "@/dao/mapSettingsStorage";
 const ExplorerUiContext = createContext(null);
 // 按变更频率/关注点拆出的聚焦切片 context。只读某一组状态的消费者(如 AircraftTable
 // 只读 filters、MapFitToTraceController 只读 selection)订阅对应切片,即可在无关字段
@@ -81,15 +82,21 @@ function getSidebarOpenForLayoutMode(
 function getInitialUiState(clientDeviceProfile) {
   const layoutProfile = getExplorerLayoutProfile(clientDeviceProfile);
   const sidebarMode = layoutProfile.layoutMode;
-  return {
-    ...initialUiState,
-    sidebarMode,
-    compactLandscape: layoutProfile.useDesktopMobileLandscapeLayout,
-    sidebarOpen: getSidebarOpenForLayoutMode(
+  const device =
+    resolveMapSettingsDeviceForClientDeviceProfile(clientDeviceProfile);
+  const stored = resolveStoredMapSettings(mapSettingsDao.read(device));
+  return applyMapSettingsToUiState(
+    {
+      ...initialUiState,
       sidebarMode,
-      layoutProfile.useDesktopMobileLandscapeLayout,
-    ),
-  };
+      compactLandscape: layoutProfile.useDesktopMobileLandscapeLayout,
+      sidebarOpen: getSidebarOpenForLayoutMode(
+        sidebarMode,
+        layoutProfile.useDesktopMobileLandscapeLayout,
+      ),
+    },
+    stored.settings,
+  );
 }
 
 function resetExplorerMapViewportScroll() {
@@ -407,7 +414,7 @@ function airportExplorerUiReducer(state, action) {
 }
 
 export function ExplorerUiProvider({ children }) {
-  const [mapSettingsHydrated, setMapSettingsHydrated] = useState(false);
+  const mapSettingsHydrated = true;
   const [mapSettingsSaveStatus, setMapSettingsSaveStatus] = useState("idle");
   const [mapSettingsSaveCycle, setMapSettingsSaveCycle] = useState(0);
   const clientDeviceProfile = useClientDeviceProfile({
@@ -457,7 +464,6 @@ export function ExplorerUiProvider({ children }) {
   const mapSettingsDevice =
     resolveMapSettingsDeviceForClientDeviceProfile(clientDeviceProfile);
   const hydrateLocalMapSettings = useCallback((settings) => {
-    setMapSettingsHydrated(false);
     dispatch({
       type: "hydrateMapSettings",
       settings: normalizeMapSettings(settings),
@@ -499,19 +505,19 @@ export function ExplorerUiProvider({ children }) {
   ]);
 
   useEffect(() => {
-    setMapSettingsSaveStatus("idle");
-    const storedSettings = resolveStoredMapSettings(
-      mapSettingsDao.read(mapSettingsDevice),
-    );
-    hydrateLocalMapSettings(storedSettings.settings);
-  }, [
-    mapSettingsDevice,
-    hydrateLocalMapSettings,
-  ]);
-
-  useEffect(() => {
-    setMapSettingsHydrated(true);
-  }, [mapSettings]);
+    if (typeof window === "undefined") return undefined;
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key && event.key !== MAP_SETTINGS_STORAGE_KEY) return;
+      const storedSettings = resolveStoredMapSettings(
+        mapSettingsDao.read(mapSettingsDevice),
+      );
+      hydrateLocalMapSettings(storedSettings.settings);
+    };
+    window.addEventListener("storage", handleStorage);
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+    };
+  }, [mapSettingsDevice, hydrateLocalMapSettings]);
 
   const toggleSidebar = useCallback(() => {
     dispatch({ type: "toggleSidebar" });
@@ -530,13 +536,29 @@ export function ExplorerUiProvider({ children }) {
   }, []);
 
   const saveMapSettings = useCallback(
-    async (settings) => {
-      const nextSettings = normalizeMapSettings(settings);
+    async (settingsOrUpdater) => {
+      const storedLatest = mapSettingsDao.read(mapSettingsDevice);
+      const baseSettings = storedLatest
+        ? normalizeMapSettings(storedLatest)
+        : normalizeMapSettings(mapSettings);
+      const resolvedNext =
+        typeof settingsOrUpdater === "function"
+          ? settingsOrUpdater(baseSettings)
+          : settingsOrUpdater;
+      const nextSettings = normalizeMapSettings(resolvedNext);
       const nextSignature =
         serializeMapSettingsPersistenceSignature(nextSettings);
       const previousSignature =
         serializeMapSettingsPersistenceSignature(mapSettings);
-      if (nextSignature === previousSignature) return true;
+      const storedSignature = storedLatest
+        ? serializeMapSettingsPersistenceSignature(baseSettings)
+        : "";
+      if (
+        nextSignature === previousSignature &&
+        nextSignature === storedSignature
+      ) {
+        return true;
+      }
 
       dispatch({ type: "hydrateMapSettings", settings: nextSettings });
       setMapSettingsSaveStatus("saving");
@@ -549,33 +571,69 @@ export function ExplorerUiProvider({ children }) {
   );
 
   const toggleRunwayBeams = useCallback(() => {
-    dispatch({ type: "toggleRunwayBeams" });
-  }, []);
+    void saveMapSettings((current) =>
+      buildCustomMapSettings({
+        settings: current,
+        layerKey: MAP_LAYER_KEYS.APPROACH_BEAMS,
+        value: !mapSettingsToExplorerLayers(current).showRunwayBeams,
+      }),
+    );
+  }, [saveMapSettings]);
 
   const toggleNavaidMarkers = useCallback(() => {
-    dispatch({ type: "toggleNavaidMarkers" });
-  }, []);
+    void saveMapSettings((current) =>
+      buildCustomMapSettings({
+        settings: current,
+        layerKey: MAP_LAYER_KEYS.NAVAID_MARKERS,
+        value: !mapSettingsToExplorerLayers(current).showNavaidMarkers,
+      }),
+    );
+  }, [saveMapSettings]);
 
   const toggleReportingPoints = useCallback(() => {
-    dispatch({ type: "toggleReportingPoints" });
-  }, []);
+    void saveMapSettings((current) =>
+      buildCustomMapSettings({
+        settings: current,
+        layerKey: MAP_LAYER_KEYS.REPORTING_POINTS,
+        value: !mapSettingsToExplorerLayers(current).showReportingPoints,
+      }),
+    );
+  }, [saveMapSettings]);
 
   const toggleShowCallsigns = useCallback(() => {
-    dispatch({ type: "toggleShowCallsigns" });
-  }, []);
+    void saveMapSettings((current) =>
+      buildCustomMapSettings({
+        settings: current,
+        layerKey: MAP_LAYER_KEYS.SHOW_CALLSIGNS,
+        value: !mapSettingsToExplorerLayers(current).showCallsigns,
+      }),
+    );
+  }, [saveMapSettings]);
 
-  const setMapBaseLayer = useCallback((baseLayer) => {
-    dispatch({ type: "setMapBaseLayer", baseLayer });
-  }, []);
+  const setMapBaseLayer = useCallback(
+    (baseLayer) => {
+      if (!isKnownMapBaseLayer(baseLayer)) return;
+      void saveMapSettings((current) =>
+        buildMapSettingsWithBaseLayer({
+          settings: current,
+          baseLayer,
+        }),
+      );
+    },
+    [saveMapSettings],
+  );
 
   const setUserLocationPreferences = useCallback(
     ({ userLocationEnabled }) => {
-      dispatch({
-        type: "setUserLocationPreferences",
-        userLocationEnabled,
-      });
+      void saveMapSettings((current) =>
+        buildCustomMapSettings({
+          settings: current,
+          layerKey: MAP_LAYER_KEYS.USER_LOCATION,
+          value: userLocationEnabled === true,
+        }),
+      );
     },
-    [],
+    [saveMapSettings],
   );
 
   const setAirborneFilter = useCallback((airborneFilter) => {
