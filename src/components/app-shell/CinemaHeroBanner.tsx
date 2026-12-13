@@ -68,6 +68,7 @@ export default function CinemaHeroBanner({
           <div className="subpage-cinema-frame">
             <video
               ref={videoRef}
+              data-glisse-backdrop=""
               className="cinema-hero__video"
               src={videoSrc}
               poster={posterSrc}

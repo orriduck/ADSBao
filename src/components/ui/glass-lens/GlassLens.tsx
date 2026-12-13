@@ -26,10 +26,12 @@ export default function GlassLens({
   activeKey,
   layoutKey = "",
   selector = '[aria-selected="true"]',
+  refract = true,
 }: {
   activeKey: string;
   layoutKey?: string;
   selector?: string;
+  refract?: boolean;
 }) {
   const lensRef = useRef<HTMLDivElement>(null);
   const motionRef = useRef<ReturnType<typeof createLensMotion> | null>(null);
@@ -65,7 +67,7 @@ export default function GlassLens({
     <Glass
       ref={lensRef}
       variant="clear"
-      data-glisse-refraction="on"
+      data-glisse-refraction={refract ? "on" : "off"}
       aria-hidden="true"
       className="glass-lens"
     />

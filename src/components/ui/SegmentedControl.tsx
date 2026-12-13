@@ -1,4 +1,5 @@
 import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import GlassLens from "@/components/ui/glass-lens/GlassLens";
 import { cn } from "@/lib/utils";
 
 const STEP: Record<string, number> = {
@@ -56,12 +57,18 @@ export default function SegmentedControl<Value extends string | number>({
       aria-disabled={disabled || undefined}
       data-size={size}
       className={cn(
-        "adsbao-segmented",
+        "adsbao-segmented glass-lens-host",
         disabled && "pointer-events-none opacity-50",
         className,
       )}
       onKeyDown={onKeyDown}
     >
+      <GlassLens
+        activeKey={String(value)}
+        layoutKey={String(options.length)}
+        selector='[aria-checked="true"]'
+        refract={false}
+      />
       {options.map((option, index) => {
         const checked = index === selected;
         return (

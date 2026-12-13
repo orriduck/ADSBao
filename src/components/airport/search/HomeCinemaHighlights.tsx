@@ -141,6 +141,7 @@ export default function HomeCinemaHighlights({
           <video
             key={activeSlide.id}
             ref={videoRef}
+            data-glisse-backdrop=""
             className="cinema-reel-stage__video"
             src={activeSlide.videoSrc}
             poster={activeSlide.posterSrc}

@@ -196,6 +196,7 @@ export default function AirportSearchPanel({
             <div className="cinema-hero__frame">
               <video
                 ref={heroVideoRef}
+                data-glisse-backdrop=""
                 className="cinema-hero__video"
                 src="/media/hero-montage.mp4"
                 poster="/media/hero-poster.jpg"
