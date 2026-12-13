@@ -10,6 +10,7 @@ import {
   shouldPrecacheViteChunk,
 } from "./src/mechanisms/pwa/pwaCachePolicy";
 import { buildCloudflareHeadersFile } from "./src/config/securityHeaders";
+import { parseFaaNasStatusXml } from "./src/models/airport/nasStatusModel";
 
 const packageJson = JSON.parse(
   readFileSync(new URL("./package.json", import.meta.url), "utf8"),
@@ -64,6 +65,45 @@ function runtimeEnvCacheBustPlugin(version: string): Plugin {
         'src="/runtime-env.js"',
         `src="/runtime-env.js?v=${encodeURIComponent(version)}"`,
       );
+    },
+  };
+}
+
+function faaNasStatusDevPlugin(): Plugin {
+  const FAA_URL = "https://nasstatus.faa.gov/api/airport-status-information";
+  const CACHE_MS = 120_000;
+  let cachedAt = 0;
+  let cachedBody = JSON.stringify({ updatedAt: null, airports: {} });
+
+  return {
+    name: "adsbao-faa-nas-status-dev",
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        if (req.url?.split("?")[0] !== "/api/nas-status") {
+          next();
+          return;
+        }
+        const now = Date.now();
+        if (now - cachedAt > CACHE_MS) {
+          try {
+            const upstream = await fetch(FAA_URL, {
+              signal: AbortSignal.timeout(4_000),
+              headers: { Accept: "application/xml, text/xml" },
+            });
+            if (upstream.ok) {
+              const xml = await upstream.text();
+              cachedBody = JSON.stringify(parseFaaNasStatusXml(xml));
+              cachedAt = now;
+            }
+          } catch {
+            // keep graceful empty or last-good snapshot
+          }
+        }
+        res.statusCode = 200;
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        res.setHeader("Cache-Control", "public, max-age=120");
+        res.end(cachedBody);
+      });
     },
   };
 }
@@ -187,6 +227,7 @@ export default defineConfig(({ mode }) => {
       cloudflareStaticHeadersPlugin(),
       runtimeEnvCacheBustPlugin(ADSBAO_APP_VERSION),
       retiredWebSocketRoutePlugin(),
+      faaNasStatusDevPlugin(),
       adsbaoPwaServiceWorkerPlugin(ADSBAO_APP_VERSION),
     ],
     server: {

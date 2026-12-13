@@ -69,40 +69,40 @@ const LIGHT_AZIMUTH_STEP_DEG = 5;
 const DAY_LOOK: AircraftModelLook = Object.freeze<AircraftModelLook>({
   dark: false,
   lightRotationDeg: 0,
-  albedo: { air: [0.53, 0.53, 0.525], ground: [0.476, 0.476, 0.469] },
-  selectedAlbedo: [0.24, 0.25, 0.27],
-  selectedScale: 1.12,
+  albedo: { air: [0.30, 0.315, 0.34], ground: [0.42, 0.435, 0.46] },
+  selectedAlbedo: [0.10, 0.11, 0.13],
+  selectedScale: 1.14,
   lightDir: LIGHT_DIR,
   halfDir: HALF_DIR,
-  ambient: 0.6,
-  key: 0.44,
-  wrap: 0.35,
-  spec: 0.16,
-  gradient: 0.06,
-  floor: 0.68,
-  shadow: { alpha: 0.1, lift: 1, spreadPx: 0, spreadAlpha: 0 },
-  selectedShadow: { alpha: 0.1, lift: 1, spreadPx: 0, spreadAlpha: 0 },
-  navLightAlpha: 0.1,
-  rotorDisc: [0.16, 0.16, 0.18, 0.42],
-  rotorBlade: [0.22, 0.22, 0.24, 0.85],
+  ambient: 0.62,
+  key: 0.46,
+  wrap: 0.38,
+  spec: 0.42,
+  gradient: 0.08,
+  floor: 0.58,
+  shadow: { alpha: 0.22, lift: 1, spreadPx: 0, spreadAlpha: 0 },
+  selectedShadow: { alpha: 0.25, lift: 1.15, spreadPx: 0, spreadAlpha: 0 },
+  navLightAlpha: 0.22,
+  rotorDisc: [0.14, 0.15, 0.17, 0.44],
+  rotorBlade: [0.20, 0.21, 0.23, 0.88],
 });
 
 const NIGHT_LOOK: AircraftModelLook = Object.freeze<AircraftModelLook>({
   dark: true,
   lightRotationDeg: 0,
-  albedo: { air: [0.86, 0.86, 0.855], ground: [0.7, 0.7, 0.695] },
-  selectedAlbedo: [0.98, 0.98, 1],
-  selectedScale: 1.12,
+  albedo: { air: [0.9, 0.905, 0.915], ground: [0.72, 0.725, 0.735] },
+  selectedAlbedo: [0.99, 0.99, 1],
+  selectedScale: 1.13,
   lightDir: LIGHT_DIR,
   halfDir: HALF_DIR,
-  ambient: 0.5,
-  key: 0.48,
-  wrap: 0.35,
-  spec: 0.08,
-  gradient: 0.1,
-  floor: 0.55,
-  shadow: { alpha: 0.22, lift: 1, spreadPx: 0, spreadAlpha: 0 },
-  selectedShadow: { alpha: 0.22, lift: 1, spreadPx: 0, spreadAlpha: 0 },
+  ambient: 0.56,
+  key: 0.44,
+  wrap: 0.38,
+  spec: 0.16,
+  gradient: 0.09,
+  floor: 0.62,
+  shadow: { alpha: 0.26, lift: 1, spreadPx: 0, spreadAlpha: 0 },
+  selectedShadow: { alpha: 0.28, lift: 1.15, spreadPx: 0, spreadAlpha: 0 },
   navLightAlpha: 1,
   rotorDisc: [0.95, 0.95, 0.96, 0.5],
   rotorBlade: [0.86, 0.86, 0.87, 0.85],
@@ -190,11 +190,11 @@ export function rgbCss(rgb: Rgb, alpha = 1) {
 }
 
 /** Penumbra width (CSS px) of each softness bucket, ground to cruise. */
-export const AIRCRAFT_SHADOW_BLUR_PX = Object.freeze([1, 1.8, 2.8, 4]);
-const SHADOW_MAX_PX = 24;
-const SHADOW_LIFTED_MAX_PX = 30;
-const GROUND_SHADOW_MAX_PX = 3.2;
-const NIGHT_CONTACT_ALPHA = 0.45;
+export const AIRCRAFT_SHADOW_BLUR_PX = Object.freeze([0.85, 1.7, 3.0, 4.6]);
+const SHADOW_MAX_PX = 28;
+const SHADOW_LIFTED_MAX_PX = 34;
+const GROUND_SHADOW_MAX_PX = 2.4;
+const NIGHT_CONTACT_ALPHA = 0.52;
 const NEUTRAL_CONTACT = Object.freeze({ x: 0, y: 0.8 });
 /** Used when the map has no position to place the sun (upper-left, mid-sky). */
 const FALLBACK_SUN: SunPosition = Object.freeze({
@@ -264,16 +264,20 @@ export function resolveAircraftCastShadow(
       blur,
     };
   }
-  const alt = Number.isFinite(altitudeFt) ? altitudeFt : 0;
-  const t = clamp(alt / 35000, 0, 1);
+  const alt = Number.isFinite(altitudeFt) ? Math.max(0, altitudeFt) : 0;
+  // Non-linear height curve: shadows snap close to the belly below 2,500 ft so
+  // final approach & touchdown read tangibly, while cruise jets float cleanly above.
+  const lowApproachT = clamp(alt / 2500, 0, 1);
+  const cruiseT = clamp(alt / 35000, 0, 1);
+  const baseOffsetPx = 1.6 + 2.8 * lowApproachT + 11.5 * Math.pow(cruiseT, 0.82);
   const length = Math.min(
     SHADOW_LIFTED_MAX_PX,
-    Math.min(SHADOW_MAX_PX, (4 + 8.5 * t) * lengthFactor) * lift,
+    Math.min(SHADOW_MAX_PX, baseOffsetPx * lengthFactor) * lift,
   );
   return {
     x: dirX * length,
     y: dirY * length,
-    alpha: strength * (1 - 0.35 * t),
+    alpha: strength * (1 - 0.42 * cruiseT),
     blur,
   };
 }

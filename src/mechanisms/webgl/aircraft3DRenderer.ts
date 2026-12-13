@@ -22,8 +22,14 @@ import {
   resolveHeadlightAlpha,
   resolveHeadlightMode,
 } from "@/mechanisms/canvas/aircraftHeadlight";
+import {
+  resolveAircraftBeaconIntensity,
+  resolveAircraftStrobeIntensity,
+  resolveContrailSpec,
+} from "@/mechanisms/canvas/aircraftBeaconCadence";
 
 export type Aircraft3DRenderItem = {
+  id?: string;
   iconName: string;
   mesh: Aircraft3DMeshData;
   x: number;
@@ -68,12 +74,14 @@ uniform float u_depthBias;
 
 varying vec3 v_normal;
 varying vec2 v_local;
+varying float v_localZ;
 varying vec2 v_screen;
 varying vec2 v_rotor;
 
 void main() {
   vec3 p = a_position;
   v_rotor = a_position.xy;
+  v_localZ = a_position.z;
   vec3 n = a_normal;
 
   // Spin helicopter rotor mesh around local Z before mounting on hub
@@ -128,6 +136,7 @@ uniform float u_rotorRadius;
 uniform vec3 u_lightDir;
 uniform vec4 u_shade;
 uniform vec2 u_tone;
+uniform float u_isDark;
 uniform float u_useMask;
 uniform float u_maskThreshold;
 uniform vec3 u_maskRect;
@@ -135,6 +144,7 @@ uniform sampler2D u_mask;
 
 varying vec3 v_normal;
 varying vec2 v_local;
+varying float v_localZ;
 varying vec2 v_screen;
 varying vec2 v_rotor;
 
@@ -164,9 +174,46 @@ void main() {
   float ndl = dot(n, u_lightDir);
   float diffuse = clamp((ndl + u_shade.z) / (1.0 + u_shade.z), 0.0, 1.0);
   vec3 halfVec = normalize(u_lightDir + vec3(0.0, 0.0, 1.0));
-  float spec = pow(max(dot(n, halfVec), 0.0), 24.0) * u_shade.w;
+  float spec = pow(max(dot(n, halfVec), 0.0), 18.0) * u_shade.w;
   float falloff = dot(v_screen, normalize(u_lightDir.xy)) * 2.0 * u_tone.x;
-  float shade = clamp(u_shade.x + u_shade.y * diffuse + spec + falloff, u_tone.y, 1.08);
+  float shade = clamp(u_shade.x + u_shade.y * diffuse + spec + falloff, u_tone.y, 1.16);
+
+  // Camera-locked readability rim decoupled from sun azimuth:
+  // - Dark map: crisp cool-silver Fresnel edge light keeps shadowed wings legible.
+  // - Light map: crisp micro-darkened bevel edge separates satin airframe from light terrain/clouds.
+  float rim = pow(1.0 - clamp(n.z, 0.0, 1.0), 2.2);
+  if (u_isDark > 0.5) {
+    shade = min(1.18, shade + 0.24 * rim);
+  } else {
+    shade *= (1.0 - 0.28 * rim);
+  }
+
+  // Monochrome miniature micro-structure (neutral grayscale only, zero draw-call cost):
+  float ax = abs(v_local.x);
+  // 1. Cockpit windshield visor on forward dorsal nose
+  float cockpitMask =
+    smoothstep(0.22, 0.26, v_local.y) *
+    (1.0 - smoothstep(0.34, 0.385, v_local.y)) *
+    (1.0 - smoothstep(0.048, 0.08, ax)) *
+    smoothstep(0.01, 0.032, v_localZ);
+  shade *= mix(1.0, u_isDark > 0.5 ? 0.48 : 0.42, cockpitMask);
+
+  // 2. Wing-to-fuselage root ambient occlusion crease
+  float rootMask =
+    smoothstep(0.045, 0.072, ax) *
+    (1.0 - smoothstep(0.115, 0.155, ax)) *
+    smoothstep(-0.16, -0.08, v_local.y) *
+    (1.0 - smoothstep(0.08, 0.16, v_local.y)) *
+    (1.0 - smoothstep(0.02, 0.05, v_localZ));
+  shade *= mix(1.0, 0.90, rootMask);
+
+  // 3. Vertical tail fin subtle tonal separation
+  float tailMask =
+    (1.0 - smoothstep(-0.24, -0.18, v_local.y)) *
+    (1.0 - smoothstep(0.025, 0.055, ax)) *
+    smoothstep(0.045, 0.085, v_localZ);
+  shade *= mix(1.0, u_isDark > 0.5 ? 0.88 : 0.82, tailMask);
+
   gl_FragColor = vec4(min(u_color.rgb * shade, vec3(1.0)) * u_color.a, u_color.a);
 }
 `;
@@ -270,6 +317,9 @@ export function drawAircraft3DLights(
   layerY: number,
   look: AircraftModelLook,
   speedKt = 0,
+  nowMs = 0,
+  reducedMotion = false,
+  isHelicopter = false,
 ) {
   const isDark = look.dark;
   const navLightAlpha = look.navLightAlpha;
@@ -284,6 +334,45 @@ export function drawAircraft3DLights(
   const scaleFactor = Math.max(0.75, Math.min(1.4, item.sizePx / 30));
 
   ctx.save();
+
+  // 0. Restrained monochrome dual-engine contrails for high-altitude cruise jets
+  const contrail = resolveContrailSpec({
+    altitudeFt: item.altitudeFt,
+    speedKt,
+    onGround: item.onGround,
+    isHelicopter,
+    sizePx: item.sizePx,
+    isDark,
+    opacity: item.opacity,
+    reducedMotion,
+  });
+  if (contrail) {
+    const hRad = (item.headingDeg * Math.PI) / 180;
+    const backX = -Math.sin(hRad);
+    const backY = Math.cos(hRad);
+    const rightX = Math.cos(hRad);
+    const rightY = Math.sin(hRad);
+    const startOffset = item.sizePx * 0.22;
+    const plumeRgb = isDark ? "235, 240, 248" : "255, 255, 255";
+    ctx.lineCap = "round";
+    ctx.lineWidth = contrail.widthPx;
+    for (const side of [-1, 1] as const) {
+      const sx = layerX + backX * startOffset + rightX * contrail.wingSpreadPx * side;
+      const sy = layerY + backY * startOffset + rightY * contrail.wingSpreadPx * side;
+      const ex = sx + backX * contrail.lengthPx;
+      const ey = sy + backY * contrail.lengthPx;
+      const grad = ctx.createLinearGradient(sx, sy, ex, ey);
+      grad.addColorStop(0, `rgba(${plumeRgb}, ${contrail.alpha})`);
+      grad.addColorStop(0.55, `rgba(${plumeRgb}, ${contrail.alpha * 0.45})`);
+      grad.addColorStop(1, `rgba(${plumeRgb}, 0)`);
+      ctx.strokeStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+    }
+  }
+
   if (isDark) {
     ctx.globalCompositeOperation = "lighter";
   }
@@ -369,6 +458,70 @@ export function drawAircraft3DLights(
     item.opacity * navLightAlpha,
   );
 
+  // 3. Dorsal red anti-collision beacon (pulsing ~1.08s cadence)
+  const acId = item.id || item.iconName;
+  const beaconIntensity = resolveAircraftBeaconIntensity({
+    id: acId,
+    nowMs,
+    onGround: item.onGround,
+    speedKt,
+    reducedMotion,
+  });
+  if (beaconIntensity > 0.04) {
+    const [bx, by] = project3DLocalPoint(
+      [0, 0.02, 0.075],
+      rot,
+      layerX,
+      layerY,
+      item.sizePx,
+    );
+    const beaconAlpha =
+      item.opacity * beaconIntensity * (isDark ? 0.85 : 0.42);
+    drawNavLightDot(
+      ctx,
+      bx,
+      by,
+      isDark ? "#ff453a" : "#dc2626",
+      "255, 59, 48",
+      scaleFactor * (0.85 + 0.35 * beaconIntensity),
+      isDark,
+      beaconAlpha,
+    );
+  }
+
+  // 4. Airborne wingtip white strobe (Airbus double-flash / Boeing single-flash)
+  const strobeIntensity = resolveAircraftStrobeIntensity({
+    id: acId,
+    nowMs,
+    onGround: item.onGround,
+    reducedMotion,
+  });
+  if (strobeIntensity > 0.05) {
+    const strobeAlpha =
+      item.opacity * strobeIntensity * (isDark ? 0.92 : 0.48);
+    const strobeScale = scaleFactor * (0.95 + 0.55 * strobeIntensity);
+    drawNavLightDot(
+      ctx,
+      px,
+      py,
+      "#ffffff",
+      "255, 255, 255",
+      strobeScale,
+      isDark,
+      strobeAlpha,
+    );
+    drawNavLightDot(
+      ctx,
+      sx,
+      sy,
+      "#ffffff",
+      "255, 255, 255",
+      strobeScale,
+      isDark,
+      strobeAlpha,
+    );
+  }
+
   ctx.restore();
 }
 
@@ -402,6 +555,7 @@ type UniformName =
   | "u_lightDir"
   | "u_shade"
   | "u_tone"
+  | "u_isDark"
   | "u_useMask"
   | "u_maskThreshold"
   | "u_maskRect"
@@ -424,6 +578,7 @@ const UNIFORM_NAMES: UniformName[] = [
   "u_lightDir",
   "u_shade",
   "u_tone",
+  "u_isDark",
   "u_useMask",
   "u_maskThreshold",
   "u_maskRect",
@@ -673,6 +828,7 @@ export class Aircraft3DRenderer {
     gl.uniform3f(u.u_lightDir, look.lightDir[0], look.lightDir[1], look.lightDir[2]);
     gl.uniform4f(u.u_shade, look.ambient, look.key, look.wrap, look.spec);
     gl.uniform2f(u.u_tone, look.gradient, look.floor);
+    gl.uniform1f(u.u_isDark, look.dark ? 1 : 0);
     gl.uniform3f(u.u_localOffset, 0, 0, 0);
     gl.uniform1f(u.u_rotorSpin, 0);
     gl.uniform1f(u.u_extrude, 0);
