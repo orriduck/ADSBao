@@ -104,7 +104,6 @@ export default function MapTileLayers({
       onReadinessChange?.({ ready: true, reason: "webgl-unavailable" });
       return undefined;
     }
-    const abort = new AbortController();
     let cancelled = false;
     let cleanupReadinessWatcher: (() => void) | null = null;
     let cleanupDarkRoadShields: (() => void) | null = null;
@@ -118,7 +117,6 @@ export default function MapTileLayers({
       locale,
       labelLevel,
       baseLayer,
-      signal: abort.signal,
     })
       .then((localizedStyle) => {
         const style = withAtmosphericHazeLayer(localizedStyle, {
@@ -129,37 +127,70 @@ export default function MapTileLayers({
         });
         if (cancelled || !hasTilePane(map)) return;
         const previousLayer = layerRef.current;
-        const shouldCrossfade =
-          Boolean(previousLayer) &&
-          typeof window !== "undefined" &&
-          !window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-        if (exitingLayerRef.current && exitingLayerRef.current !== previousLayer) {
+        const previousOpacity = Number.parseFloat(
+          previousLayer?.getContainer?.()?.style?.opacity || "1",
+        );
+        // If a rapid toggle superseded a still-invisible layer (opacity 0),
+        // tear down that invisible layer and keep the visible exiting backdrop.
+        let backdropLayer = previousLayer;
+        if (
+          previousLayer &&
+          previousOpacity === 0 &&
+          exitingLayerRef.current &&
+          exitingLayerRef.current !== previousLayer
+        ) {
+          removeLayer(previousLayer, map);
+          backdropLayer = exitingLayerRef.current;
+          window.clearTimeout(exitingTimerRef.current);
+        } else if (
+          exitingLayerRef.current &&
+          exitingLayerRef.current !== previousLayer
+        ) {
           window.clearTimeout(exitingTimerRef.current);
           removeLayer(exitingLayerRef.current, map);
           exitingLayerRef.current = null;
         }
-        if (!shouldCrossfade && previousLayer) {
-          removeLayer(previousLayer, map);
+        const shouldCrossfade =
+          Boolean(backdropLayer) &&
+          typeof window !== "undefined" &&
+          !window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+        if (!shouldCrossfade && backdropLayer) {
+          removeLayer(backdropLayer, map);
+          if (exitingLayerRef.current === backdropLayer) {
+            exitingLayerRef.current = null;
+          }
         }
         let nextLayer = null;
         let revealed = false;
         const revealNextLayer = () => {
           if (revealed || cancelled) return;
           revealed = true;
-          setSelectionOpacity(
-            nextLayer,
-            theme,
-            selectionActiveRef.current,
-          );
-          if (shouldCrossfade && previousLayer) {
-            exitingLayerRef.current = previousLayer;
+          const commitReveal = () => {
+            if (cancelled) return;
+            setSelectionOpacity(
+              nextLayer,
+              theme,
+              selectionActiveRef.current,
+            );
+          };
+          if (shouldCrossfade && typeof window !== "undefined") {
+            // Double rAF guarantees the browser paints opacity: 0 first so the
+            // CSS opacity transition interpolates smoothly even on cache hits.
+            window.requestAnimationFrame(() => {
+              window.requestAnimationFrame(commitReveal);
+            });
+          } else {
+            commitReveal();
+          }
+          if (shouldCrossfade && backdropLayer) {
+            exitingLayerRef.current = backdropLayer;
             window.clearTimeout(exitingTimerRef.current);
             exitingTimerRef.current = window.setTimeout(() => {
-              if (exitingLayerRef.current === previousLayer) {
-                removeLayer(previousLayer, map);
+              if (exitingLayerRef.current === backdropLayer) {
+                removeLayer(backdropLayer, map);
                 exitingLayerRef.current = null;
               }
-            }, 390);
+            }, 420);
           }
         };
         try {
@@ -229,8 +260,11 @@ export default function MapTileLayers({
           );
         } catch (error) {
           removeLayer(nextLayer, map);
-          if (shouldCrossfade && previousLayer) {
-            removeLayer(previousLayer, map);
+          if (shouldCrossfade && backdropLayer) {
+            removeLayer(backdropLayer, map);
+            if (exitingLayerRef.current === backdropLayer) {
+              exitingLayerRef.current = null;
+            }
           }
           layerRef.current = null;
           onReadinessChange?.({ ready: true, reason: "init-failed" });
@@ -240,14 +274,13 @@ export default function MapTileLayers({
         }
       })
       .catch((error) => {
-        if (error?.name === "AbortError") return;
+        if (cancelled || error?.name === "AbortError") return;
         onReadinessChange?.({ ready: true, reason: "style-failed" });
         console.error("[airport-map] failed to load localized map tiles", error);
       });
 
     return () => {
       cancelled = true;
-      abort.abort();
       cleanupReadinessWatcher?.();
       cleanupDarkRoadShields?.();
       cleanupNightTrafficLights?.();
@@ -365,12 +398,36 @@ export default function MapTileLayers({
   return null;
 }
 
+const upstreamStyleCache = new Map<string, Promise<Record<string, any>>>();
+
+function fetchCachedUpstreamMapStyle(
+  theme: string,
+  params: URLSearchParams,
+): Promise<Record<string, any>> {
+  const normalizedTheme = theme === "light" ? "light" : "dark";
+  const cacheKey = `${normalizedTheme}:${params.toString()}`;
+  const existing = upstreamStyleCache.get(cacheKey);
+  if (existing) return existing;
+  if (upstreamStyleCache.size >= 16) {
+    upstreamStyleCache.clear();
+  }
+  // Shared cache promise intentionally omits per-effect abort signal so rapid
+  // theme toggles reuse in-flight style JSON instead of aborting and refetching.
+  const pending = requestJson(`/api/proxy/map-style/${normalizedTheme}?${params}`).catch(
+    (error) => {
+      upstreamStyleCache.delete(cacheKey);
+      throw error;
+    },
+  );
+  upstreamStyleCache.set(cacheKey, pending);
+  return pending;
+}
+
 async function loadLocalizedMapStyle({
   theme,
   locale,
   labelLevel,
   baseLayer,
-  signal,
 }: Record<string, any>) {
   const params = new URLSearchParams({
     locale,
@@ -378,7 +435,7 @@ async function loadLocalizedMapStyle({
     v: MAP_STYLE_THEME_REVISION,
   });
   if (baseLayer) params.set("baseLayer", baseLayer);
-  const upstreamStyle = await requestJson(`/api/proxy/map-style/${theme}?${params}`, { signal });
+  const upstreamStyle = await fetchCachedUpstreamMapStyle(theme, params);
   const proxiedStyle = buildProxiedMapLibreStyle(upstreamStyle);
   const themedStyle = resolveClientMapStyle({
     style: proxiedStyle,

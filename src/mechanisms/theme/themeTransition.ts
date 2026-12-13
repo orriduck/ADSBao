@@ -1,18 +1,26 @@
 // Smooth, Apple-restrained light/dark theme transition using the View Transitions
-// API (radial clip-path reveal from the click origin), with a graceful CSS fade
-// fallback for browsers without startViewTransition and full prefers-reduced-motion
-// compliance.
+// API (radial clip-path reveal from the click origin), with rapid-toggle safety,
+// atomic React/MutationObserver paint alignment, a graceful CSS fade fallback,
+// and full prefers-reduced-motion compliance.
 
-const RADIAL_DURATION_MS = 460;
+const RADIAL_DURATION_MS = 480;
 const RADIAL_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
 const FADE_FALLBACK_MS = 300;
 const POINTER_ORIGIN_FRESH_MS = 1_500;
 
 type PointerOrigin = { x: number; y: number; at: number };
+type ViewTransitionLike = {
+  ready: Promise<void>;
+  finished: Promise<void>;
+  skipTransition?: () => void;
+};
 
 let lastPointerOrigin: PointerOrigin | null = null;
 let pointerTrackingInstalled = false;
 let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
+let activeTransition: ViewTransitionLike | null = null;
+let activeAnimation: Animation | null = null;
+let transitionSeq = 0;
 
 function installPointerOriginTracker() {
   if (pointerTrackingInstalled || typeof window === "undefined") return;
@@ -38,7 +46,7 @@ export function resolveThemeTransitionOrigin(
   const vh = Math.max(1, viewportHeight || 1);
   const freshPointer =
     pointer && nowMs - pointer.at <= POINTER_ORIGIN_FRESH_MS ? pointer : null;
-  // Default to bottom-center/right toolbar area when triggered via keyboard
+  // Default to bottom-center toolbar area when triggered via keyboard
   const x = freshPointer ? Math.max(0, Math.min(vw, freshPointer.x)) : vw * 0.5;
   const y = freshPointer ? Math.max(0, Math.min(vh, freshPointer.y)) : vh - 48;
   const maxRadius = Math.hypot(Math.max(x, vw - x), Math.max(y, vh - y));
@@ -54,6 +62,34 @@ export function prefersReducedThemeMotion(): boolean {
 
 export function ensureThemePointerTracking(): void {
   installPointerOriginTracker();
+}
+
+function waitForNextFrame(): Promise<void> {
+  if (typeof window === "undefined" || typeof window.requestAnimationFrame !== "function") {
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    window.requestAnimationFrame(() => resolve());
+  });
+}
+
+function cancelInFlightTransition() {
+  if (activeAnimation) {
+    try {
+      activeAnimation.cancel();
+    } catch {
+      // Ignore already-finished animation cancellation
+    }
+    activeAnimation = null;
+  }
+  if (activeTransition) {
+    try {
+      activeTransition.skipTransition?.();
+    } catch {
+      // Ignore already-settled view transition
+    }
+    activeTransition = null;
+  }
 }
 
 /**
@@ -82,44 +118,54 @@ export function runThemeTransition({
   const root = document.documentElement;
   const startViewTransition = (
     document as Document & {
-      startViewTransition?: (cb: () => void) => {
-        ready: Promise<void>;
-        finished: Promise<void>;
-      };
+      startViewTransition?: (cb: () => void | Promise<void>) => ViewTransitionLike;
     }
   ).startViewTransition;
 
   if (typeof startViewTransition === "function") {
+    cancelInFlightTransition();
+    const seq = ++transitionSeq;
     const { x, y, maxRadius } = resolveThemeTransitionOrigin(
       window.innerWidth,
       window.innerHeight,
     );
     root.dataset.themeTransition = "radial";
-    let transition: { ready: Promise<void>; finished: Promise<void> } | null = null;
+    let transition: ViewTransitionLike | null = null;
     try {
-      transition = startViewTransition.call(document, () => {
+      transition = startViewTransition.call(document, async () => {
         apply();
+        // Yield one animation frame so React state (closed dropdown, swapped
+        // sun/moon icon) and MutationObserver-driven map overlays (aircraft,
+        // runway markings) commit before ::view-transition-new(root) snapshots.
+        await waitForNextFrame();
       });
     } catch {
-      delete root.dataset.themeTransition;
+      if (seq === transitionSeq && root.dataset.themeTransition === "radial") {
+        delete root.dataset.themeTransition;
+      }
       apply();
       return;
     }
 
     if (!transition) {
-      delete root.dataset.themeTransition;
+      if (seq === transitionSeq && root.dataset.themeTransition === "radial") {
+        delete root.dataset.themeTransition;
+      }
       return;
     }
 
+    activeTransition = transition;
+
     transition.ready
       .then(() => {
-        if (typeof root.animate !== "function") return;
-        root.animate(
+        if (seq !== transitionSeq || typeof root.animate !== "function") return;
+        activeAnimation = root.animate(
           {
             clipPath: [
               `circle(0px at ${x}px ${y}px)`,
               `circle(${Math.ceil(maxRadius)}px at ${x}px ${y}px)`,
             ],
+            opacity: [0.92, 1],
           },
           {
             duration: RADIAL_DURATION_MS,
@@ -133,6 +179,9 @@ export function runThemeTransition({
       });
 
     transition.finished.finally(() => {
+      if (seq !== transitionSeq) return;
+      activeTransition = null;
+      activeAnimation = null;
       if (root.dataset.themeTransition === "radial") {
         delete root.dataset.themeTransition;
       }

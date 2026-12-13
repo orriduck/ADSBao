@@ -36,4 +36,71 @@ describe("themeTransition", () => {
     });
     expect(apply).toHaveBeenCalledTimes(1);
   });
+
+  it("cancels an in-flight view transition cleanly on rapid toggles and clears dataset after finish", async () => {
+    const origDoc = (globalThis as any).document;
+    const origWin = (globalThis as any).window;
+    const skipFirst = vi.fn();
+    const animate = vi.fn(() => ({ cancel: vi.fn() }));
+    const dataset: Record<string, string> = {};
+    let resolveFirstFinished!: () => void;
+    let resolveSecondFinished!: () => void;
+    let callCount = 0;
+
+    (globalThis as any).window = {
+      innerWidth: 1200,
+      innerHeight: 800,
+      matchMedia: () => ({ matches: false }),
+      requestAnimationFrame: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+    };
+    (globalThis as any).document = {
+      documentElement: { dataset, animate },
+      startViewTransition(cb: () => void | Promise<void>) {
+        callCount += 1;
+        void cb();
+        if (callCount === 1) {
+          return {
+            ready: Promise.resolve(),
+            finished: new Promise<void>((r) => {
+              resolveFirstFinished = r;
+            }),
+            skipTransition: skipFirst,
+          };
+        }
+        return {
+          ready: Promise.resolve(),
+          finished: new Promise<void>((r) => {
+            resolveSecondFinished = r;
+          }),
+          skipTransition: vi.fn(),
+        };
+      },
+    };
+
+    try {
+      runThemeTransition({ willChangeResolvedTheme: true, apply: vi.fn() });
+      expect(dataset.themeTransition).toBe("radial");
+
+      // Second rapid toggle cancels the first transition
+      runThemeTransition({ willChangeResolvedTheme: true, apply: vi.fn() });
+      expect(skipFirst).toHaveBeenCalledTimes(1);
+      expect(dataset.themeTransition).toBe("radial");
+
+      // Stale first transition resolving must NOT clear the active second transition's attribute
+      resolveFirstFinished();
+      await Promise.resolve();
+      expect(dataset.themeTransition).toBe("radial");
+
+      // Second transition finishing cleans up the dataset
+      resolveSecondFinished();
+      await new Promise((r) => setTimeout(r, 0));
+      expect(dataset.themeTransition).toBeUndefined();
+    } finally {
+      (globalThis as any).document = origDoc;
+      (globalThis as any).window = origWin;
+    }
+  });
 });
