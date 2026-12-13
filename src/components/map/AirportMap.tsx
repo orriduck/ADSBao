@@ -1237,8 +1237,8 @@ export default function AirportMap({
           <AirportGroundLightingLayer
             runwayMap={runwayMap}
             surfaceMap={surfaceMap}
+            nearbyAirports={nearbyAirportLayerDisplay.airports}
             theme={currentTheme}
-            zoom={leafletZoom}
             enabled={runwayAnnotationVisibility.showBeams}
             activeRunways={activeRunways}
           />

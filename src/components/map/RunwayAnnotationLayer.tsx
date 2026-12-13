@@ -7,7 +7,6 @@ import {
   RUNWAY_ANNOTATION_STYLE_CONFIG,
 } from "../../config/airportMap";
 import { ensureAirportMapPane } from "@/mechanisms/map/mapPane";
-import { createRunwayBeamGradientController } from "@/mechanisms/map/runwayBeamGradientController";
 import {
   buildActiveRunwayApproachGuides,
   buildRunwayApproachVisualization,
@@ -39,10 +38,6 @@ const runwayLineStyle = (theme: string, compact: boolean) =>
     ? compactRunwayLineStyle()
     : RUNWAY_ANNOTATION_STYLE_CONFIG.lineStyles[theme] ||
       RUNWAY_ANNOTATION_STYLE_CONFIG.lineStyles.dark;
-
-const runwayBeamColor = (theme: string) =>
-  RUNWAY_ANNOTATION_STYLE_CONFIG.beamColors[theme] ||
-  RUNWAY_ANNOTATION_STYLE_CONFIG.beamColors.dark;
 
 const isWideAirportZoom = (zoom: unknown) => {
   const numericZoom = Number(zoom);
@@ -203,52 +198,26 @@ const isLeafletLayer = (layer: unknown): layer is L.Layer =>
       typeof (layer as L.Layer).remove === "function",
   );
 
-// Dispatches on the `kind` returned by buildRunwayApproachVisualization:
-// light theme draws a dashed extended centerline; dark theme keeps the
-// glowing wedge + gradient controller. The pipelines are different
-// enough (polyline vs. polygon + per-frame gradient) that a single
-// style block would be artificial.
-const buildApproachLayer = ({ kind, data, map, theme }: Record<string, any>) => {
-  if (kind === "approach-lines") {
-    const layer = L.geoJSON(data as any, {
-      interactive: false,
-      style(feature) {
-        return {
-          className: "runway-approach-line",
-          color: "var(--runway-approach-line)",
-          weight: 1.4,
-          opacity: feature?.properties?.beamOpacity != null
-            ? Math.min(1, 0.55 + Number(feature.properties.beamOpacity))
-            : 0.95,
-          dashArray: "6 8",
-          lineCap: "butt",
-          lineJoin: "round",
-        };
-      },
-    });
-    return { layer, beamLayer: null, beamRenderer: null };
-  }
-
-  // Extra renderer padding so beams that extend past the viewport edge
-  // aren't clipped — default 0.1 is ~80px but beams can reach ~408px.
-  const beamRenderer = L.svg({ padding: 1 });
-  beamRenderer.addTo(map);
-  const layer = L.geoJSON(data as any, {
-    renderer: beamRenderer,
+// Cartographic extended centerlines fallback used when neither live traffic nor
+// wind identifies an active runway. Night optical lighting is handled solely by
+// the unified AirportGroundLightingLayer canvas (no dual SVG beam wedge scheme).
+const buildFallbackApproachLinesLayer = (data: Record<string, any>) =>
+  L.geoJSON(data as any, {
     interactive: false,
-    style() {
+    style(feature) {
       return {
-        className: "runway-approach-beam",
-        fill: true,
-        fillColor: runwayBeamColor(theme),
-        fillOpacity: 1,
-        opacity: 0,
-        stroke: false,
+        className: "runway-approach-line",
+        color: "var(--runway-approach-line)",
+        weight: 1.4,
+        opacity: feature?.properties?.beamOpacity != null
+          ? Math.min(1, 0.55 + Number(feature.properties.beamOpacity))
+          : 0.95,
+        dashArray: "6 8",
+        lineCap: "butt",
+        lineJoin: "round",
       };
     },
-  } as any);
-  return { layer, beamLayer: layer, beamRenderer };
-};
+  });
 
 export default function RunwayAnnotationLayer({
   runwayMap,
@@ -294,9 +263,11 @@ export default function RunwayAnnotationLayer({
     );
     const sublayers: L.Layer[] = [];
 
-    // Draw runway centerlines when requested OR when active-runways mode is on
-    // (gives crisp active vs dimmed-standby runway distinction in daylight and
-    // at wide zoom in dark mode).
+    // Draw runway centerlines when requested OR when active-runways mode is on.
+    // In Dark mode with unified optical lighting enabled (showBeams), keep the
+    // centerline restrained as a subtle dark slate backing so optical edge,
+    // threshold, and centerline bulbs shine cleanly on top without a solid bar.
+    const darkOpticalLightingOn = theme === "dark" && Boolean(showBeams);
     if (showCenterlines || hasActiveRunways) {
       const centerlines = buildRunwayCenterlineCollection(
         annotationRunwayMap,
@@ -308,6 +279,19 @@ export default function RunwayAnnotationLayer({
           const base = runwayLineStyle(theme, compactZoom);
           const hasFilter = Boolean(feature?.properties?.hasActiveFilter);
           const isActive = feature?.properties?.active !== false;
+          if (darkOpticalLightingOn) {
+            return {
+              ...base,
+              color: isActive ? "#475569" : "#334155",
+              weight: compactZoom ? 1.8 : 2.0,
+              opacity: isActive ? 0.28 : 0.14,
+              className: isActive
+                ? "runway-centerline runway-centerline--active"
+                : "runway-centerline runway-centerline--standby",
+              lineCap: "butt",
+              lineJoin: "round",
+            };
+          }
           if (hasFilter) {
             if (isActive) {
               return {
@@ -342,29 +326,9 @@ export default function RunwayAnnotationLayer({
       });
       if (isLeafletLayer(lineLayer)) sublayers.push(lineLayer);
     }
-    let beamLayer = null;
-    let beamRenderer = null;
 
     if (showBeams) {
       if (hasActiveRunways) {
-        // Dark mode keeps the luminous glowing approach cone ONLY on active ends
-        if (theme === "dark") {
-          const visualization = buildRunwayApproachVisualization(annotationRunwayMap, {
-            zoom,
-            theme,
-            activeRunways,
-          });
-          const built = buildApproachLayer({
-            kind: visualization.kind,
-            data: visualization.data,
-            map,
-            theme,
-          });
-          if (isLeafletLayer(built.layer)) sublayers.unshift(built.layer);
-          beamLayer = isLeafletLayer(built.beamLayer) ? built.beamLayer : null;
-          beamRenderer = built.beamRenderer;
-        }
-
         // Both Day and Night render graduated long-range guides (approach +
         // departure climb-out), localizer feather, distance ticks & badges.
         const { guides, tickLabels, activeBadges } = buildActiveRunwayApproachGuides(
@@ -408,20 +372,14 @@ export default function RunwayAnnotationLayer({
           if (isLeafletLayer(badgeLayer)) sublayers.push(badgeLayer);
         }
       } else {
-        // Fallback when neither traffic nor wind identifies an active runway
+        // Fallback when neither traffic nor wind identifies an active runway:
+        // render clean dashed extended centerlines in both Light and Dark themes.
         const visualization = buildRunwayApproachVisualization(annotationRunwayMap, {
           zoom,
           theme,
         });
-        const built = buildApproachLayer({
-          kind: visualization.kind,
-          data: visualization.data,
-          map,
-          theme,
-        });
-        if (isLeafletLayer(built.layer)) sublayers.unshift(built.layer);
-        beamLayer = isLeafletLayer(built.beamLayer) ? built.beamLayer : null;
-        beamRenderer = built.beamRenderer;
+        const fallbackLayer = buildFallbackApproachLinesLayer(visualization.data);
+        if (isLeafletLayer(fallbackLayer)) sublayers.unshift(fallbackLayer);
       }
     }
 
@@ -446,11 +404,9 @@ export default function RunwayAnnotationLayer({
     const layer = L.layerGroup().addTo(map);
     layerRef.current = layer;
 
-    let beamLayerAdded = false;
     const addSublayer = (sublayer: L.Layer, label: string) => {
       try {
         layer.addLayer(sublayer);
-        if (sublayer === beamLayer) beamLayerAdded = true;
       } catch (error) {
         console.warn(`[RunwayAnnotationLayer] skipped ${label}`, error);
       }
@@ -460,14 +416,8 @@ export default function RunwayAnnotationLayer({
       addSublayer(sublayer, `sublayer-${index}`);
     });
 
-    const removeGradients = beamLayer && beamLayerAdded
-      ? createRunwayBeamGradientController({ map, beamLayer: beamLayer as any, theme })
-      : () => {};
-
     return () => {
-      removeGradients();
       layer.remove();
-      beamRenderer?.remove();
       layerRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

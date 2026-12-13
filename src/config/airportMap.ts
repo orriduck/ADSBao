@@ -68,45 +68,30 @@ export const SELECTED_AIRCRAFT_TRACE_STYLE = {
   },
 };
 
-export const RUNWAY_APPROACH_BEAM_CONFIG = {
-  arcSegments: 18,
-  profiles: [
-    {
-      zoom: AIRPORT_MAP_ZOOM.approach,
-      distanceSm: 3.2,
-      angle: 7,
-      nearDistance: 120,
-      nearAngle: 3,
-      nearWidth: 120,
-      opacity: 0.18,
-    },
-    {
-      zoom: AIRPORT_MAP_ZOOM.airport,
-      distanceSm: 1.25,
-      angle: 9,
-      nearDistance: 70,
-      nearAngle: 6,
-      nearWidth: 64,
-      opacity: 0.2,
-    },
-    {
-      zoom: AIRPORT_MAP_ZOOM.detail,
-      distanceSm: 0.62,
-      angle: 13,
-      nearDistance: 42,
-      nearAngle: 10,
-      nearWidth: 46,
-      opacity: 0.22,
-    },
-  ],
-};
+export const RUNWAY_APPROACH_LINE_PROFILES = [
+  {
+    zoom: AIRPORT_MAP_ZOOM.approach,
+    distanceSm: 3.2,
+    opacity: 0.18,
+  },
+  {
+    zoom: AIRPORT_MAP_ZOOM.airport,
+    distanceSm: 1.25,
+    opacity: 0.2,
+  },
+  {
+    zoom: AIRPORT_MAP_ZOOM.detail,
+    distanceSm: 0.62,
+    opacity: 0.22,
+  },
+];
 
 export const RUNWAY_ANNOTATION_STYLE_CONFIG = {
   lineStyles: {
     dark: {
       color: "var(--aviation-runway-annotation-line)",
-      weight: 5.2,
-      opacity: 0.82,
+      weight: 3.2,
+      opacity: 0.52,
     },
     night: {
       color: "var(--runway-night-line)",
@@ -119,15 +104,4 @@ export const RUNWAY_ANNOTATION_STYLE_CONFIG = {
       opacity: 0.42,
     },
   },
-  beamColors: {
-    dark: "var(--aviation-runway-approach-beam)",
-    night: "var(--runway-night-beam)",
-    light: "var(--aviation-runway-approach-beam)",
-  },
-  beamGradientStops: [
-    { offset: "0%", opacityScale: 1, maxOpacity: 0.42 },
-    { offset: "34%", opacityScale: 0.7 },
-    { offset: "72%", opacityScale: 0.2 },
-    { offset: "100%", opacityScale: 0 },
-  ],
 };

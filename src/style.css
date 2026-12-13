@@ -816,14 +816,7 @@ body {
     --aviation-runway-yellow: #ffd066;
     --aviation-runway-annotation-line: oklch(0.17 0 0);
     --aviation-runway-approach-line: oklch(0.17 0 0 / 0.62);
-    --aviation-runway-approach-beam: #ffc857;
-    --atc-runway-light-white: #fff4d2;
-    --atc-runway-light-amber: #ffbe2e;
-    --atc-runway-light-green: #38f28d;
-    --atc-runway-light-red: #ff5a52;
-    --atc-runway-light-blue: #3b82ff;
     --aviation-runway-night-line: rgba(255, 212, 118, 0.52);
-    --aviation-runway-night-beam: #ffc857;
     --aviation-nearby-runway-line: oklch(0.24 0 0);
     --airport-surface-taxiway-line: oklch(0.44 0 0 / 0.78);
     --airport-surface-taxilane-line: oklch(0.46 0 0 / 0.74);
@@ -845,15 +838,9 @@ body {
     --atc-text: oklch(0.91 0 0);
     --atc-focus-bg: oklch(0.95 0 0);
     --aviation-map-attribution: rgb(245 245 245 / 0.3);
-    --aviation-runway-annotation-line: var(--aviation-runway-yellow);
-    --aviation-runway-approach-line: rgba(255, 214, 122, 0.78);
-    --aviation-runway-approach-beam: #ffc857;
-    --aviation-nearby-runway-line: var(--aviation-runway-yellow);
-    --atc-runway-light-white: #fff4d2;
-    --atc-runway-light-amber: #ffbe2e;
-    --atc-runway-light-green: #38f28d;
-    --atc-runway-light-red: #ff5a52;
-    --atc-runway-light-blue: #3b82ff;
+    --aviation-runway-annotation-line: rgba(203, 213, 225, 0.42);
+    --aviation-runway-approach-line: rgba(226, 232, 240, 0.56);
+    --aviation-nearby-runway-line: rgba(148, 163, 184, 0.28);
     --airport-surface-taxiway-line: oklch(0.72 0 0 / 0.76);
     --airport-surface-taxilane-line: oklch(0.66 0 0 / 0.64);
     --airport-surface-apron-fill: oklch(0.66 0 0 / 0.34);
@@ -866,7 +853,10 @@ canvas {
     filter: grayscale(1);
 }
 
-canvas.aircraft-canvas-layer {
+canvas.aircraft-canvas-layer,
+canvas.adsbao-runway-ground-lighting,
+canvas.adsbao-night-highway-traffic,
+canvas.adsbao-volumetric-atmosphere {
     filter: none;
 }
 
@@ -1108,18 +1098,8 @@ canvas.maplibregl-canvas { filter: none; }
     will-change: transform;
 }
 
-.runway-approach-beam {
-    filter: blur(3px);
-    mix-blend-mode: screen;
-}
-
 .leaflet-airport-map-runway-lights-pane {
     mix-blend-mode: screen;
-}
-
-:root[data-theme="light"] .runway-approach-beam {
-    filter: blur(2.4px);
-    mix-blend-mode: multiply;
 }
 
 .runway-approach-line {
