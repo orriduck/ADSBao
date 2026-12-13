@@ -125,7 +125,7 @@ export default function MechanismPanel() {
               <article
                 key={activeEntry.id}
                 role="tabpanel"
-                className="mechanism-detail-stage apple-surface-card"
+                className="mechanism-detail-stage apple-surface-card adsbao-panel-swap"
               >
                 <div className="mechanism-detail-stage__top">
                   <span className="mechanism-detail-stage__index">

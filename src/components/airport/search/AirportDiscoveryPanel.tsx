@@ -86,7 +86,7 @@ export default function AirportDiscoveryPanel({
         </header>
 
         {activeSingleTopic ? (
-          <div className="home-bento-band">
+          <div key={selectedTopicId} className="home-bento-band adsbao-panel-swap">
             <div className="home-bento-band__head">
               <h3 className="home-bento-band__title">
                 {t(activeSingleTopic.titleKey)}
@@ -111,7 +111,7 @@ export default function AirportDiscoveryPanel({
             </div>
           </div>
         ) : (
-          <div className="home-bento-flow">
+          <div key={selectedTopicId} className="home-bento-flow adsbao-panel-swap">
             {featuredTopic ? (
               <section
                 className="home-bento-band"

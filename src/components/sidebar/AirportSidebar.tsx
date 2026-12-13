@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ExternalLink, RadioTower, Search, X } from "lucide-react";
 import { Glass } from "glisse";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
+import GlassLens from "@/components/ui/glass-lens/GlassLens";
 import AircraftTable from "./AircraftTable";
 import { normalizeAltimeterInHg } from "@/models/aircraft/barometricAltitudeModel";
 import AirportIdentity from "./AirportIdentity";
@@ -170,10 +171,16 @@ export default function AirportSidebar({
       <div className="mobile-sheet-compact-header">
         <div
           ref={mobileTabsFadeRef}
-          className="mobile-sheet-tabs scroll-x-fade"
+          className="mobile-sheet-tabs scroll-x-fade glass-lens-host"
           role="tablist"
           {...mobileTabsFadeProps}
         >
+          <GlassLens
+            activeKey={activeView}
+            layoutKey={`${locale}:${aircraft.length}:${nearMe ? "near" : "apt"}`}
+            selector='[aria-selected="true"]'
+            refract={false}
+          />
           {mobileSheetTabs.map((tab) => {
             const active = activeView === tab.id;
             return (
@@ -244,7 +251,7 @@ export default function AirportSidebar({
 
   const renderSecondaryContainer = (node: React.ReactNode) =>
     isCompactSurface ? (
-      <div className="mobile-sheet-secondary-scroll pointer-events-auto">
+      <div className="mobile-sheet-secondary-scroll sidebar-view-enter pointer-events-auto">
         {node}
       </div>
     ) : (
@@ -252,7 +259,7 @@ export default function AirportSidebar({
         variant="regular"
         className="floating-island floating-island--secondary pointer-events-auto"
       >
-        <div className="floating-island__scroll">{node}</div>
+        <div className="floating-island__scroll sidebar-view-enter">{node}</div>
       </Glass>
     );
 

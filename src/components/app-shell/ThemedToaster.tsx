@@ -32,5 +32,22 @@ export default function ThemedToaster({
     return () => observer.disconnect();
   }, []);
 
-  return <Toaster theme={theme as SonnerTheme} {...rest} />;
+  return (
+    <Toaster
+      theme={theme as SonnerTheme}
+      gap={10}
+      toastOptions={{
+        unstyled: false,
+        classNames: {
+          toast: "adsbao-toast",
+          title: "adsbao-toast__title",
+          description: "adsbao-toast__description",
+          actionButton: "adsbao-toast__action",
+          cancelButton: "adsbao-toast__cancel",
+          closeButton: "adsbao-toast__close",
+        },
+      }}
+      {...rest}
+    />
+  );
 }

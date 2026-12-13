@@ -1,3 +1,4 @@
+import { useCallback, useRef } from "react";
 import MatrixLoader from "@/components/loading/MatrixLoader";
 import { ChevronRight, Radar, SearchX } from "lucide-react";
 import AirportRow from "./AirportRow";
@@ -36,6 +37,38 @@ export function AirportSearchResults({
 }) {
   const { t } = useI18n();
   const hasResults = Boolean(trackingCallsign || rows.length);
+  const listRef = useRef<HTMLUListElement>(null);
+  const plateRef = useRef<HTMLSpanElement>(null);
+  const plateLitRef = useRef(false);
+
+  const movePlateTo = useCallback((target: EventTarget | null) => {
+    const list = listRef.current;
+    const plate = plateRef.current;
+    if (!list || !plate || !(target instanceof HTMLElement)) return;
+    const row = target.closest<HTMLElement>("[data-search-result]");
+    if (!row || !list.contains(row)) return;
+    const listRect = list.getBoundingClientRect();
+    const rowRect = row.getBoundingClientRect();
+    const y = rowRect.top - listRect.top + list.scrollTop;
+    const h = rowRect.height;
+    if (!plateLitRef.current) {
+      plate.style.transition = "none";
+      plate.style.transform = `translate3d(0, ${y}px, 0)`;
+      plate.style.height = `${h}px`;
+      void plate.offsetHeight;
+      plate.style.transition = "";
+      plateLitRef.current = true;
+    } else {
+      plate.style.transform = `translate3d(0, ${y}px, 0)`;
+      plate.style.height = `${h}px`;
+    }
+    plate.setAttribute("data-visible", "true");
+  }, []);
+
+  const hidePlate = useCallback(() => {
+    plateLitRef.current = false;
+    plateRef.current?.removeAttribute("data-visible");
+  }, []);
 
   return (
     <div className="apple-surface-card home-discovery-card home-search-results-card pointer-events-auto">
@@ -76,7 +109,23 @@ export function AirportSearchResults({
               detail={t("search.emptyHint")}
             />
           ) : (
-            <ul className="app-list-motion dither-list flex flex-col gap-0">
+            <ul
+              ref={listRef}
+              className="app-list-motion dither-list adsbao-search-results-list relative flex flex-col gap-0"
+              onPointerOver={(event) => movePlateTo(event.target)}
+              onFocus={(event) => movePlateTo(event.target)}
+              onPointerLeave={hidePlate}
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                  hidePlate();
+                }
+              }}
+            >
+              <span
+                ref={plateRef}
+                aria-hidden="true"
+                className="adsbao-search-results-plate"
+              />
               {trackingCallsign ? (
                 <li>
                   <AirportListRow

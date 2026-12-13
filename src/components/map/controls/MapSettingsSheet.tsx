@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
 import { Button, Slider, Switch } from "glisse";
+import GlassLens from "@/components/ui/glass-lens/GlassLens";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import { formatDistance } from "@/utils/units";
 import {
@@ -208,7 +209,12 @@ function LevelSliderRow({
           <MapControlIcon iconKey={iconKey} />
         </span>
         <span className="map-settings-row-title">{title}</span>
-        <span className="map-settings-value-pill">{levelLabel}</span>
+        <span
+          key={levelLabel}
+          className="map-settings-value-pill map-settings-value-pill--animated"
+        >
+          {levelLabel}
+        </span>
       </div>
       <div className="map-settings-slider-slot">
         <Slider
@@ -284,10 +290,31 @@ export default function MapSettingsSheet({
   const notificationsUnsupported = notificationPermission === "unsupported";
   const notificationsDenied = notificationPermission === "denied";
   const [category, setCategory] = useState("map");
+  const [categoryDirection, setCategoryDirection] = useState<
+    "none" | "forward" | "backward"
+  >("none");
+  const CATEGORY_ORDER = ["map", "units", "alerts"] as const;
+  const selectCategory = (next: string) => {
+    const prevIdx = CATEGORY_ORDER.indexOf(
+      category as (typeof CATEGORY_ORDER)[number],
+    );
+    const nextIdx = CATEGORY_ORDER.indexOf(
+      next as (typeof CATEGORY_ORDER)[number],
+    );
+    setCategoryDirection(
+      prevIdx >= 0 && nextIdx >= 0 && prevIdx !== nextIdx
+        ? nextIdx > prevIdx
+          ? "forward"
+          : "backward"
+        : "none",
+    );
+    setCategory(next);
+  };
   const wasOpen = useRef(open);
   useEffect(() => {
     if (!open && wasOpen.current) {
       setCategory("map");
+      setCategoryDirection("none");
     }
     wasOpen.current = open;
   }, [open]);
@@ -401,6 +428,9 @@ export default function MapSettingsSheet({
         )}
       >
         <div className="map-settings-inner">
+          {mobileSheet ? (
+            <div className="map-settings-grabber" aria-hidden="true" />
+          ) : null}
           <SheetHeader className="map-settings-header">
             <SheetTitle className="map-settings-title">
               {t("mapSettings.title")}
@@ -420,7 +450,7 @@ export default function MapSettingsSheet({
             <SegmentedControl
               label={t("mapSettings.categoryLabel")}
               value={category}
-              onChange={(value) => setCategory(String(value))}
+              onChange={(value) => selectCategory(String(value))}
               className="map-settings-category-tabs w-full"
               options={[
                 { value: "map", label: t("mapSettings.mapCategory") },
@@ -434,6 +464,7 @@ export default function MapSettingsSheet({
           </div>
           <div
             key={category}
+            data-direction={categoryDirection}
             className="map-settings-body"
           >
             {category === "map" ? (
@@ -450,9 +481,14 @@ export default function MapSettingsSheet({
                     aria-label={t("mapSettings.baseMapSection")}
                     className={cn(
                       settingsListGroupClassName,
-                      "map-settings-list-group--options",
+                      "map-settings-list-group--options glass-lens-host",
                     )}
                   >
+                    <GlassLens
+                      activeKey={activeBaseLayerId}
+                      selector='[data-lens-selected="true"]'
+                      refract={false}
+                    />
                     {baseLayerOptions.map((option) => {
                       const active = activeBaseLayerId === option.id;
                       return (

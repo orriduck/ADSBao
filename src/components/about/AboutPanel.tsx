@@ -184,7 +184,7 @@ export default function AboutPanel() {
             </div>
           </header>
 
-          <div className="about-sources-grid">
+          <div key={activeCategory} className="about-sources-grid adsbao-panel-swap">
             {filteredSources.map((source) => {
               const SourceIcon = SOURCE_ICON[source.glyph];
               const categoryKey = SOURCE_CATEGORY[source.glyph] || "context";

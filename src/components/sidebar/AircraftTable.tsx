@@ -89,6 +89,28 @@ function AircraftTable({
     prevHideSearchRef.current = hideSearch;
   }, [hideSearch]);
 
+  useEffect(() => {
+    const el = listScrollElement;
+    if (!el) return undefined;
+    const syncEdges = () => {
+      const hasTop = el.scrollTop > 2;
+      const hasBottom = el.scrollTop + el.clientHeight < el.scrollHeight - 2;
+      el.toggleAttribute("data-scroll-top", hasTop);
+      el.toggleAttribute("data-scroll-bottom", hasBottom);
+    };
+    syncEdges();
+    el.addEventListener("scroll", syncEdges, { passive: true });
+    const observer =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(syncEdges)
+        : null;
+    observer?.observe(el);
+    return () => {
+      el.removeEventListener("scroll", syncEdges);
+      observer?.disconnect();
+    };
+  }, [listScrollElement, aircraft.length, airports.length, query, filtersOpen]);
+
   const selectedTypes = useMemo(
     () => (Array.isArray(typeFilter) ? typeFilter : []),
     [typeFilter],
