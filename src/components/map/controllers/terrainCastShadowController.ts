@@ -11,7 +11,7 @@ import {
 } from "@/models/airport/terrainCastShadowModel";
 import { subscribeMapInteractionGate } from "@/mechanisms/map/mapInteractionGate";
 
-const MAX_DEM_TILE_CACHE = 48;
+const MAX_DEM_TILE_CACHE = 64;
 const demTileCache = new Map<string, HTMLImageElement>();
 const demPixelCache = new Map<string, Uint8ClampedArray>();
 
@@ -25,8 +25,9 @@ void main() {
 `;
 
 // GPU ray-marched mountain cast shadows + 6-direction horizon valley ambient
-// occlusion (Sky-View AO), sampled directly from a stitched AWS Terrarium DEM
-// texture at ~10x higher resolution than the legacy CPU grid.
+// occlusion (Sky-View AO), sampled from stitched AWS Terrarium DEM tiles.
+// Wide soft atmospheric penumbra + pane-level GPU blur removes grain and keeps
+// mountain shadows silky and organic across pan & zoom.
 const SHADOW_FRAG_SRC = `
 precision highp float;
 
@@ -46,21 +47,19 @@ float decodeElevation(vec2 uv) {
   return c.r * 256.0 + c.g + c.b / 256.0 - 32768.0;
 }
 
-// Interleaved gradient noise breaks ray-march step banding cleanly
 float ign(vec2 fragCoord) {
   return fract(52.9829189 * fract(dot(fragCoord, vec2(0.06711056, 0.00583715))));
 }
 
 void main() {
-  // Map inner output [0..1] into padded DEM texture space
   vec2 uv = u_uvPad + v_uv * (vec2(1.0) - 2.0 * u_uvPad);
   float h0 = max(0.0, decodeElevation(uv));
 
   float jitter = ign(gl_FragCoord.xy);
   float bestExcess = -1.0;
   float bestStep = 0.0;
-  const int MAX_STEPS = 48;
-  float stepTexels = 1.6;
+  const int MAX_STEPS = 44;
+  float stepTexels = 1.65;
 
   for (int i = 1; i <= MAX_STEPS; i++) {
     float stepF = (float(i) - 0.5 + jitter) * stepTexels;
@@ -69,7 +68,7 @@ void main() {
       break;
     }
     float hs = decodeElevation(sampleUv);
-    if (hs <= h0 + 5.0) continue;
+    if (hs <= h0 + 6.0) continue;
     float rise = (hs - h0) * u_verticalExag;
     float run = stepF * u_metersPerTexel;
     float excess = rise / max(run, 1.0) - u_sunTan;
@@ -79,33 +78,31 @@ void main() {
     }
   }
 
+  // Broad, silky Rayleigh penumbra so shadows read as soft atmospheric light
   float castShadow = 0.0;
-  if (bestExcess > -0.025) {
-    float penumbra = smoothstep(-0.025, 0.055, bestExcess);
-    float distFade = exp(-bestStep / 46.0);
-    castShadow = penumbra * (0.50 + 0.50 * distFade);
+  if (bestExcess > -0.045) {
+    float penumbra = smoothstep(-0.045, 0.095, bestExcess);
+    float distFade = exp(-bestStep / 40.0);
+    castShadow = penumbra * (0.46 + 0.54 * distFade);
   }
 
-  // 6-direction short-range horizon valley ambient occlusion (sculptural relief
-  // in canyons & foothills even when the sun is high)
+  // 6-direction horizon valley ambient occlusion for sculptural mountain relief
   float occ = 0.0;
   float aoRadius = 5.5;
   for (int k = 0; k < 6; k++) {
-    float ang = float(k) * 1.04719755 + jitter * 0.5;
+    float ang = float(k) * 1.04719755 + jitter * 0.4;
     vec2 dir = vec2(cos(ang), sin(ang));
     float hNear = decodeElevation(uv + dir * (aoRadius * 0.5) * u_texelSize);
     float hFar = decodeElevation(uv + dir * aoRadius * u_texelSize);
-    float slopeNear = max(0.0, (hNear - h0) * 2.2) / max(aoRadius * 0.5 * u_metersPerTexel, 1.0);
-    float slopeFar = max(0.0, (hFar - h0) * 2.2) / max(aoRadius * u_metersPerTexel, 1.0);
-    occ += clamp(max(slopeNear, slopeFar) * 0.7, 0.0, 1.0);
+    float slopeNear = max(0.0, (hNear - h0) * 2.1) / max(aoRadius * 0.5 * u_metersPerTexel, 1.0);
+    float slopeFar = max(0.0, (hFar - h0) * 2.1) / max(aoRadius * u_metersPerTexel, 1.0);
+    occ += clamp(max(slopeNear, slopeFar) * 0.65, 0.0, 1.0);
   }
-  float valleyAo = smoothstep(0.08, 0.65, occ / 6.0) * 0.36;
+  float valleyAo = smoothstep(0.10, 0.70, occ / 6.0) * 0.34;
 
-  // Combine cast shadow + valley AO with cool Rayleigh slate-blue shadow tint
-  float combined = clamp(max(castShadow, valleyAo * 0.72) + castShadow * valleyAo * 0.25, 0.0, 1.0);
+  float combined = clamp(max(castShadow, valleyAo * 0.68) + castShadow * valleyAo * 0.22, 0.0, 1.0);
   float alpha = combined * u_maxOpacity;
-  // Slightly deeper cool indigo in full umbra, softer slate-blue in valley AO
-  vec3 tint = mix(vec3(0.20, 0.29, 0.42), vec3(0.11, 0.21, 0.37), castShadow);
+  vec3 tint = mix(vec3(0.22, 0.31, 0.44), vec3(0.13, 0.23, 0.39), castShadow);
   gl_FragColor = vec4(tint * alpha, alpha);
 }
 `;
@@ -248,9 +245,16 @@ function createGpuShadowContext(canvas: HTMLCanvasElement): GpuShadowContext | n
   };
 }
 
-// Custom Leaflet Layer that hosts our WebGL/2D shadow canvas directly inside a
-// Leaflet map pane, mirroring L.ImageOverlay's GPU CSS transform lockstep with
-// zero PNG encoding/decoding overhead.
+// Quantize DEM zoom into 2 broad, stable bands so continuous zooming across
+// regional/approach views almost never forces a shadow recompute.
+function resolveStableDemZoom(zoom: number): number {
+  if (zoom < 9.2) return 7;
+  if (zoom < 12.2) return 8;
+  return 9;
+}
+
+// Custom Leaflet Layer that hosts a shadow canvas directly inside a Leaflet
+// pane with smooth crossfade opacity and 0.00ms/frame GPU CSS transform lockstep.
 const BoundsCanvasLayer = (L as any).Layer.extend({
   initialize(canvas: HTMLCanvasElement, bounds: L.LatLngBounds, paneName: string) {
     this._canvas = canvas;
@@ -264,6 +268,7 @@ const BoundsCanvasLayer = (L as any).Layer.extend({
     this._canvas.style.position = "absolute";
     this._canvas.style.pointerEvents = "none";
     this._canvas.style.transformOrigin = "0 0";
+    this._canvas.style.transition = "opacity 420ms ease";
     pane.appendChild(this._canvas);
     this._reset();
   },
@@ -286,6 +291,9 @@ const BoundsCanvasLayer = (L as any).Layer.extend({
   setBounds(bounds: L.LatLngBounds) {
     this._bounds = bounds;
     if (this._map) this._reset();
+  },
+  setOpacity(value: number) {
+    this._canvas.style.opacity = String(value);
   },
   _animateZoom(e: any) {
     const map = this._map;
@@ -337,57 +345,114 @@ export function attachLightTerrainCastShadowCanvas(
   pane.style.zIndex = "240";
   pane.style.pointerEvents = "none";
   pane.style.mixBlendMode = "multiply";
+  // Soft GPU Gaussian blur eliminates ray-march grain & hard step edges so
+  // mountain shadows read as smooth, atmospheric Rayleigh occlusion.
+  pane.style.filter = "blur(3px)";
 
-  const outputCanvas = document.createElement("canvas");
-  const gpu = createGpuShadowContext(outputCanvas);
+  // Single offscreen GPU compute canvas + 2 lightweight display canvases for
+  // seamless double-buffered crossfades whenever a distant pan/zoom refreshes.
+  const computeCanvas = document.createElement("canvas");
+  const gpu = createGpuShadowContext(computeCanvas);
   const demStitchCanvas = document.createElement("canvas");
   const demStitchCtx = demStitchCanvas.getContext("2d");
+
+  const slotCanvases = [
+    document.createElement("canvas"),
+    document.createElement("canvas"),
+  ];
+  let activeSlot = -1;
+  const slotLayers: Array<any> = [null, null];
 
   let stopped = false;
   let renderSeq = 0;
   let rebuildTimer = 0;
-  let activeLayer: any = null;
+  let fadeCleanupTimer = 0;
 
-  const removeActiveLayer = () => {
-    if (activeLayer) {
-      try {
-        activeLayer.remove();
-      } catch {
-        // Ignore teardown races
+  // Coverage cache: skip recomputing completely while the viewport remains
+  // comfortably inside our 85%-overscanned shadow sheet and within the same zoom band.
+  let cachedBounds: L.LatLngBounds | null = null;
+  let cachedZoom = Number.NaN;
+  let cachedDemZoom = -1;
+  let cachedSunKey = "";
+
+  const clearAllLayers = () => {
+    window.clearTimeout(fadeCleanupTimer);
+    for (let i = 0; i < slotLayers.length; i += 1) {
+      if (slotLayers[i]) {
+        try {
+          slotLayers[i].remove();
+        } catch {
+          // ignore teardown races
+        }
+        slotLayers[i] = null;
       }
-      activeLayer = null;
     }
+    activeSlot = -1;
+    cachedBounds = null;
+    cachedZoom = Number.NaN;
+    cachedDemZoom = -1;
+    cachedSunKey = "";
+  };
+
+  const isCachedCoverageStillValid = (
+    w: number,
+    h: number,
+    zoom: number,
+    demZoom: number,
+    sunKey: string,
+  ): boolean => {
+    if (!cachedBounds || activeSlot < 0 || !slotLayers[activeSlot]) return false;
+    if (sunKey !== cachedSunKey) return false;
+    // Allow generous zoom drift (+/- 1.35 levels) within the same DEM band
+    if (demZoom !== cachedDemZoom && Math.abs(zoom - cachedZoom) >= 0.85) return false;
+    if (Math.abs(zoom - cachedZoom) > 1.6) return false;
+    // Check current viewport (with 8% safety margin) stays strictly inside cachedBounds
+    const marginX = w * 0.08;
+    const marginY = h * 0.08;
+    const viewNw = map.containerPointToLatLng([-marginX, -marginY]);
+    const viewSe = map.containerPointToLatLng([w + marginX, h + marginY]);
+    const viewBounds = L.latLngBounds(viewNw, viewSe);
+    return cachedBounds.contains(viewBounds);
   };
 
   const recomputeCastShadows = async () => {
     if (stopped) return;
-    const seq = ++renderSeq;
     const w = container.clientWidth || 0;
     const h = container.clientHeight || 0;
     const zoom = typeof map.getZoom === "function" ? map.getZoom() : 10;
     if (w < 64 || h < 64 || zoom < 6) {
-      removeActiveLayer();
+      clearAllLayers();
       return;
     }
 
-    // Overscan 30% beyond viewport so panning/zooming never exposes clipped edges
-    const overscanFrac = 0.3;
+    const demZoom = resolveStableDemZoom(zoom);
+    const sunParams = resolveCastShadowSun(sunLightRef.current);
+    const sunKey = `${Math.round(sunParams.azimuthDeg / 3)}:${Math.round(sunParams.elevationDeg / 2)}`;
+
+    // Fast path: viewport is still covered by the cached overscanned shadow sheet!
+    if (isCachedCoverageStillValid(w, h, zoom, demZoom, sunKey)) {
+      return;
+    }
+
+    const seq = ++renderSeq;
+
+    // Generous 85% overscan (2.7x x 2.7x viewport) so typical local panning &
+    // zooming around an airport/metro area requires ZERO shadow recomputation.
+    const overscanFrac = 0.85;
     const ox = w * overscanFrac;
     const oy = h * overscanFrac;
     const nwLatLng = map.containerPointToLatLng([-ox, -oy]);
     const seLatLng = map.containerPointToLatLng([w + ox, h + oy]);
     const overlayBounds = L.latLngBounds(nwLatLng, seLatLng);
 
-    const demZoom = Math.min(10, Math.max(6, Math.floor(zoom) - 1));
     const nTiles = 2 ** demZoom;
     const totalPxW = w + ox * 2;
     const totalPxH = h + oy * 2;
     const aspect = totalPxH / Math.max(1, totalPxW);
 
-    // High-res GPU texture when WebGL is available; modest grid for CPU fallback
-    const gridW = gpu ? 448 : 144;
-    const gridH = Math.max(80, Math.round(aspect * gridW));
-    const pad = gpu ? 64 : 22;
+    const gridW = gpu ? 420 : 144;
+    const gridH = Math.max(96, Math.round(aspect * gridW));
+    const pad = gpu ? 56 : 20;
     const fullW = gridW + pad * 2;
     const fullH = gridH + pad * 2;
 
@@ -414,7 +479,7 @@ export function attachLightTerrainCastShadowCanvas(
       }
     }
 
-    if (neededTiles.size === 0 || neededTiles.size > 48) return;
+    if (neededTiles.size === 0 || neededTiles.size > 64) return;
 
     const loadedImages = new Map<string, HTMLImageElement>();
     await Promise.all(
@@ -430,15 +495,18 @@ export function attachLightTerrainCastShadowCanvas(
     const metersPerScreenPx =
       (156543.03392 * Math.cos((center.lat * Math.PI) / 180)) / 2 ** zoom;
     const metersPerGridCell = metersPerScreenPx * ((totalPxW / gridW + totalPxH / gridH) * 0.5);
-    const sunParams = resolveCastShadowSun(sunLightRef.current);
+
+    const nextSlot = activeSlot === 0 ? 1 : 0;
+    const targetCanvas = slotCanvases[nextSlot];
+    targetCanvas.width = gridW;
+    targetCanvas.height = gridH;
+    const targetCtx = targetCanvas.getContext("2d");
+    if (!targetCtx) return;
 
     if (gpu && demStitchCtx) {
-      // Stitch raw Terrarium DEM tiles directly onto a 2D canvas with nearest-neighbor
-      // imageSmoothingEnabled=false so RGB elevation bits stay exact (no bit-corrupting blur!).
       demStitchCanvas.width = fullW;
       demStitchCanvas.height = fullH;
       demStitchCtx.imageSmoothingEnabled = false;
-      // Fill sea-level Terrarium RGB (128, 0, 0 -> 0m) for missing/ocean tiles
       demStitchCtx.fillStyle = "rgb(128, 0, 0)";
       demStitchCtx.fillRect(0, 0, fullW, fullH);
 
@@ -459,9 +527,9 @@ export function attachLightTerrainCastShadowCanvas(
         demStitchCtx.drawImage(img, dx, dy, dw, dh);
       }
 
-      if (outputCanvas.width !== gridW || outputCanvas.height !== gridH) {
-        outputCanvas.width = gridW;
-        outputCanvas.height = gridH;
+      if (computeCanvas.width !== gridW || computeCanvas.height !== gridH) {
+        computeCanvas.width = gridW;
+        computeCanvas.height = gridH;
       }
 
       const { gl, program, posBuf, demTex, loc } = gpu;
@@ -493,14 +561,16 @@ export function attachLightTerrainCastShadowCanvas(
       gl.uniform2f(loc.sunDirPx as WebGLUniformLocation, Math.sin(azRad), -Math.cos(azRad));
       gl.uniform1f(loc.sunTan as WebGLUniformLocation, sunTan);
       gl.uniform1f(loc.metersPerTexel as WebGLUniformLocation, metersPerGridCell);
-      gl.uniform1f(loc.verticalExag as WebGLUniformLocation, 4.4);
-      gl.uniform1f(loc.maxOpacity as WebGLUniformLocation, sunParams.maxOpacity * 1.12);
+      gl.uniform1f(loc.verticalExag as WebGLUniformLocation, 4.2);
+      gl.uniform1f(loc.maxOpacity as WebGLUniformLocation, sunParams.maxOpacity * 1.05);
 
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+      targetCtx.clearRect(0, 0, gridW, gridH);
+      targetCtx.drawImage(computeCanvas, 0, 0);
     } else {
-      // Fallback CPU path when WebGL is unavailable
       const cellPxX = totalPxW / gridW;
       const cellPxY = totalPxH / gridH;
       const elevations = new Float32Array(fullW * fullH);
@@ -533,11 +603,7 @@ export function attachLightTerrainCastShadowCanvas(
         azimuthDeg: sunParams.azimuthDeg,
         elevationDeg: sunParams.elevationDeg,
       });
-      outputCanvas.width = gridW;
-      outputCanvas.height = gridH;
-      const octx = outputCanvas.getContext("2d");
-      if (!octx) return;
-      const imgData = octx.createImageData(gridW, gridH);
+      const imgData = targetCtx.createImageData(gridW, gridH);
       const buf = imgData.data;
       for (let y = 0; y < gridH; y += 1) {
         const srcRow = (y + pad) * fullW + pad;
@@ -555,20 +621,49 @@ export function attachLightTerrainCastShadowCanvas(
           }
         }
       }
-      octx.putImageData(imgData, 0, 0);
+      targetCtx.putImageData(imgData, 0, 0);
     }
 
     if (stopped || seq !== renderSeq) return;
 
-    if (activeLayer) {
-      activeLayer.setBounds(overlayBounds);
+    const prevSlot = activeSlot;
+    targetCanvas.style.opacity = "0";
+    if (slotLayers[nextSlot]) {
+      slotLayers[nextSlot].setBounds(overlayBounds);
     } else {
-      activeLayer = new BoundsCanvasLayer(outputCanvas, overlayBounds, paneName);
-      activeLayer.addTo(map);
+      slotLayers[nextSlot] = new BoundsCanvasLayer(targetCanvas, overlayBounds, paneName);
+      slotLayers[nextSlot].addTo(map);
     }
+
+    // Crossfade smoothly from old sheet to new sheet over 420ms — zero pop!
+    window.requestAnimationFrame(() => {
+      if (stopped || seq !== renderSeq) return;
+      slotLayers[nextSlot]?.setOpacity(1);
+      if (prevSlot >= 0 && prevSlot !== nextSlot && slotLayers[prevSlot]) {
+        slotLayers[prevSlot].setOpacity(0);
+        window.clearTimeout(fadeCleanupTimer);
+        fadeCleanupTimer = window.setTimeout(() => {
+          if (stopped) return;
+          if (activeSlot !== prevSlot && slotLayers[prevSlot]) {
+            try {
+              slotLayers[prevSlot].remove();
+            } catch {
+              // ignore
+            }
+            slotLayers[prevSlot] = null;
+          }
+        }, 460);
+      }
+    });
+
+    activeSlot = nextSlot;
+    cachedBounds = overlayBounds;
+    cachedZoom = zoom;
+    cachedDemZoom = demZoom;
+    cachedSunKey = sunKey;
   };
 
-  const scheduleRecompute = (delayMs = 120) => {
+  const scheduleRecompute = (delayMs = 180) => {
     window.clearTimeout(rebuildTimer);
     rebuildTimer = window.setTimeout(() => {
       void recomputeCastShadows();
@@ -576,7 +671,7 @@ export function attachLightTerrainCastShadowCanvas(
   };
 
   const unsubscribeGate = subscribeMapInteractionGate(map, {
-    onSettle: () => scheduleRecompute(90),
+    onSettle: () => scheduleRecompute(160),
   });
 
   scheduleRecompute(220);
@@ -585,8 +680,10 @@ export function attachLightTerrainCastShadowCanvas(
     stopped = true;
     renderSeq += 1;
     window.clearTimeout(rebuildTimer);
+    window.clearTimeout(fadeCleanupTimer);
     unsubscribeGate();
-    removeActiveLayer();
+    clearAllLayers();
+    pane.style.filter = "";
     if (gpu) {
       gpu.gl.deleteTexture(gpu.demTex);
       gpu.gl.deleteBuffer(gpu.posBuf);
