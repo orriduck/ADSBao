@@ -308,14 +308,14 @@ export function attachNightHighwayTrafficCanvas(map: any, maplibreMap: any, them
         continue;
       }
 
-      const angle = Math.atan2(travelDy, travelDx);
       const drawW = p.streakLenPx * spriteZoomScale;
       const drawH = p.widthPx * spriteZoomScale;
       const anchorX = p.kind === "head" ? -drawW * (14 / 48) : -drawW * (34 / 48);
 
-      ctx.save();
-      ctx.translate(screenX, screenY);
-      ctx.rotate(angle);
+      // Direct setTransform avoids 240× ctx.save()/restore() state pushes per frame
+      const cos = travelDx * dpr;
+      const sin = travelDy * dpr;
+      ctx.setTransform(cos, sin, -sin, cos, screenX * dpr, screenY * dpr);
       ctx.globalAlpha = alpha;
       ctx.drawImage(
         p.kind === "head" ? headSprite : tailSprite,
@@ -324,17 +324,25 @@ export function attachNightHighwayTrafficCanvas(map: any, maplibreMap: any, them
         drawW,
         drawH,
       );
-      ctx.restore();
     }
 
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = "source-over";
   };
 
-  // Keep traffic locked 1:1 to highways DURING pan & zoom without blinking out
+  // Keep traffic locked 1:1 to highways DURING pan & zoom without blinking out,
+  // coalesced via microtask so move+zoom in the same tick draw strictly once.
+  let cameraFlushQueued = false;
   const handleLiveCamera = () => {
-    syncCanvasPosition();
-    drawFrame(performance.now(), false);
+    if (cameraFlushQueued || stopped) return;
+    cameraFlushQueued = true;
+    queueMicrotask(() => {
+      cameraFlushQueued = false;
+      if (stopped) return;
+      syncCanvasPosition();
+      drawFrame(performance.now(), false);
+    });
   };
 
   const handleIdle = () => {

@@ -87,7 +87,10 @@ import {
   AirportMapInteractionMode,
   resolveAirportMapInteraction,
 } from "@/models/airport/mapInteractionMode";
-import { notifyMapContinuousInteraction } from "@/mechanisms/map/mapInteractionGate";
+import {
+  notifyMapContinuousInteraction,
+  subscribeMapInteractionGate,
+} from "@/mechanisms/map/mapInteractionGate";
 import { subscribeAircraftMotionFrame } from "./aircraftMotionFrameLoop";
 import { useSunLight } from "@/hooks/useSunLight";
 import { resolveSunLightTint } from "@/models/airport/sunLightModel";
@@ -325,6 +328,8 @@ export default function AirportMap({
     let lastWheelKind: WheelZoomKind | null = null;
     let safariGestureStartZoom: number | null = null;
     let safariGestureAnchor: L.Point | null = null;
+    let pendingSafariTargetZoom: number | null = null;
+    let safariGestureRafId = 0;
     let pendingZoomDelta = 0;
     let pendingWheelAnchor: L.Point | null = null;
     let wheelRafId = 0;
@@ -437,6 +442,14 @@ export default function AirportMap({
       }
     };
 
+    const flushSafariGestureZoom = () => {
+      safariGestureRafId = 0;
+      if (pendingSafariTargetZoom == null) return;
+      const targetZoom = pendingSafariTargetZoom;
+      pendingSafariTargetZoom = null;
+      applyContinuousZoom(targetZoom, safariGestureAnchor);
+    };
+
     const handleSafariGestureChange = (event: Event) => {
       event.preventDefault();
       // Skip if touch pinch (Leaflet TouchZoom), zoom animation, or ctrlKey wheel handled this gesture.
@@ -448,6 +461,7 @@ export default function AirportMap({
       ) {
         safariGestureStartZoom = null;
         safariGestureAnchor = null;
+        pendingSafariTargetZoom = null;
         return;
       }
       const scale = Number((event as unknown as { scale?: number }).scale);
@@ -458,16 +472,17 @@ export default function AirportMap({
       ) {
         return;
       }
-      applyContinuousZoom(
-        safariGestureStartZoom + Math.log2(scale),
-        safariGestureAnchor,
-      );
+      pendingSafariTargetZoom = safariGestureStartZoom + Math.log2(scale);
+      if (!safariGestureRafId) {
+        safariGestureRafId = window.requestAnimationFrame(flushSafariGestureZoom);
+      }
     };
 
     const handleSafariGestureEnd = (event: Event) => {
       event.preventDefault();
       safariGestureStartZoom = null;
       safariGestureAnchor = null;
+      pendingSafariTargetZoom = null;
     };
 
     container.addEventListener("touchstart", markTouchPinch, { passive: true });
@@ -494,6 +509,7 @@ export default function AirportMap({
 
     return () => {
       if (wheelRafId) window.cancelAnimationFrame(wheelRafId);
+      if (safariGestureRafId) window.cancelAnimationFrame(safariGestureRafId);
       map.off("zoomend", stepTowardNotchTarget);
       container.removeEventListener("touchstart", markTouchPinch);
       container.removeEventListener("touchmove", markTouchPinch);
@@ -932,9 +948,7 @@ export default function AirportMap({
       setLeafletZoom(zoom);
       return undefined;
     }
-    let settleTimer = 0;
     const commitZoom = () => {
-      settleTimer = 0;
       const nextZoom = Number(mapInstance.getZoom?.());
       if (!Number.isFinite(nextZoom)) return;
       const quantized = Math.round(nextZoom * 4) / 4;
@@ -942,15 +956,14 @@ export default function AirportMap({
         Math.abs(current - quantized) < 0.01 ? current : quantized,
       );
     };
-    const scheduleZoomSync = () => {
-      if (settleTimer) window.clearTimeout(settleTimer);
-      settleTimer = window.setTimeout(commitZoom, 120);
-    };
     commitZoom();
-    mapInstance.on?.("zoomend", scheduleZoomSync);
+    // Commit React zoom state strictly after continuous interaction settles
+    // so AirportMap / AirportSurfaceLayer / NearbyAirportLayer never re-render mid-zoom.
+    const unsubscribeGate = subscribeMapInteractionGate(mapInstance, {
+      onSettle: commitZoom,
+    });
     return () => {
-      if (settleTimer) window.clearTimeout(settleTimer);
-      mapInstance.off?.("zoomend", scheduleZoomSync);
+      unsubscribeGate();
     };
   }, [mapInstance, zoom]);
   const useNavaidCountTiles = shouldUseNavaidCountTiles({

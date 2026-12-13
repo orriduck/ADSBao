@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { subscribeMapInteractionGate } from "@/mechanisms/map/mapInteractionGate";
 import {
   getContextTilesForBounds,
 } from "@/models/airport/aviationContextTileModel";
@@ -113,15 +114,17 @@ export function useAviationContextTiles({
     // first load still requests its viewport context (including airspace).
     map.whenReady?.(updateTiles);
     const readyRetry = window.setTimeout(updateTiles, 350);
+    // Gate tile boundary checks behind map interaction settle so continuous
+    // wheel/pinch zoom never triggers mid-gesture React re-renders or fetches.
+    const unsubscribeGate = subscribeMapInteractionGate(map, {
+      onSettle: updateTiles,
+    });
     map.on?.("load", updateTiles);
-    map.on?.("moveend", updateTiles);
-    map.on?.("zoomend", updateTiles);
     return () => {
       window.cancelAnimationFrame(frame);
       window.clearTimeout(readyRetry);
+      unsubscribeGate();
       map.off?.("load", updateTiles);
-      map.off?.("moveend", updateTiles);
-      map.off?.("zoomend", updateTiles);
     };
   }, [enabled, map, refreshKey]);
 

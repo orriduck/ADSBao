@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { subscribeMapInteractionGate } from "@/mechanisms/map/mapInteractionGate";
 import {
   SUN_LIGHT_REFRESH_MS,
   resolveSunAreaKey,
@@ -40,14 +41,15 @@ export function useSunLight(map: any): SunPosition | null {
     };
 
     update(true);
-    const handleMoveEnd = () => update(false);
-    map.on?.("moveend", handleMoveEnd);
+    const unsubscribeGate = subscribeMapInteractionGate(map, {
+      onSettle: () => update(false),
+    });
     const timer = override
       ? 0
       : window.setInterval(() => update(true), SUN_LIGHT_REFRESH_MS);
 
     return () => {
-      map.off?.("moveend", handleMoveEnd);
+      unsubscribeGate();
       if (timer) window.clearInterval(timer);
     };
   }, [map]);

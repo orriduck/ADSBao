@@ -369,10 +369,14 @@ export function attachRunwayGroundLightingCanvas(
     // Endbar, ALS + Decision Bar, Sequenced Rabbit Strobes, REIL & PAPI)
     // ------------------------------------------------------------------
     const baseBulbPx = Math.max(5.4, Math.min(10.8, 5.2 + (zoom - 11.4) * 1.65));
+    const worldSizePx = 256 * 2 ** zoom;
+    const invMetersPerPxBase = worldSizePx / 40_075_016.686;
+    const refLat = scene.ribbons[0]?.midLat ?? 0;
+    const invCosRefLat = 1 / Math.max(0.15, Math.cos((refLat * Math.PI) / 180));
 
     for (let i = 0; i < scene.lamps.length; i += 1) {
       const lamp = scene.lamps[i];
-      const edgeGap = runwayEdgeGapPx(lamp.widthMeters, lamp.lat, zoom);
+      const edgeGap = lamp.widthMeters * invMetersPerPxBase * invCosRefLat;
       if (edgeGap < lamp.minEdgeGapPx) continue;
 
       const pt = map.latLngToContainerPoint([lamp.lat, lamp.lon]);
@@ -417,9 +421,16 @@ export function attachRunwayGroundLightingCanvas(
     lastStrobeDrawMs = nowMs;
   };
 
+  let cameraFlushQueued = false;
   const handleCamera = () => {
-    syncCanvasPosition();
-    drawFrame(performance.now());
+    if (cameraFlushQueued || stopped) return;
+    cameraFlushQueued = true;
+    queueMicrotask(() => {
+      cameraFlushQueued = false;
+      if (stopped) return;
+      syncCanvasPosition();
+      drawFrame(performance.now());
+    });
   };
 
   const handleResize = () => {

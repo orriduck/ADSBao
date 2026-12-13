@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { subscribeMapInteractionGate } from "@/mechanisms/map/mapInteractionGate";
 import { useMapInstance } from "./MapContext";
 import { useI18n } from "@/hooks/useI18n";
 import { useUnitPreferences } from "@/providers/UnitPreferencesProvider";
@@ -47,16 +48,58 @@ export default function MapRangeLegend() {
       let mNm = MOBILE_NM_STEPS[0];
       for (const c of MOBILE_NM_STEPS) { if (c <= mobileMax) mNm = c; else break; }
 
-      setScale({ desktopNm: dNm, desktopPx: dNm / nmPerPx, mobileNm: mNm, mobilePx: mNm / nmPerPx });
+      const desktopPx = Math.round(dNm / nmPerPx);
+      const mobilePx = Math.round(mNm / nmPerPx);
+      setScale((prev) =>
+        prev &&
+        prev.desktopNm === dNm &&
+        prev.mobileNm === mNm &&
+        Math.abs(prev.desktopPx - desktopPx) < 2 &&
+        Math.abs(prev.mobilePx - mobilePx) < 2
+          ? prev
+          : { desktopNm: dNm, desktopPx, mobileNm: mNm, mobilePx },
+      );
+    };
+
+    let pendingRaf = 0;
+    let lastUpdateMs = 0;
+    const scheduleUpdate = () => {
+      if (pendingRaf) return;
+      const now = performance.now();
+      // During continuous 60fps zoom, update the scale bar at ~12fps max to avoid
+      // React re-render & layout recalculation on every wheel frame.
+      if (now - lastUpdateMs < 80) {
+        pendingRaf = window.requestAnimationFrame(() => {
+          pendingRaf = 0;
+          if (performance.now() - lastUpdateMs >= 80) {
+            lastUpdateMs = performance.now();
+            update();
+          }
+        });
+        return;
+      }
+      pendingRaf = window.requestAnimationFrame(() => {
+        pendingRaf = 0;
+        lastUpdateMs = performance.now();
+        update();
+      });
     };
 
     const frame = window.requestAnimationFrame(update);
-    map.on("zoomend", update);
-    map.on("resize", update);
+    const unsubscribeGate = subscribeMapInteractionGate(map, {
+      onSettle: () => {
+        lastUpdateMs = performance.now();
+        update();
+      },
+    });
+    map.on("zoomend", scheduleUpdate);
+    map.on("resize", scheduleUpdate);
     return () => {
       window.cancelAnimationFrame(frame);
-      map.off("zoomend", update);
-      map.off("resize", update);
+      if (pendingRaf) window.cancelAnimationFrame(pendingRaf);
+      unsubscribeGate();
+      map.off("zoomend", scheduleUpdate);
+      map.off("resize", scheduleUpdate);
     };
   }, [map]);
 
