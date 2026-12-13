@@ -33,6 +33,8 @@ export default function AirportSidebar({
   metar = null,
   metarRaw = "",
   metarLoading = false,
+  runwayWind = null,
+  onFinalAircraft = [],
   aircraft = [],
   airports = [],
   frequencies = [],
@@ -261,6 +263,7 @@ export default function AirportSidebar({
           metar={metar}
           metarRaw={metarRaw}
           metarLoading={metarLoading}
+          runwayWind={nearMe ? null : runwayWind}
           localWeather={localWeather}
           localWeatherLoading={localWeatherLoading}
           view={activeView === "weather" ? "local" : "metar"}
@@ -273,6 +276,7 @@ export default function AirportSidebar({
     ) : (
       <AircraftTable
         aircraft={aircraft}
+        onFinalAircraft={nearMe ? [] : onFinalAircraft}
         airports={airports}
         focusLat={focusLat}
         focusLon={focusLon}

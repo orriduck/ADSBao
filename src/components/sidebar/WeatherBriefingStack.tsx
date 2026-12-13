@@ -41,6 +41,10 @@ import {
   uvLevelKey,
   weatherGlyphKey,
 } from "@/models/weather/weatherDisplayModel";
+import type {
+  RunwayWindEntry,
+  RunwayWindSummary,
+} from "@/models/airport/runwayWindModel";
 
 const GLYPHS = {
   sun: Sun,
@@ -63,9 +67,18 @@ export default function WeatherBriefingStack({
   metar = null,
   metarRaw = "",
   metarLoading = false,
+  runwayWind = null,
   localWeather = null,
   localWeatherLoading = false,
   view = "local",
+}: {
+  metar?: Record<string, any> | null;
+  metarRaw?: string;
+  metarLoading?: boolean;
+  runwayWind?: RunwayWindSummary | null;
+  localWeather?: Record<string, any> | null;
+  localWeatherLoading?: boolean;
+  view?: string;
 }) {
   const { t } = useI18n();
   const { preferences: units } = useUnitPreferences();
@@ -78,6 +91,7 @@ export default function WeatherBriefingStack({
             metar={metar}
             metarRaw={metarRaw}
             metarLoading={metarLoading}
+            runwayWind={runwayWind}
             t={t}
             units={units}
           />
@@ -130,7 +144,7 @@ function WeatherGlyph({ glyph, ...props }) {
 }
 
 // ── METAR view ──────────────────────────────────────────────────────────────
-function MetarView({ metar, metarRaw, metarLoading, t, units }) {
+function MetarView({ metar, metarRaw, metarLoading, runwayWind, t, units }) {
   const category = metar?.flightCategory || null;
   const rules = category ? FLIGHT_RULES[category] : null;
   // Index of the current category in the VFR→LIFR scale; -1 when unknown.
@@ -244,6 +258,8 @@ function MetarView({ metar, metarRaw, metarLoading, t, units }) {
         <MetricCell icon={<Droplets />} label={t("weather.humidity")} value={humidityValue} />
       </MetricGrid>
 
+      <RunwayWindSection runwayWind={runwayWind} t={t} />
+
       <div className="weather-wayfinding-detail border-b border-[var(--airport-wayfinding-divider)] bg-[var(--airport-wayfinding-content)]">
         <div className="flex items-baseline justify-between gap-2">
           <span className="weather-wayfinding-detail__label">
@@ -284,6 +300,154 @@ function MetarView({ metar, metarRaw, metarLoading, t, units }) {
         </p>
       </div>
     </>
+  );
+}
+
+function RunwayWindSection({
+  runwayWind,
+  t,
+}: {
+  runwayWind: RunwayWindSummary | null;
+  t: (key: string, params?: Record<string, unknown>) => string;
+}) {
+  if (!runwayWind || runwayWind.status === "unavailable") return null;
+
+  const basisLabel =
+    runwayWind.status === "steady"
+      ? runwayWind.basis === "active"
+        ? t("weather.runwayWindActive")
+        : t("weather.runwayWindFavored")
+      : null;
+
+  return (
+    <div className="weather-wayfinding-detail border-b border-[var(--airport-wayfinding-divider)] bg-[var(--airport-wayfinding-content)]">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="weather-wayfinding-detail__label">
+          {t("weather.runwayWind")}
+        </span>
+        {basisLabel ? (
+          <span className="text-[11px] text-atc-faint">{basisLabel}</span>
+        ) : null}
+      </div>
+
+      {runwayWind.status === "calm" ? (
+        <p className="mt-2 text-[12.5px] text-atc-dim">
+          {t("weather.runwayWindCalm")}
+        </p>
+      ) : runwayWind.status === "variable" ? (
+        <p className="mt-2 text-[12.5px] tabular-nums text-atc-dim">
+          {runwayWind.windGustKt != null
+            ? t("weather.runwayWindVariableGust", {
+                speed: Math.round(runwayWind.windSpeedKt),
+                gust: Math.round(runwayWind.windGustKt),
+              })
+            : t("weather.runwayWindVariable", {
+                speed: Math.round(runwayWind.windSpeedKt),
+              })}
+        </p>
+      ) : (
+        <ul className="mt-2.5 flex flex-col divide-y divide-[var(--airport-wayfinding-divider)]">
+          {runwayWind.entries.map((entry) => (
+            <RunwayWindRow key={entry.key} entry={entry} t={t} />
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function RunwayWindRow({
+  entry,
+  t,
+}: {
+  entry: RunwayWindEntry;
+  t: (key: string, params?: Record<string, unknown>) => string;
+}) {
+  const isTailwind = entry.headwindKt < 0;
+  const alongKt = Math.abs(entry.headwindKt);
+  const alongGustKt =
+    entry.gustHeadwindKt !== null &&
+    Math.abs(entry.gustHeadwindKt) > alongKt &&
+    (entry.headwindKt === 0 || Math.sign(entry.gustHeadwindKt) === Math.sign(entry.headwindKt))
+      ? Math.abs(entry.gustHeadwindKt)
+      : null;
+  const alongLabel = isTailwind ? t("weather.tailwind") : t("weather.headwind");
+  const alongValue =
+    alongGustKt != null ? `${alongKt}G${alongGustKt}` : `${alongKt}`;
+
+  const crossGustKt =
+    entry.gustCrosswindKt !== null && entry.gustCrosswindKt > entry.crosswindKt
+      ? entry.gustCrosswindKt
+      : null;
+  const crossValue =
+    crossGustKt != null
+      ? `${entry.crosswindKt}G${crossGustKt}`
+      : `${entry.crosswindKt}`;
+  const sideLabel =
+    entry.crosswindSide === "L"
+      ? t("weather.crosswindLeft")
+      : entry.crosswindSide === "R"
+        ? t("weather.crosswindRight")
+        : "";
+
+  return (
+    <li className="flex items-center justify-between gap-2.5 py-2 first:pt-0 last:pb-0">
+      <div className="flex min-w-0 items-center gap-2">
+        <span className="notranslate inline-flex min-w-[44px] items-center justify-center gap-1 rounded-[5px] border border-[var(--airport-wayfinding-divider)] px-1.5 py-0.5 font-mono text-[11.5px] tracking-[0.02em] text-atc-text">
+          {entry.active ? (
+            <span
+              className="size-1.5 rounded-full bg-atc-text opacity-75"
+              aria-hidden="true"
+            />
+          ) : null}
+          {entry.ident}
+        </span>
+        <span
+          className="inline-flex size-4 shrink-0 items-center justify-center text-atc-dim"
+          aria-hidden="true"
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 14 14"
+            fill="none"
+            style={{
+              transform: `rotate(${Math.round(entry.relativeWindDeg + 180)}deg)`,
+            }}
+          >
+            <path
+              d="M7 11.5V2.5M7 2.5L4.25 5.25M7 2.5L9.75 5.25"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </span>
+      </div>
+
+      <div className="notranslate flex shrink-0 items-baseline gap-3 font-mono text-[12px] tabular-nums">
+        <span className="text-atc-text">
+          <span className="mr-1 font-sans text-[11px] text-atc-faint">
+            {alongLabel}
+          </span>
+          {alongValue}
+          <span className="ml-0.5 text-[10.5px] text-atc-faint">kt</span>
+        </span>
+        <span className="text-atc-dim">
+          <span className="mr-1 font-sans text-[11px] text-atc-faint">
+            {t("weather.crosswind")}
+          </span>
+          {crossValue}
+          <span className="ml-0.5 text-[10.5px] text-atc-faint">kt</span>
+          {sideLabel ? (
+            <span className="ml-1 font-sans text-[10.5px] text-atc-text">
+              {sideLabel}
+            </span>
+          ) : null}
+        </span>
+      </div>
+    </li>
   );
 }
 

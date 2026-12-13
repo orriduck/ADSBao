@@ -161,6 +161,7 @@ export default function AirportMap({
   onSelectAirspace,
   runwayMap = null,
   surfaceMap = null,
+  externalActiveRunways = undefined,
   focalRangeRings = null,
   fallbackCenter = AIRPORT_MAP_FALLBACK_CENTER,
   deferUntilFocal = false,
@@ -1038,7 +1039,13 @@ export default function AirportMap({
   const activeRunwayTrackerRef = useRef<ActiveRunwayTracker | null>(null);
   const stableActiveRunwaysRef = useRef<ActiveRunwayAnalysis | null>(null);
   const activeRunways = useMemo(() => {
-    if (!runwayAnnotationVisibility.showBeams || !effectiveRunwayMap?.runways?.length) {
+    if (!runwayAnnotationVisibility.showBeams) {
+      return null;
+    }
+    if (externalActiveRunways !== undefined) {
+      return externalActiveRunways;
+    }
+    if (!effectiveRunwayMap?.runways?.length) {
       return null;
     }
     if (!activeRunwayTrackerRef.current) {
@@ -1062,6 +1069,7 @@ export default function AirportMap({
     aircraft,
     airportElevationFt,
     effectiveRunwayMap,
+    externalActiveRunways,
     hazeWeather,
     runwayAnnotationVisibility.showBeams,
   ]);
