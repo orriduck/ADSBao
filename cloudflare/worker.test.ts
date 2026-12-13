@@ -4,87 +4,90 @@ import {
   isProxiedPath,
   type Env,
 } from "./worker";
+import { test } from "vitest";
 
-assert.equal(isProxiedPath("/api/airport/KBOS"), true);
-assert.equal(isProxiedPath("/events/nearby/callsign/DAL1576"), false);
-assert.equal(isProxiedPath("/health"), true);
-assert.equal(isProxiedPath("/airport/KBOS"), false);
+test("worker", async () => {
+  assert.equal(isProxiedPath("/api/airport/KBOS"), true);
+  assert.equal(isProxiedPath("/events/nearby/callsign/DAL1576"), false);
+  assert.equal(isProxiedPath("/health"), true);
+  assert.equal(isProxiedPath("/airport/KBOS"), false);
 
-let assetRequest: Request | string | URL | null = null;
-const env: Env = {
-  ASSETS: {
-    async fetch(request) {
-      assetRequest = request;
-      return new Response("asset");
-    },
-  },
-  ADSBAO_BACKEND: {
-    async fetch() {
-      throw new Error("Unexpected backend request");
-    },
-  },
-};
-
-const assetResponse = await handleRequest(
-  new Request("https://preview.example/airport/KBOS"),
-  env,
-);
-assert.equal(await assetResponse.text(), "asset");
-assert.equal(assetResponse.headers.get("x-robots-tag"), "noindex, nofollow");
-assert.ok(assetRequest instanceof Request);
-
-let proxiedRequest: Request | null = null;
-const upstreamResponse = Response.json({ ac: [] });
-const apiRequest = new Request(
-  "https://preview.example/api/proxy/aircraft/positions/42.37/-71.01/80",
-);
-const proxiedResponse = await handleRequest(
-  apiRequest,
-  {
-    ...env,
-    ADSBAO_BACKEND: {
+  let assetRequest: Request | string | URL | null = null;
+  const env: Env = {
+    ASSETS: {
       async fetch(request) {
-        assert.ok(request instanceof Request);
-        proxiedRequest = request;
-        return upstreamResponse;
+        assetRequest = request;
+        return new Response("asset");
       },
     },
-  },
-);
-assert.equal(proxiedRequest, apiRequest);
-assert.equal(
-  proxiedRequest?.url,
-  "https://preview.example/api/proxy/aircraft/positions/42.37/-71.01/80",
-);
-assert.equal(proxiedResponse.headers.get("x-robots-tag"), "noindex, nofollow");
-assert.deepEqual(await proxiedResponse.json(), { ac: [] });
+    ADSBAO_BACKEND: {
+      async fetch() {
+        throw new Error("Unexpected backend request");
+      },
+    },
+  };
 
-const retiredEventsResponse = await handleRequest(
-  new Request("https://preview.example/events/nearby/coordinates/42.37/-71.01"),
-  env,
-);
-assert.equal(retiredEventsResponse.status, 404);
+  const assetResponse = await handleRequest(
+    new Request("https://preview.example/airport/KBOS"),
+    env,
+  );
+  assert.equal(await assetResponse.text(), "asset");
+  assert.equal(assetResponse.headers.get("x-robots-tag"), "noindex, nofollow");
+  assert.ok(assetRequest instanceof Request);
 
-const unavailableResponse = await handleRequest(
-  new Request("https://preview.example/health"),
-  env,
-);
-assert.equal(unavailableResponse.status, 502);
-assert.equal(unavailableResponse.headers.get("cache-control"), "no-store");
-assert.equal(unavailableResponse.headers.get("x-robots-tag"), "noindex, nofollow");
+  let proxiedRequest: Request | null = null;
+  const upstreamResponse = Response.json({ ac: [] });
+  const apiRequest = new Request(
+    "https://preview.example/api/proxy/aircraft/positions/42.37/-71.01/80",
+  );
+  const proxiedResponse = await handleRequest(
+    apiRequest,
+    {
+      ...env,
+      ADSBAO_BACKEND: {
+        async fetch(request) {
+          assert.ok(request instanceof Request);
+          proxiedRequest = request;
+          return upstreamResponse;
+        },
+      },
+    },
+  );
+  assert.equal(proxiedRequest, apiRequest);
+  assert.equal(
+    proxiedRequest?.url,
+    "https://preview.example/api/proxy/aircraft/positions/42.37/-71.01/80",
+  );
+  assert.equal(proxiedResponse.headers.get("x-robots-tag"), "noindex, nofollow");
+  assert.deepEqual(await proxiedResponse.json(), { ac: [] });
 
-const retiredResponse = await handleRequest(
-  new Request("https://preview.example/ws"),
-  env,
-);
-assert.equal(retiredResponse.status, 404);
-assert.equal(retiredResponse.headers.get("x-robots-tag"), "noindex, nofollow");
+  const retiredEventsResponse = await handleRequest(
+    new Request("https://preview.example/events/nearby/coordinates/42.37/-71.01"),
+    env,
+  );
+  assert.equal(retiredEventsResponse.status, 404);
 
-const sitemapResponse = await handleRequest(
-  new Request("https://preview.example/sitemap.xml"),
-  env,
-);
-assert.equal(sitemapResponse.status, 404);
-assert.equal(sitemapResponse.headers.get("x-robots-tag"), "noindex, nofollow");
+  const unavailableResponse = await handleRequest(
+    new Request("https://preview.example/health"),
+    env,
+  );
+  assert.equal(unavailableResponse.status, 502);
+  assert.equal(unavailableResponse.headers.get("cache-control"), "no-store");
+  assert.equal(unavailableResponse.headers.get("x-robots-tag"), "noindex, nofollow");
 
-console.log("cloudflare/worker.test.ts ok");
+  const retiredResponse = await handleRequest(
+    new Request("https://preview.example/ws"),
+    env,
+  );
+  assert.equal(retiredResponse.status, 404);
+  assert.equal(retiredResponse.headers.get("x-robots-tag"), "noindex, nofollow");
+
+  const sitemapResponse = await handleRequest(
+    new Request("https://preview.example/sitemap.xml"),
+    env,
+  );
+  assert.equal(sitemapResponse.status, 404);
+  assert.equal(sitemapResponse.headers.get("x-robots-tag"), "noindex, nofollow");
+
+  console.log("cloudflare/worker.test.ts ok");
+});
