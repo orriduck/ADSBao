@@ -60,6 +60,8 @@ export default function MapTileLayers({
 }: Record<string, any>) {
   const map = useMapInstance();
   const layerRef = useRef(null);
+  const exitingLayerRef = useRef(null);
+  const exitingTimerRef = useRef(0);
   const volumetricHandleRef = useRef<VolumetricAtmosphereHandle | null>(null);
   const selectionActiveRef = useRef(selectionActive);
   const atmosphericHazeRef = useRef(atmosphericHaze);
@@ -75,6 +77,18 @@ export default function MapTileLayers({
   useEffect(() => {
     selectionActiveRef.current = selectionActive;
   }, [selectionActive]);
+
+  // Ensure any active or crossfading MapLibre layer is cleanly torn down when
+  // the map instance itself unmounts.
+  useEffect(() => {
+    return () => {
+      window.clearTimeout(exitingTimerRef.current);
+      removeLayer(exitingLayerRef.current, map);
+      exitingLayerRef.current = null;
+      removeLayer(layerRef.current, map);
+      layerRef.current = null;
+    };
+  }, [map]);
 
   useEffect(() => {
     if (!hasTilePane(map)) {
@@ -114,8 +128,40 @@ export default function MapTileLayers({
           sunTint: sunTintRef.current ?? undefined,
         });
         if (cancelled || !hasTilePane(map)) return;
-        removeLayer(layerRef.current, map);
+        const previousLayer = layerRef.current;
+        const shouldCrossfade =
+          Boolean(previousLayer) &&
+          typeof window !== "undefined" &&
+          !window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+        if (exitingLayerRef.current && exitingLayerRef.current !== previousLayer) {
+          window.clearTimeout(exitingTimerRef.current);
+          removeLayer(exitingLayerRef.current, map);
+          exitingLayerRef.current = null;
+        }
+        if (!shouldCrossfade && previousLayer) {
+          removeLayer(previousLayer, map);
+        }
         let nextLayer = null;
+        let revealed = false;
+        const revealNextLayer = () => {
+          if (revealed || cancelled) return;
+          revealed = true;
+          setSelectionOpacity(
+            nextLayer,
+            theme,
+            selectionActiveRef.current,
+          );
+          if (shouldCrossfade && previousLayer) {
+            exitingLayerRef.current = previousLayer;
+            window.clearTimeout(exitingTimerRef.current);
+            exitingTimerRef.current = window.setTimeout(() => {
+              if (exitingLayerRef.current === previousLayer) {
+                removeLayer(previousLayer, map);
+                exitingLayerRef.current = null;
+              }
+            }, 390);
+          }
+        };
         try {
           nextLayer = L.maplibreGL({
             style,
@@ -127,7 +173,13 @@ export default function MapTileLayers({
           nextLayer.addTo(map);
           attachMapLibreErrorHandler(nextLayer);
           layerRef.current = nextLayer;
-          layerRef.current.getContainer()?.classList.add("atc-tile-base");
+          const nextContainer = nextLayer.getContainer?.();
+          nextContainer?.classList.add("atc-tile-base");
+          if (shouldCrossfade && nextContainer) {
+            nextContainer.style.opacity = "0";
+            nextContainer.style.transition =
+              "opacity 360ms cubic-bezier(0.22, 1, 0.36, 1)";
+          }
           const maplibreMap = nextLayer.getMaplibreMap?.();
           cleanupDarkRoadShields = attachDarkRoadShieldImages(
             maplibreMap,
@@ -158,13 +210,18 @@ export default function MapTileLayers({
           }
           cleanupReadinessWatcher = watchMapLibreReadiness(maplibreMap, {
             isCancelled: () => cancelled,
-            onReady: (reason) => onReadinessChange?.({ ready: true, reason }),
+            onReady: (reason) => {
+              revealNextLayer();
+              onReadinessChange?.({ ready: true, reason });
+            },
           });
-          setSelectionOpacity(
-            layerRef.current,
-            theme,
-            selectionActiveRef.current,
-          );
+          if (!shouldCrossfade) {
+            setSelectionOpacity(
+              layerRef.current,
+              theme,
+              selectionActiveRef.current,
+            );
+          }
           applyTerrainAtmosphericShading(
             layerRef.current,
             sunLightRef.current,
@@ -172,6 +229,9 @@ export default function MapTileLayers({
           );
         } catch (error) {
           removeLayer(nextLayer, map);
+          if (shouldCrossfade && previousLayer) {
+            removeLayer(previousLayer, map);
+          }
           layerRef.current = null;
           onReadinessChange?.({ ready: true, reason: "init-failed" });
           if (shouldLogMapTileLayerFailure(error)) {
@@ -196,8 +256,8 @@ export default function MapTileLayers({
       if (volumetricHandleRef.current === volumetricHandle) {
         volumetricHandleRef.current = null;
       }
-      removeLayer(layerRef.current, map);
-      layerRef.current = null;
+      // Keep layerRef.current alive briefly so the next theme/style effect can
+      // crossfade smoothly over it; unmount cleanup above handles final teardown.
     };
   }, [map, theme, locale, labelLevel, baseLayer, onReadinessChange, resumeRevision]);
 
