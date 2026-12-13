@@ -1,7 +1,6 @@
-import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import { toast } from "sonner";
-import { whenThemeTransitionIdle } from "@/mechanisms/theme/themeTransition";
 import { MapContext } from "./MapContext";
 import MapTileLayers from "./MapTileLayers";
 import AirportMarker from "./AirportMarker";
@@ -265,25 +264,15 @@ export default function AirportMap({
 
   useEffect(() => {
     setCurrentTheme(resolveCurrentTheme());
-    let cancelDeferred: (() => void) | null = null;
     const observer = new MutationObserver(() => {
       const next = resolveCurrentTheme();
-      cancelDeferred?.();
-      cancelDeferred = whenThemeTransitionIdle(() => {
-        cancelDeferred = null;
-        startTransition(() => {
-          setCurrentTheme((current) => (current === next ? current : next));
-        });
-      });
+      setCurrentTheme((current) => (current === next ? current : next));
     });
     observer.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ["data-theme"],
     });
-    return () => {
-      cancelDeferred?.();
-      observer.disconnect();
-    };
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {

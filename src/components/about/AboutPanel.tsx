@@ -1,33 +1,18 @@
-
-import { useState, type ReactNode } from "react";
-import {
-  ArrowUpRight,
-  BookOpen,
-  Camera,
-  Clapperboard,
-  CloudSun,
-  Github,
-  Layers3,
-  Map,
-  Network,
-  Plane,
-  PlaneLanding,
-  RadioTower,
-  Tag,
-  TowerControl,
-} from "lucide-react";
+import type { MouseEvent } from "react";
+import { Link } from "react-router-dom";
+import { ArrowUpRight } from "lucide-react";
 import BrandLogo from "@/components/brand/BrandLogo";
-import GlassLens from "@/components/ui/glass-lens/GlassLens";
-import CinemaHeroBanner from "@/components/app-shell/CinemaHeroBanner";
 import {
   ABOUT_BUILD_META,
   ABOUT_DATA_SOURCES,
   ABOUT_REPOSITORY,
+  type AboutDataSource,
 } from "../../config/about";
 import { getExternalLinkOpenTarget } from "@/models/app/aboutModel";
+import { buildPageNavigationHref } from "@/models/app/navigationModel";
 import { useI18n } from "@/hooks/useI18n";
 
-const resolveCopy = (entry, t) => {
+const resolveCopy = (entry: any, t: (key: string) => string) => {
   if (!entry || typeof entry === "string") return entry;
   return entry.valueKey ? t(entry.valueKey) : entry.value;
 };
@@ -46,35 +31,21 @@ const SOURCE_CATEGORY: Record<string, string> = {
   MAP: "context",
   VIDEO: "context",
 };
+
 const CATEGORY_ORDER = ["traffic", "weather", "airport", "context"] as const;
+
 const CATEGORY_LABEL: Record<string, { en: string; zh: string }> = {
-  all: { en: "All sources", zh: "全部来源" },
-  traffic: { en: "Tracks", zh: "航迹" },
-  weather: { en: "Weather", zh: "天气" },
-  airport: { en: "Airports", zh: "机场" },
-  context: { en: "Context", zh: "背景" },
-};
-const SOURCE_ICON = {
-  "ADS-B": RadioTower,
-  ICONS: Plane,
-  PHOTO: Camera,
-  ROUTE: Map,
-  METAR: CloudSun,
-  WX: CloudSun,
-  DIR: TowerControl,
-  RWY: PlaneLanding,
-  SPOT: Camera,
-  WIKI: BookOpen,
-  MAP: Map,
-  VIDEO: Clapperboard,
+  traffic: { en: "Live Traffic & Imagery", zh: "实时航迹与影像" },
+  weather: { en: "Weather & Observations", zh: "气象与实况观测" },
+  airport: { en: "Airports & Runways", zh: "机场与跑道数据" },
+  context: { en: "Maps & Context", zh: "地图与地理背景" },
 };
 
 export default function AboutPanel() {
   const { locale, t } = useI18n();
-  const [activeCategory, setActiveCategory] = useState<string>("all");
   const isZh = locale === "zh-CN";
 
-  const openExternalLink = (event, href) => {
+  const openExternalLink = (event: MouseEvent<HTMLAnchorElement>, href: string) => {
     const opened = window.open(href, "_blank");
     if (!opened) return;
     opened.opener = null;
@@ -87,226 +58,174 @@ export default function AboutPanel() {
     ? ABOUT_BUILD_META.sections
     : [];
 
-  const filteredSources =
-    activeCategory === "all"
-      ? ABOUT_DATA_SOURCES
-      : ABOUT_DATA_SOURCES.filter(
-          (source) =>
-            (SOURCE_CATEGORY[source.glyph] || "context") === activeCategory,
-        );
+  const groupedSources: Array<{
+    key: string;
+    label: string;
+    items: AboutDataSource[];
+  }> = CATEGORY_ORDER.map((category) => ({
+    key: category,
+    label: CATEGORY_LABEL[category][isZh ? "zh" : "en"],
+    items: ABOUT_DATA_SOURCES.filter(
+      (source) => (SOURCE_CATEGORY[source.glyph] || "context") === category,
+    ),
+  })).filter((group) => group.items.length > 0);
 
   return (
-    <div className="cinema-showcase about-cinema-page">
-      <CinemaHeroBanner
-        eyebrow={
-          <span className="cinema-brand-lockup" style={{ marginBottom: 0 }}>
-            <BrandLogo size={24} className="cinema-brand-lockup__logo" />
-            <span className="cinema-brand-lockup__name">ADSBao</span>
-            {versionText ? (
-              <span className="subpage-version-pill">{versionText}</span>
-            ) : null}
+    <article className="adsbao-doc">
+      <header className="adsbao-doc__header">
+        <div className="adsbao-doc__kicker">
+          <BrandLogo size={20} className="adsbao-doc__logo" />
+          <span className="adsbao-doc__brand">ADSBao</span>
+          {versionText ? (
+            <span className="subpage-version-pill">{versionText}</span>
+          ) : null}
+          <span className="adsbao-doc__kicker-sep" aria-hidden="true">
+            ·
           </span>
-        }
-        title={t("app.aboutTitle")}
-        subtitle={t("app.aboutSubtitle")}
-        videoSrc="/media/about-jetbridge.mp4"
-        posterSrc="/media/about-jetbridge.jpg"
-        badgeText="OPEN AVIATION DATA"
-        footerMeta={
-          <span>
-            {ABOUT_DATA_SOURCES.length} {isZh ? "个公开航空与地图数据源" : "open aviation & map sources"}
+          <span className="adsbao-doc__kicker-note">
+            {isZh ? "公开航空数据与归属" : "Open Aviation Data & Attributions"}
           </span>
-        }
-      />
-
-      {/* ACT II: Build & Architecture Spec Triptych */}
-      <section className="about-cinema-specs">
-        <div className="cinema-section-inner">
-          <div className="about-cinema-spec-grid">
-            {version ? (
-              <InfoSpecCard
-                icon={<Tag className="size-4" aria-hidden="true" />}
-                label={version.labelKey ? t(version.labelKey) : version.label}
-                value={<span className="font-code">{versionText}</span>}
-              />
-            ) : null}
-            {sections.map((section, index) => (
-              <InfoSpecCard
-                key={section.label}
-                icon={
-                  index === 0 ? (
-                    <Layers3 className="size-4" aria-hidden="true" />
-                  ) : (
-                    <Network className="size-4" aria-hidden="true" />
-                  )
-                }
-                label={section.labelKey ? t(section.labelKey) : section.label}
-                value={section.items
-                  .map((item) => resolveCopy(item, t))
-                  .join(" · ")}
-              />
-            ))}
-          </div>
         </div>
+
+        <h1 className="adsbao-doc__title">{t("app.aboutTitle")}</h1>
+        <p className="adsbao-doc__lead">{t("app.aboutSubtitle")}</p>
+      </header>
+
+      <section className="adsbao-doc__section" aria-labelledby="about-build-heading">
+        <h2 id="about-build-heading" className="adsbao-doc__h2">
+          {isZh ? "构建与架构" : "Build & Architecture"}
+        </h2>
+        <ul className="adsbao-doc__list">
+          {version ? (
+            <li>
+              <strong>
+                {version.labelKey ? t(version.labelKey) : version.label}:
+              </strong>{" "}
+              <code className="adsbao-doc__code">{versionText}</code>
+            </li>
+          ) : null}
+          {sections.map((section) => (
+            <li key={section.label}>
+              <strong>
+                {section.labelKey ? t(section.labelKey) : section.label}:
+              </strong>{" "}
+              {section.items.map((item) => resolveCopy(item, t)).join(" · ")}
+            </li>
+          ))}
+        </ul>
       </section>
 
-      {/* ACT III: Stylized Data Sources Stage with Interactive Category Pills */}
-      <section className="about-cinema-sources">
-        <div className="cinema-section-inner">
-          <header className="cinema-explore__header">
-            <span className="cinema-explore__eyebrow">
-              {isZh ? "数据与信号源" : "Data & Signals"}
-            </span>
-            <h2 className="cinema-explore__title">
-              {isZh
-                ? "每一条航迹背后的公开网络。"
-                : "Open feeds behind every track."}
-            </h2>
+      <hr className="adsbao-doc__rule" />
 
-            <div
-              className="cinema-explore__pills glass-lens-host"
-              role="tablist"
-              aria-label={isZh ? "数据源分类" : "Source categories"}
-            >
-              <GlassLens activeKey={activeCategory} layoutKey={locale} />
-              {(["all", ...CATEGORY_ORDER] as const).map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeCategory === cat}
-                  className={`cinema-filter-pill${activeCategory === cat ? " is-active" : ""}`}
-                  onClick={() => setActiveCategory(cat)}
-                >
-                  {CATEGORY_LABEL[cat][isZh ? "zh" : "en"]}
-                </button>
-              ))}
-            </div>
-          </header>
+      <section
+        className="adsbao-doc__section"
+        aria-labelledby="about-attributions-heading"
+      >
+        <h2 id="about-attributions-heading" className="adsbao-doc__h2">
+          {isZh ? "数据与第三方归属" : "Data & Third-Party Attributions"}
+        </h2>
+        <p className="adsbao-doc__p">
+          {isZh
+            ? `ADSBao 汇聚 ${ABOUT_DATA_SOURCES.length} 个公开航空、气象与地图数据源，所有上游来源与许可条款全部展开列示如下。`
+            : `ADSBao aggregates ${ABOUT_DATA_SOURCES.length} open aviation, weather, and mapping feeds. Every upstream source and license is listed in full below.`}
+        </p>
 
-          <div key={activeCategory} className="about-sources-grid adsbao-panel-swap">
-            {filteredSources.map((source) => {
-              const SourceIcon = SOURCE_ICON[source.glyph];
-              const categoryKey = SOURCE_CATEGORY[source.glyph] || "context";
-              return (
-                <article
-                  key={source.host || source.title || source.glyph}
-                  className="about-source-tile apple-surface-card group relative"
-                >
-                  <a
-                    {...getExternalLinkOpenTarget(source.href)}
-                    onClick={(event) => openExternalLink(event, source.href)}
-                    aria-label={`${source.titleKey ? t(source.titleKey) : source.title} (${source.host})`}
-                    className="absolute inset-0 z-0 rounded-[inherit]"
-                  />
-                  <div className="about-source-tile__top relative z-10 pointer-events-none">
-                    <span
-                      className="about-source-tile__icon"
-                      aria-hidden="true"
-                    >
-                      {SourceIcon ? <SourceIcon className="size-[18px]" /> : null}
-                    </span>
-                    <span className="about-source-tile__glyph">
-                      {source.glyph}
-                    </span>
-                    <ArrowUpRight
-                      className="about-source-tile__arrow"
-                      aria-hidden="true"
-                    />
-                  </div>
-
-                  <div className="about-source-tile__body relative z-10 pointer-events-none">
-                    <strong className="about-source-tile__title">
-                      {source.titleKey ? t(source.titleKey) : source.title}
-                    </strong>
-                    <p className="about-source-tile__desc">
-                      {source.descriptionKey
-                        ? t(source.descriptionKey)
-                        : source.description}
-                    </p>
-                  </div>
-
-                  <div className="about-source-tile__footer relative z-10 pointer-events-none">
-                    <span className="inline-flex items-center gap-2">
-                      <span>
-                        {CATEGORY_LABEL[categoryKey][isZh ? "zh" : "en"]}
-                      </span>
-                      {source.licenseHref && source.licenseLabel ? (
-                        <a
-                          {...getExternalLinkOpenTarget(source.licenseHref)}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            openExternalLink(event, source.licenseHref);
-                          }}
-                          className="pointer-events-auto underline decoration-current/40 underline-offset-2 hover:decoration-current"
-                        >
-                          {source.licenseLabel}
-                        </a>
+        {groupedSources.map((group) => (
+          <div key={group.key} className="adsbao-doc__group">
+            <h3 className="adsbao-doc__h3">{group.label}</h3>
+            <ul className="adsbao-doc__list adsbao-doc__list--sources">
+              {group.items.map((source) => {
+                const title = source.titleKey ? t(source.titleKey) : source.title;
+                const description = source.descriptionKey
+                  ? t(source.descriptionKey)
+                  : source.description;
+                return (
+                  <li
+                    key={source.host || source.title || source.glyph}
+                    className="adsbao-doc__source-item"
+                  >
+                    <div className="adsbao-doc__source-head">
+                      <a
+                        {...getExternalLinkOpenTarget(source.href)}
+                        onClick={(event) => openExternalLink(event, source.href)}
+                        className="adsbao-doc__link adsbao-doc__link--strong"
+                      >
+                        <span>{title}</span>
+                        <ArrowUpRight
+                          className="adsbao-doc__ext-icon"
+                          aria-hidden="true"
+                        />
+                      </a>
+                      <code className="adsbao-doc__code">{source.glyph}</code>
+                      {source.host || (source.licenseHref && source.licenseLabel) ? (
+                        <span className="adsbao-doc__meta-inline">
+                          {source.host ? (
+                            <span className="adsbao-doc__host">{source.host}</span>
+                          ) : null}
+                          {source.host && source.licenseHref && source.licenseLabel ? (
+                            <span aria-hidden="true"> · </span>
+                          ) : null}
+                          {source.licenseHref && source.licenseLabel ? (
+                            <a
+                              {...getExternalLinkOpenTarget(source.licenseHref)}
+                              onClick={(event) =>
+                                openExternalLink(event, source.licenseHref!)
+                              }
+                              className="adsbao-doc__link adsbao-doc__link--meta"
+                            >
+                              {source.licenseLabel}
+                            </a>
+                          ) : null}
+                        </span>
                       ) : null}
-                    </span>
-                    {source.host ? (
-                      <span className="about-source-tile__host">
-                        {source.host}
-                      </span>
-                    ) : null}
-                  </div>
-                </article>
-              );
-            })}
+                    </div>
+                    <p className="adsbao-doc__source-desc">{description}</p>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
-        </div>
+        ))}
       </section>
 
-      {/* ACT IV: Open-Source Closing Card */}
-      <section className="about-cinema-repo">
-        <div className="cinema-section-inner">
+      <hr className="adsbao-doc__rule" />
+
+      <section className="adsbao-doc__section" aria-labelledby="about-source-heading">
+        <h2 id="about-source-heading" className="adsbao-doc__h2">
+          {isZh ? "开源代码" : "Open Source"}
+        </h2>
+        <p className="adsbao-doc__p">
           <a
             {...getExternalLinkOpenTarget(ABOUT_REPOSITORY.href)}
             onClick={(event) => openExternalLink(event, ABOUT_REPOSITORY.href)}
-            className="about-repo-banner apple-surface-card group"
+            className="adsbao-doc__link adsbao-doc__link--strong"
           >
-            <span className="about-repo-banner__icon" aria-hidden="true">
-              <Github className="size-6" />
-            </span>
-            <div className="about-repo-banner__copy">
-              <strong className="about-repo-banner__title">
-                {ABOUT_REPOSITORY.name}
-              </strong>
-              <span className="about-repo-banner__desc">
-                {ABOUT_REPOSITORY.licenseKey
-                  ? t(ABOUT_REPOSITORY.licenseKey)
-                  : ABOUT_REPOSITORY.license}
-              </span>
-            </div>
-            <span className="about-repo-banner__pill">
-              <span>GitHub</span>
-              <ArrowUpRight className="size-4" aria-hidden="true" />
-            </span>
+            <span>{ABOUT_REPOSITORY.name}</span>
+            <ArrowUpRight className="adsbao-doc__ext-icon" aria-hidden="true" />
           </a>
-        </div>
+          {" — "}
+          {ABOUT_REPOSITORY.licenseKey
+            ? t(ABOUT_REPOSITORY.licenseKey)
+            : ABOUT_REPOSITORY.license}
+        </p>
       </section>
-    </div>
-  );
-}
 
-function InfoSpecCard({
-  icon,
-  label,
-  value,
-}: {
-  icon: ReactNode;
-  label: ReactNode;
-  value: ReactNode;
-}) {
-  return (
-    <div className="about-cinema-spec-card apple-surface-card">
-      <div className="about-cinema-spec-card__head">
-        <span className="about-source-tile__icon" aria-hidden="true">
-          {icon}
+      <footer className="adsbao-doc__footer">
+        <span>
+          ADSBao{versionText ? ` · v${versionText}` : ""}
         </span>
-        <span className="about-cinema-spec-card__label">{label}</span>
-      </div>
-      <strong className="about-cinema-spec-card__value">{value}</strong>
-    </div>
+        <nav className="adsbao-doc__footer-links" aria-label={t("nav.home")}>
+          <Link to={buildPageNavigationHref("/", locale)} className="adsbao-doc__link">
+            {t("nav.homePage")}
+          </Link>
+          <Link
+            to={buildPageNavigationHref("/mechanism", locale)}
+            className="adsbao-doc__link"
+          >
+            {t("nav.mechanism")}
+          </Link>
+        </nav>
+      </footer>
+    </article>
   );
 }
