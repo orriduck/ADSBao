@@ -40,8 +40,6 @@ import { SidebarScrollContext } from "./SidebarScrollContext";
 import { shouldShowAircraftListLoading } from "@/models/aircraft/aircraftLoadingOverlayModel";
 import { resolveDisplayAltitude } from "@/models/aircraft/barometricAltitudeModel";
 import type { OnFinalAircraftEntry } from "@/models/airport/onFinalModel";
-import { useUnitPreferences } from "@/providers/UnitPreferencesProvider";
-import { formatAltitude, formatDistance } from "@/utils/units";
 
 type AircraftLike = Record<string, any>;
 type AirportLike = Record<string, any>;
@@ -68,7 +66,6 @@ function AircraftTable({
   altimInHg = null,
 }: Record<string, any>) {
   const { t } = useI18n();
-  const { preferences: units } = useUnitPreferences();
   const {
     airborneFilter,
     typeFilter,
@@ -194,7 +191,54 @@ function AircraftTable({
     [filteredAirports],
   );
   const endpointAirportRows = hasRouteEndpointAirports ? filteredAirports : [];
-  const listRows = filteredAircraft;
+  const onFinalById = useMemo(() => {
+    const map = new Map<string, OnFinalAircraftEntry>();
+    if (
+      !Array.isArray(onFinalAircraft) ||
+      onFinalAircraft.length === 0 ||
+      query.trim() ||
+      entityFilter === "airports" ||
+      airborneFilter === "ground"
+    ) {
+      return map;
+    }
+    for (const entry of onFinalAircraft as OnFinalAircraftEntry[]) {
+      if (entry.id) map.set(entry.id, entry);
+      const identity = getAircraftIdentity(entry.aircraft);
+      if (identity) map.set(identity, entry);
+    }
+    return map;
+  }, [airborneFilter, entityFilter, onFinalAircraft, query]);
+
+  const listRows = useMemo(() => {
+    if (onFinalById.size === 0) return filteredAircraft;
+    const pinned: Array<{ item: AircraftLike; entry: OnFinalAircraftEntry }> = [];
+    const rest: AircraftLike[] = [];
+    for (const aircraftItem of filteredAircraft) {
+      const identity = getAircraftIdentity(aircraftItem);
+      const entry =
+        (identity ? onFinalById.get(identity) : undefined) ??
+        (aircraftItem?.icao24
+          ? onFinalById.get(String(aircraftItem.icao24).trim().toUpperCase())
+          : undefined);
+      if (entry) {
+        pinned.push({
+          item: {
+            ...aircraftItem,
+            onFinalRunwayLabel: entry.runwayLabel,
+            onFinalDistanceNm: entry.distanceNm,
+            onFinalAltitudeAglFt: entry.altitudeAglFt,
+          },
+          entry,
+        });
+      } else {
+        rest.push(aircraftItem);
+      }
+    }
+    if (pinned.length === 0) return filteredAircraft;
+    pinned.sort((a, b) => a.entry.distanceNm - b.entry.distanceNm);
+    return [...pinned.map((p) => p.item), ...rest];
+  }, [filteredAircraft, onFinalById]);
 
   const combinedRows = useMemo(() => {
     const out = [];
@@ -313,112 +357,9 @@ function AircraftTable({
     </>
   );
 
-  const visibleOnFinal: OnFinalAircraftEntry[] = useMemo(() => {
-    if (
-      !Array.isArray(onFinalAircraft) ||
-      onFinalAircraft.length === 0 ||
-      query.trim() ||
-      entityFilter === "airports" ||
-      airborneFilter === "ground"
-    ) {
-      return [];
-    }
-    return onFinalAircraft;
-  }, [airborneFilter, entityFilter, onFinalAircraft, query]);
-
   const listBody = (
     <SidebarScrollContext.Provider value={listScrollElement}>
       <div className="sidebar-shell-body flex flex-col">
-        {visibleOnFinal.length > 0 ? (
-          <section
-            aria-label={t("sidebar.onFinalAria")}
-            className="border-b border-[var(--airport-wayfinding-divider)] px-3 py-2.5"
-          >
-            <div className="mb-1.5 flex items-center justify-between gap-2">
-              <span className="text-[11px] uppercase tracking-[0.06em] text-atc-dim">
-                {t("sidebar.onFinal")}
-              </span>
-              <span className="notranslate font-mono text-[11px] tabular-nums text-atc-faint">
-                {visibleOnFinal.length}
-              </span>
-            </div>
-            <ul className="flex flex-col gap-1">
-              {visibleOnFinal.map((entry) => {
-                const isSelected =
-                  Boolean(selectedAircraftId) &&
-                  (selectedAircraftId === entry.id ||
-                    selectedAircraftId === getAircraftIdentity(entry.aircraft));
-                const distFormatted = formatDistance(
-                  entry.distanceNm,
-                  units.distance,
-                  { precision: 1, showSubOneAs: null },
-                );
-                const altFormatted = formatAltitude(
-                  entry.altitudeAglFt,
-                  units.altitude,
-                  { kind: "ground", precision: 0 },
-                );
-                const telemetryParts: string[] = [];
-                if (distFormatted) {
-                  const distText =
-                    distFormatted.text ??
-                    (distFormatted.value != null
-                      ? distFormatted.value.toFixed(1)
-                      : null);
-                  if (distText) {
-                    telemetryParts.push(`${distText} ${distFormatted.unit}`);
-                  }
-                }
-                if (altFormatted) {
-                  const altText =
-                    altFormatted.text ??
-                    (altFormatted.value != null
-                      ? Math.round(altFormatted.value).toLocaleString()
-                      : null);
-                  if (altText) {
-                    telemetryParts.push(`${altText} ${altFormatted.unit}`);
-                  }
-                }
-                if (entry.groundSpeedKt != null) {
-                  telemetryParts.push(`${Math.round(entry.groundSpeedKt)} kt`);
-                }
-
-                return (
-                  <li key={`on-final:${entry.id}`} className="list-none">
-                    <button
-                      type="button"
-                      onClick={() => onSelectAircraft?.(entry.aircraft)}
-                      data-selected={isSelected ? "true" : undefined}
-                      className={`flex w-full items-center justify-between gap-2 rounded-[7px] px-2 py-1.5 text-left transition-colors ${
-                        isSelected
-                          ? "bg-[color-mix(in_srgb,var(--atc-text)_11%,transparent)]"
-                          : "hover:bg-[color-mix(in_srgb,var(--atc-text)_6%,transparent)]"
-                      }`}
-                    >
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <span className="notranslate inline-flex shrink-0 items-center justify-center rounded-[4px] border border-[var(--airport-wayfinding-divider)] px-1.5 py-[1px] font-mono text-[10.5px] tracking-[0.02em] text-atc-text">
-                          {entry.runwayLabel}
-                        </span>
-                        <span className="notranslate truncate font-mono text-[12px] text-atc-text">
-                          {entry.callsign}
-                        </span>
-                        {entry.aircraftType ? (
-                          <span className="notranslate shrink-0 font-mono text-[10.5px] text-atc-faint">
-                            {entry.aircraftType}
-                          </span>
-                        ) : null}
-                      </span>
-                      <span className="notranslate shrink-0 font-mono text-[11px] tabular-nums text-atc-dim">
-                        {telemetryParts.join(" · ")}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ) : null}
-
         {endpointAirportRows.length > 0 ? (
           <ul>
             {endpointAirportRows.map((airport, index) => (
@@ -680,7 +621,6 @@ function SingleFilterField({
   active: boolean;
 }) {
   const { t } = useI18n();
-  const { preferences: units } = useUnitPreferences();
   const items = options.map((option) => ({
     id: option.value,
     label: t(option.labelKey),
@@ -703,7 +643,6 @@ function SingleFilterField({
 
 function AircraftTypeFilterField({ groups, selectedTypes, onChange }) {
   const { t } = useI18n();
-  const { preferences: units } = useUnitPreferences();
   const selectedSet = useMemo(() => new Set(selectedTypes), [selectedTypes]);
   const isFiltered = selectedTypes.length > 0;
 
