@@ -26,6 +26,7 @@ import {
   resolveAirportProfile,
 } from "@/models/airport/airportExplorerModel";
 import { useAirportExplorerData } from "@/hooks/useAirportExplorerData";
+import { useAirportRunwayOperations } from "@/hooks/useAirportRunwayOperations";
 import { AirportMapInteractionMode } from "@/models/airport/mapInteractionMode";
 import { useNearbyAirports } from "@/hooks/useNearbyAirports";
 import { shouldShowNearMeSidebarLoading } from "@/models/airport/nearMeRefreshModel";
@@ -263,6 +264,16 @@ function AirportExplorerContent({
     metarIcao,
     selectedAircraftId,
     retainPreviousOnRefresh: nearMe,
+  });
+  const runwayOperations = useAirportRunwayOperations({
+    enabled: !nearMe,
+    icao: airportProfile.icao,
+    iata: airportProfile.iata,
+    runwayMap: airport?.runwayMap ?? null,
+    surfaceMap: airport?.surfaceMap ?? null,
+    aircraft: traffic.aircraft,
+    metar: weather.metar,
+    airportElevationFt: airportProfile.elevationFt,
   });
   // Proximity alerts: airport alert is here-mode only and fires once per
   // enabled session; aircraft alert runs in every mode (here + airport
@@ -576,6 +587,8 @@ function AirportExplorerContent({
     metar: weather.metar,
     metarRaw: weather.metarRaw,
     metarLoading: weather.metarLoading,
+    runwayWind: nearMe ? null : runwayOperations.runwayWind,
+    onFinalAircraft: nearMe ? [] : runwayOperations.onFinalAircraft,
     aircraft: traffic.aircraft,
     aircraftLoading: loadingOverlaySources.trafficLoading,
     airports: nearbyAirports.airports,
@@ -764,6 +777,7 @@ function AirportExplorerContent({
               onSelectAirspace={selectAirspace}
               runwayMap={airport?.runwayMap}
               surfaceMap={airport?.surfaceMap}
+              externalActiveRunways={nearMe ? undefined : runwayOperations.activeRunways}
               loadingOverlayActive={loadingOverlayActive}
               loadingOverlaySources={loadingOverlaySources}
               userLocation={effectiveUserLocation}
