@@ -60,6 +60,8 @@ export default function MapTileLayers({
 }: Record<string, any>) {
   const map = useMapInstance();
   const layerRef = useRef(null);
+  const exitingLayerRef = useRef(null);
+  const exitingTimerRef = useRef(0);
   const volumetricHandleRef = useRef<VolumetricAtmosphereHandle | null>(null);
   const selectionActiveRef = useRef(selectionActive);
   const atmosphericHazeRef = useRef(atmosphericHaze);
@@ -76,6 +78,18 @@ export default function MapTileLayers({
     selectionActiveRef.current = selectionActive;
   }, [selectionActive]);
 
+  // Ensure any active or crossfading MapLibre layer is cleanly torn down when
+  // the map instance itself unmounts.
+  useEffect(() => {
+    return () => {
+      window.clearTimeout(exitingTimerRef.current);
+      removeLayer(exitingLayerRef.current, map);
+      exitingLayerRef.current = null;
+      removeLayer(layerRef.current, map);
+      layerRef.current = null;
+    };
+  }, [map]);
+
   useEffect(() => {
     if (!hasTilePane(map)) {
       onReadinessChange?.({ ready: true, reason: "no-tile-pane" });
@@ -90,7 +104,6 @@ export default function MapTileLayers({
       onReadinessChange?.({ ready: true, reason: "webgl-unavailable" });
       return undefined;
     }
-    const abort = new AbortController();
     let cancelled = false;
     let cleanupReadinessWatcher: (() => void) | null = null;
     let cleanupDarkRoadShields: (() => void) | null = null;
@@ -104,7 +117,6 @@ export default function MapTileLayers({
       locale,
       labelLevel,
       baseLayer,
-      signal: abort.signal,
     })
       .then((localizedStyle) => {
         const style = withAtmosphericHazeLayer(localizedStyle, {
@@ -114,8 +126,73 @@ export default function MapTileLayers({
           sunTint: sunTintRef.current ?? undefined,
         });
         if (cancelled || !hasTilePane(map)) return;
-        removeLayer(layerRef.current, map);
+        const previousLayer = layerRef.current;
+        const previousOpacity = Number.parseFloat(
+          previousLayer?.getContainer?.()?.style?.opacity || "1",
+        );
+        // If a rapid toggle superseded a still-invisible layer (opacity 0),
+        // tear down that invisible layer and keep the visible exiting backdrop.
+        let backdropLayer = previousLayer;
+        if (
+          previousLayer &&
+          previousOpacity === 0 &&
+          exitingLayerRef.current &&
+          exitingLayerRef.current !== previousLayer
+        ) {
+          removeLayer(previousLayer, map);
+          backdropLayer = exitingLayerRef.current;
+          window.clearTimeout(exitingTimerRef.current);
+        } else if (
+          exitingLayerRef.current &&
+          exitingLayerRef.current !== previousLayer
+        ) {
+          window.clearTimeout(exitingTimerRef.current);
+          removeLayer(exitingLayerRef.current, map);
+          exitingLayerRef.current = null;
+        }
+        const shouldCrossfade =
+          Boolean(backdropLayer) &&
+          typeof window !== "undefined" &&
+          !window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+        if (!shouldCrossfade && backdropLayer) {
+          removeLayer(backdropLayer, map);
+          if (exitingLayerRef.current === backdropLayer) {
+            exitingLayerRef.current = null;
+          }
+        }
         let nextLayer = null;
+        let revealed = false;
+        const revealNextLayer = () => {
+          if (revealed || cancelled) return;
+          revealed = true;
+          const commitReveal = () => {
+            if (cancelled) return;
+            setSelectionOpacity(
+              nextLayer,
+              theme,
+              selectionActiveRef.current,
+            );
+          };
+          if (shouldCrossfade && typeof window !== "undefined") {
+            // Double rAF guarantees the browser paints opacity: 0 first so the
+            // CSS opacity transition interpolates smoothly even on cache hits.
+            window.requestAnimationFrame(() => {
+              window.requestAnimationFrame(commitReveal);
+            });
+          } else {
+            commitReveal();
+          }
+          if (shouldCrossfade && backdropLayer) {
+            exitingLayerRef.current = backdropLayer;
+            window.clearTimeout(exitingTimerRef.current);
+            exitingTimerRef.current = window.setTimeout(() => {
+              if (exitingLayerRef.current === backdropLayer) {
+                removeLayer(backdropLayer, map);
+                exitingLayerRef.current = null;
+              }
+            }, 420);
+          }
+        };
         try {
           nextLayer = L.maplibreGL({
             style,
@@ -127,7 +204,13 @@ export default function MapTileLayers({
           nextLayer.addTo(map);
           attachMapLibreErrorHandler(nextLayer);
           layerRef.current = nextLayer;
-          layerRef.current.getContainer()?.classList.add("atc-tile-base");
+          const nextContainer = nextLayer.getContainer?.();
+          nextContainer?.classList.add("atc-tile-base");
+          if (shouldCrossfade && nextContainer) {
+            nextContainer.style.opacity = "0";
+            nextContainer.style.transition =
+              "opacity 360ms cubic-bezier(0.22, 1, 0.36, 1)";
+          }
           const maplibreMap = nextLayer.getMaplibreMap?.();
           cleanupDarkRoadShields = attachDarkRoadShieldImages(
             maplibreMap,
@@ -158,13 +241,18 @@ export default function MapTileLayers({
           }
           cleanupReadinessWatcher = watchMapLibreReadiness(maplibreMap, {
             isCancelled: () => cancelled,
-            onReady: (reason) => onReadinessChange?.({ ready: true, reason }),
+            onReady: (reason) => {
+              revealNextLayer();
+              onReadinessChange?.({ ready: true, reason });
+            },
           });
-          setSelectionOpacity(
-            layerRef.current,
-            theme,
-            selectionActiveRef.current,
-          );
+          if (!shouldCrossfade) {
+            setSelectionOpacity(
+              layerRef.current,
+              theme,
+              selectionActiveRef.current,
+            );
+          }
           applyTerrainAtmosphericShading(
             layerRef.current,
             sunLightRef.current,
@@ -172,6 +260,12 @@ export default function MapTileLayers({
           );
         } catch (error) {
           removeLayer(nextLayer, map);
+          if (shouldCrossfade && backdropLayer) {
+            removeLayer(backdropLayer, map);
+            if (exitingLayerRef.current === backdropLayer) {
+              exitingLayerRef.current = null;
+            }
+          }
           layerRef.current = null;
           onReadinessChange?.({ ready: true, reason: "init-failed" });
           if (shouldLogMapTileLayerFailure(error)) {
@@ -180,14 +274,13 @@ export default function MapTileLayers({
         }
       })
       .catch((error) => {
-        if (error?.name === "AbortError") return;
+        if (cancelled || error?.name === "AbortError") return;
         onReadinessChange?.({ ready: true, reason: "style-failed" });
         console.error("[airport-map] failed to load localized map tiles", error);
       });
 
     return () => {
       cancelled = true;
-      abort.abort();
       cleanupReadinessWatcher?.();
       cleanupDarkRoadShields?.();
       cleanupNightTrafficLights?.();
@@ -196,8 +289,8 @@ export default function MapTileLayers({
       if (volumetricHandleRef.current === volumetricHandle) {
         volumetricHandleRef.current = null;
       }
-      removeLayer(layerRef.current, map);
-      layerRef.current = null;
+      // Keep layerRef.current alive briefly so the next theme/style effect can
+      // crossfade smoothly over it; unmount cleanup above handles final teardown.
     };
   }, [map, theme, locale, labelLevel, baseLayer, onReadinessChange, resumeRevision]);
 
@@ -305,12 +398,36 @@ export default function MapTileLayers({
   return null;
 }
 
+const upstreamStyleCache = new Map<string, Promise<Record<string, any>>>();
+
+function fetchCachedUpstreamMapStyle(
+  theme: string,
+  params: URLSearchParams,
+): Promise<Record<string, any>> {
+  const normalizedTheme = theme === "light" ? "light" : "dark";
+  const cacheKey = `${normalizedTheme}:${params.toString()}`;
+  const existing = upstreamStyleCache.get(cacheKey);
+  if (existing) return existing;
+  if (upstreamStyleCache.size >= 16) {
+    upstreamStyleCache.clear();
+  }
+  // Shared cache promise intentionally omits per-effect abort signal so rapid
+  // theme toggles reuse in-flight style JSON instead of aborting and refetching.
+  const pending = requestJson(`/api/proxy/map-style/${normalizedTheme}?${params}`).catch(
+    (error) => {
+      upstreamStyleCache.delete(cacheKey);
+      throw error;
+    },
+  );
+  upstreamStyleCache.set(cacheKey, pending);
+  return pending;
+}
+
 async function loadLocalizedMapStyle({
   theme,
   locale,
   labelLevel,
   baseLayer,
-  signal,
 }: Record<string, any>) {
   const params = new URLSearchParams({
     locale,
@@ -318,7 +435,7 @@ async function loadLocalizedMapStyle({
     v: MAP_STYLE_THEME_REVISION,
   });
   if (baseLayer) params.set("baseLayer", baseLayer);
-  const upstreamStyle = await requestJson(`/api/proxy/map-style/${theme}?${params}`, { signal });
+  const upstreamStyle = await fetchCachedUpstreamMapStyle(theme, params);
   const proxiedStyle = buildProxiedMapLibreStyle(upstreamStyle);
   const themedStyle = resolveClientMapStyle({
     style: proxiedStyle,

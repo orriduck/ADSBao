@@ -8,6 +8,19 @@ import {
   writeStoredTheme,
 } from "@/utils/theme";
 import { getThemeIconKey, getThemeTitle } from "@/models/app/themePreference";
+import {
+  ensureThemePointerTracking,
+  runThemeTransition,
+} from "@/mechanisms/theme/themeTransition";
+
+function resolveTargetTheme(
+  preference: string,
+  mql: MediaQueryList | null,
+): "light" | "dark" {
+  if (preference === "light") return "light";
+  if (preference === "dark") return "dark";
+  return mql?.matches ? "dark" : "light";
+}
 
 export function useThemePreference() {
   const [themePreference, setThemePreference] = useState<string>(THEME_SYSTEM);
@@ -19,6 +32,7 @@ export function useThemePreference() {
   }, [themePreference]);
 
   useEffect(() => {
+    ensureThemePointerTracking();
     const mql = window.matchMedia("(prefers-color-scheme: dark)");
     mediaQueryList.current = mql;
     const initialized = initThemePreference({
@@ -40,18 +54,52 @@ export function useThemePreference() {
       }
     };
 
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key !== "theme") return;
+      const next = sanitizeTheme(event.newValue);
+      setThemePreference(next);
+      themePreferenceRef.current = next;
+      applyThemePreference({
+        theme: next,
+        mediaQueryList: mediaQueryList.current ?? undefined,
+      });
+    };
+
     mql.addEventListener("change", listener);
-    return () => mql.removeEventListener("change", listener);
+    window.addEventListener("storage", handleStorage);
+    return () => {
+      mql.removeEventListener("change", listener);
+      window.removeEventListener("storage", handleStorage);
+    };
   }, []);
 
   const applySelectedTheme = useCallback((theme) => {
     const next = sanitizeTheme(theme);
+    const mql =
+      mediaQueryList.current ??
+      (typeof window !== "undefined"
+        ? window.matchMedia("(prefers-color-scheme: dark)")
+        : null);
+    const currentResolved =
+      typeof document !== "undefined"
+        ? document.documentElement.getAttribute("data-theme")
+        : null;
+    const nextResolved = resolveTargetTheme(next, mql);
+    const willChangeResolvedTheme =
+      currentResolved !== null && currentResolved !== nextResolved;
+
     setThemePreference(next);
     themePreferenceRef.current = next;
     writeStoredTheme(next);
-    applyThemePreference({
-      theme: next,
-      mediaQueryList: mediaQueryList.current ?? undefined,
+
+    runThemeTransition({
+      willChangeResolvedTheme,
+      apply: () => {
+        applyThemePreference({
+          theme: next,
+          mediaQueryList: mql ?? undefined,
+        });
+      },
     });
   }, []);
 
