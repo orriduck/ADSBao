@@ -1,9 +1,11 @@
+import { ADSBAO_BRAND_PRECACHE_PATHS } from "../../config/brandAssets";
+
 type ChunkLike = {
   isEntry?: boolean;
   moduleIds?: string[];
 };
 
-export const ADSBAO_PWA_CACHE_REVISION = "v3.25-cinema-showcase";
+export const ADSBAO_PWA_CACHE_REVISION = "v3.38-brand-b1-1";
 
 export const ADSBAO_OFFLINE_NAVIGATION_PATHS = [
   "/",
@@ -11,14 +13,7 @@ export const ADSBAO_OFFLINE_NAVIGATION_PATHS = [
   "/mechanism",
 ] as const;
 
-export const ADSBAO_PWA_PUBLIC_ASSET_PATHS = [
-  "/manifest.85fe33367a.webmanifest",
-  "/icon.bd9017ca4f.png",
-  "/icon-192.2c77204985.png",
-  "/favicon-32.b5de8813b8.png",
-  "/apple-icon.7558751716.png",
-  "/brand/adsbao-logo.5b4bc5dfad.png",
-] as const;
+export const ADSBAO_PWA_PUBLIC_ASSET_PATHS = ADSBAO_BRAND_PRECACHE_PATHS;
 
 export const ADSBAO_NETWORK_ONLY_PATHS = [
   "/adsbao-version.json",
