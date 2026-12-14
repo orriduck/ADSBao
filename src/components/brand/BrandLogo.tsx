@@ -1,8 +1,15 @@
 import { useId } from "react";
 
-// Minimalist ADSBao instrument mark: obsidian squircle, precision 240° radar
-// sweep arc, ascending swept-wing aircraft chevron, and live ADS-B signal dot.
-// Shared 1:1 with the content-hashed PNG app/PWA/favicon assets.
+import {
+  BRAND_MARK_PALETTE,
+  BRAND_MARK_PATHS,
+  BRAND_MARK_RADIUS,
+  BRAND_MARK_VIEWBOX,
+} from "./brandMarkSvg";
+
+// Machined aerospace B1.1 mark: obsidian tile, dual-facet swept-delta A wings,
+// tapered airfoil horizon blade, and perspective runway centerline.
+// Shares exact geometry 1:1 with scripts/build-brand-assets.ts PNG exports.
 export default function BrandLogo({
   size = 30,
   className = "",
@@ -11,12 +18,16 @@ export default function BrandLogo({
 }) {
   const uid = useId().replace(/:/g, "");
   const bgId = `adsbao-bg-${uid}`;
+  const sheenId = `adsbao-sheen-${uid}`;
   const rimId = `adsbao-rim-${uid}`;
-  const arcId = `adsbao-arc-${uid}`;
+  const leftId = `adsbao-left-${uid}`;
+  const rightId = `adsbao-right-${uid}`;
+  const bladeId = `adsbao-blade-${uid}`;
+  const maskId = `adsbao-mask-${uid}`;
 
   return (
     <svg
-      viewBox="0 0 512 512"
+      viewBox={BRAND_MARK_VIEWBOX}
       width={size}
       height={size}
       role="img"
@@ -25,42 +36,85 @@ export default function BrandLogo({
     >
       <defs>
         <linearGradient id={bgId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#17191e" />
-          <stop offset="100%" stopColor="#0a0b0e" />
+          <stop offset="0%" stopColor={BRAND_MARK_PALETTE.bgTop} />
+          <stop offset="52%" stopColor={BRAND_MARK_PALETTE.bgMid} />
+          <stop offset="100%" stopColor={BRAND_MARK_PALETTE.bgBottom} />
         </linearGradient>
+        <radialGradient id={sheenId} cx="50%" cy="14%" r="68%">
+          <stop
+            offset="0%"
+            stopColor="#ffffff"
+            stopOpacity={BRAND_MARK_PALETTE.sheenOpacity}
+          />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+        </radialGradient>
         <linearGradient id={rimId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.16" />
-          <stop offset="50%" stopColor="#ffffff" stopOpacity="0.04" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.08" />
+          <stop
+            offset="0%"
+            stopColor="#ffffff"
+            stopOpacity={BRAND_MARK_PALETTE.rimTopOpacity}
+          />
+          <stop
+            offset="50%"
+            stopColor="#ffffff"
+            stopOpacity={BRAND_MARK_PALETTE.rimMidOpacity}
+          />
+          <stop
+            offset="100%"
+            stopColor="#ffffff"
+            stopOpacity={BRAND_MARK_PALETTE.rimBottomOpacity}
+          />
         </linearGradient>
-        <linearGradient id={arcId} x1="0.15" y1="0.85" x2="0.85" y2="0.15">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.10" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.42" />
+        <linearGradient id={leftId} x1="0" y1="0" x2="0.4" y2="1">
+          <stop offset="0%" stopColor={BRAND_MARK_PALETTE.leftWingTop} />
+          <stop offset="100%" stopColor={BRAND_MARK_PALETTE.leftWingBottom} />
         </linearGradient>
+        <linearGradient id={rightId} x1="0" y1="0" x2="0.6" y2="1">
+          <stop offset="0%" stopColor={BRAND_MARK_PALETTE.rightWingTop} />
+          <stop offset="100%" stopColor={BRAND_MARK_PALETTE.rightWingBottom} />
+        </linearGradient>
+        <linearGradient id={bladeId} x1="0" y1="0.5" x2="1" y2="0.5">
+          <stop
+            offset="0%"
+            stopColor={BRAND_MARK_PALETTE.bladeEdgeColor}
+            stopOpacity={BRAND_MARK_PALETTE.bladeEdgeOpacity}
+          />
+          <stop offset="50%" stopColor={BRAND_MARK_PALETTE.bladeMidColor} stopOpacity="1" />
+          <stop
+            offset="100%"
+            stopColor={BRAND_MARK_PALETTE.bladeEdgeColor}
+            stopOpacity={BRAND_MARK_PALETTE.bladeEdgeOpacity}
+          />
+        </linearGradient>
+        <mask id={maskId}>
+          <rect width="512" height="512" fill="#ffffff" />
+          <path
+            d={BRAND_MARK_PATHS.horizonCarve}
+            fill="none"
+            stroke="#000000"
+            strokeWidth="28"
+            strokeLinecap="round"
+          />
+        </mask>
       </defs>
-      <rect width="512" height="512" rx="112" fill={`url(#${bgId})`} />
+      <rect width="512" height="512" rx={BRAND_MARK_RADIUS.outer} fill={`url(#${bgId})`} />
+      <rect width="512" height="512" rx={BRAND_MARK_RADIUS.outer} fill={`url(#${sheenId})`} />
       <rect
         x="3"
         y="3"
         width="506"
         height="506"
-        rx="109"
+        rx={BRAND_MARK_RADIUS.innerRim}
         fill="none"
         stroke={`url(#${rimId})`}
         strokeWidth="6"
       />
-      <path
-        d="M 157.0 355.0 A 140 140 0 1 1 355.0 355.0"
-        fill="none"
-        stroke={`url(#${arcId})`}
-        strokeWidth="20"
-        strokeLinecap="round"
-      />
-      <path
-        d="M 326 186 L 178 238 L 244 268 L 274 334 Z"
-        fill="#f5f5f7"
-      />
-      <circle cx="157" cy="355" r="18" fill="#34d399" />
+      <g mask={`url(#${maskId})`}>
+        <path d={BRAND_MARK_PATHS.leftWing} fill={`url(#${leftId})`} />
+        <path d={BRAND_MARK_PATHS.rightWing} fill={`url(#${rightId})`} />
+      </g>
+      <path d={BRAND_MARK_PATHS.horizonBlade} fill={`url(#${bladeId})`} />
+      <path d={BRAND_MARK_PATHS.runwayCenterline} fill={`url(#${leftId})`} />
     </svg>
   );
 }

@@ -1,3 +1,5 @@
+import { ADSBAO_BRAND_ASSETS } from "@/config/brandAssets";
+
 // Thin wrapper over the browser Notification API. Kept separate from the
 // permission hook so the "is this even usable" checks are testable without
 // mocking React.
@@ -42,7 +44,7 @@ export function showBrowserNotification({
   title,
   body,
   tag,
-  icon = "/icon.bd9017ca4f.png",
+  icon = ADSBAO_BRAND_ASSETS.icon512,
 }: ShowNotificationOptions) {
   if (getNotificationPermission() !== "granted") return null;
   try {

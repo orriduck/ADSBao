@@ -12,8 +12,8 @@
     "standalone",
     "browser"
   ],
-  "background_color": "#0a0b0e",
-  "theme_color": "#0a0b0e",
+  "background_color": "#08090c",
+  "theme_color": "#08090c",
   "categories": [
     "travel",
     "navigation",
@@ -21,25 +21,25 @@
   ],
   "icons": [
     {
-      "src": "/icon-192.2c77204985.png",
+      "src": "/icon-192.017919f3c0.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icon.bd9017ca4f.png",
+      "src": "/icon.f1b02a2e5c.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icon.bd9017ca4f.png",
+      "src": "/icon.f1b02a2e5c.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "/apple-icon.7558751716.png",
+      "src": "/apple-icon.01a8916f9c.png",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"

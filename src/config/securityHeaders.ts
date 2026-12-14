@@ -1,3 +1,5 @@
+import { ADSBAO_BRAND_ASSETS } from "./brandAssets";
+
 const securityHeaders = [
   {
     key: "Content-Security-Policy",
@@ -49,7 +51,7 @@ export function buildCloudflareHeadersFile() {
     "/sw.js",
     "  Cache-Control: no-cache, no-store, must-revalidate",
     "",
-    "/manifest.85fe33367a.webmanifest",
+    ADSBAO_BRAND_ASSETS.manifest,
     "  Cache-Control: public, max-age=0, must-revalidate",
   ];
 
