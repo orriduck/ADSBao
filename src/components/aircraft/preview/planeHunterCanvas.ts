@@ -71,7 +71,7 @@ const TPL_INK = "rgb(20, 20, 22)";
 const TPL_NEUTRAL = "rgb(228, 229, 234)";
 export const TPL_YELLOW = "#ffd60a";
 export const TPL_FONT =
-  '"Figtree", "Noto Sans SC", -apple-system, BlinkMacSystemFont, system-ui, sans-serif';
+  '"ADSBao Digits", "Frutiger LT Pro", "Noto Sans SC", -apple-system, BlinkMacSystemFont, system-ui, sans-serif';
 
 export type AircraftLabels = ReturnType<typeof getAircraftLabels>;
 
@@ -458,7 +458,7 @@ export async function ensureTemplateFonts() {
   if (typeof document === "undefined" || !document.fonts?.load) return;
   await Promise.all(
     ["500", "600", "700"].map((weight) =>
-      document.fonts.load(`${weight} 24px Figtree`).catch(() => undefined),
+      document.fonts.load(`${weight} 24px "Frutiger LT Pro"`).catch(() => undefined),
     ),
   );
 }
