@@ -2,6 +2,55 @@
 
 @custom-variant dark (&:is(.dark *), &:is([data-theme="dark"] *));
 
+@font-face {
+    font-family: "Frutiger LT Pro";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 300;
+    src: url("https://fonts.cdnfonts.com/s/36610/Linotype%20%20FrutigerLTProLight.woff") format("woff");
+}
+
+@font-face {
+    font-family: "Frutiger LT Pro";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 400 500;
+    src: url("https://fonts.cdnfonts.com/s/36610/Linotype%20%20FrutigerLTProRoman.woff") format("woff");
+}
+
+@font-face {
+    font-family: "Frutiger LT Pro";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 600 700;
+    src: url("https://fonts.cdnfonts.com/s/36610/Linotype%20%20FrutigerLTProBold.woff") format("woff");
+}
+
+@font-face {
+    font-family: "Frutiger LT Pro";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 800;
+    src: url("https://fonts.cdnfonts.com/s/36610/Linotype%20%20FrutigerLTProBlack.woff") format("woff");
+}
+
+@font-face {
+    font-family: "Frutiger LT Pro";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 900;
+    src: url("https://fonts.cdnfonts.com/s/36610/Linotype%20%20FrutigerLTProUltraBlack.woff") format("woff");
+}
+
+@font-face {
+    font-family: "ADSBao Digits";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 200 800;
+    src: url("https://fonts.gstatic.com/s/manrope/v23/xn7gYHE41ni1AdIRggexSvfedN4.woff2") format("woff2");
+    unicode-range: U+0030-0039;
+}
+
 @theme inline {
     --color-background: var(--background);
     --color-foreground: var(--foreground);
@@ -537,17 +586,17 @@
 
 :root {
     --theme-font-sans:
-        "Figtree", "Noto Sans SC", system-ui, sans-serif;
+        "ADSBao Digits", "Frutiger LT Pro", "Noto Sans SC", system-ui, sans-serif;
     --theme-font-mono:
-        "Figtree", "Noto Sans SC", system-ui, sans-serif;
+        "ADSBao Digits", "Frutiger LT Pro", "Noto Sans SC", system-ui, sans-serif;
     --theme-font-nav:
-        "Figtree", "Noto Sans SC", system-ui, sans-serif;
+        "ADSBao Digits", "Frutiger LT Pro", "Noto Sans SC", system-ui, sans-serif;
     --theme-font-display:
-        "Figtree", "Noto Sans SC", system-ui, sans-serif;
+        "ADSBao Digits", "Frutiger LT Pro", "Noto Sans SC", system-ui, sans-serif;
     --theme-font-serif:
-        "Figtree", "Noto Sans SC", system-ui, sans-serif;
+        "ADSBao Digits", "Frutiger LT Pro", "Noto Sans SC", system-ui, sans-serif;
     --theme-font-code:
-        "Figtree", "Noto Sans SC", system-ui, sans-serif;
+        "ADSBao Digits", "Frutiger LT Pro", "Noto Sans SC", system-ui, sans-serif;
     --primary-bright: var(--theme-primary-bright);
     --primary-ink: var(--theme-primary-ink);
 }

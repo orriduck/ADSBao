@@ -779,7 +779,7 @@ function resolveAircraftCanvasPalette(
     ),
     monoFont: read(
       "--font-mono",
-      '"Figtree", "Noto Sans SC", system-ui, sans-serif',
+      '"ADSBao Digits", "Frutiger LT Pro", "Noto Sans SC", system-ui, sans-serif',
     ),
     labelWeight: read("--weight-regular", "500"),
   };
